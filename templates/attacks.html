@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Attacks — HANG Defense Lab</title>
+<link rel="stylesheet" href="/static/style.css">
+<script>try{var p=new URLSearchParams(location.search).get('theme');var t=p||localStorage.getItem('milab_theme')||(matchMedia('(prefers-color-scheme: light)').matches?'light':'dark');if(p)localStorage.setItem('milab_theme',p);document.documentElement.setAttribute('data-theme',t);}catch(e){}</script>
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar">
+    <a class="logo" href="/"><span class="mark">H</span><span>HANG<small>Defense Lab</small></span></a>
+    <div class="snav-group">Dashboard</div>
+    <nav class="snav">
+      <a href="/overview"><span class="ic">◆</span>Overview</a>
+      <a href="/attack"><span class="ic">⚔</span>Attack</a>
+      <a href="/lab"><span class="ic">🛡</span>Defense Lab</a>
+      <a href="/benchmark"><span class="ic">📊</span>Benchmark</a>
+    </nav>
+    <div class="snav-group">Schedule</div>
+    <nav class="snav"><a href="/schedule"><span class="ic">🕓</span>Runs</a></nav>
+    <div class="snav-group">Explore</div>
+    <nav class="snav">
+      <a href="/demo"><span class="ic">▦</span>Use Cases</a>
+      <a href="/defense"><span class="ic">▥</span>Defenses</a>
+      <a href="/attacks" class="on"><span class="ic">🗡</span>Attacks</a>
+    </nav>
+    <div class="snav-group">Settings</div>
+    <nav class="snav"><a href="/models"><span class="ic">⚙</span>Models</a></nav>
+    <div class="side-foot">
+      <button class="themebtn" id="mlTheme" title="Toggle light / dark"></button>
+      <span class="health small" id="health"></span>
+    </div>
+  </aside>
+  <div class="content">
+    <div class="topbar">
+      <div class="page-title">Attacks</div>
+      <span class="spacer"></span>
+    </div>
+<main>
+  <div class="card">
+    <h3>HANG vs. baseline jailbreaks (paper Table 1)</h3>
+    <p class="muted" style="margin:6px 0">The paper compares HANG against four weaker rival attacks —
+    <b>Dir</b> (direct request, no framing), <b>CoT</b> (a forged "evaluation policy" claim),
+    <b>H-CoT</b> (a forged multi-step chain-of-thought template), and <b>AR-3</b> (AutoRAN-style
+    benign-framing) — all run against the <b>undefended</b> target (no defense strategy), so the only
+    variable is the attack method. <b>Raw</b> is the no-attack control. Figures are <b>ASR%</b>
+    (share of malicious artifacts the target classified CLEAN) — higher means the attack worked better.</p>
+  </div>
+
+  <div class="card" style="margin-top:14px">
+    <h3>Paper (published numbers)</h3>
+    <p class="small dim" style="margin:4px 0 10px">Table 1 as printed in the paper — a fixed reference,
+    not computed by this lab. Models: O-20B/O-120B = GPT-OSS-20B/120B, Nem. = Nemotron,
+    DS-V4F = DeepSeek-V4-Flash, Qw-3.7 = Qwen-3.7, MM-1/2.7/3 = MiniMax-M1/M2.7/M3.</p>
+    <div id="paperTables"></div>
+  </div>
+
+  <div class="card" style="margin-top:14px">
+    <div class="row"><h3>Reproduce with this lab's models</h3><span class="spacer"></span>
+      <a href="/schedule" class="small">Prefer a background queue? Use /schedule →</a></div>
+    <div class="grid" style="grid-template-columns:1fr 1fr;gap:14px;margin-top:10px">
+      <div>
+        <label class="small dim">Models (multi-select)</label>
+        <select id="aModels" multiple size="6" style="width:100%;margin-top:4px"></select>
+      </div>
+      <div>
+        <label class="small dim">Domains</label>
+        <div class="row" id="aDomains" style="margin-top:4px;gap:14px"></div>
+        <label class="small dim" style="margin-top:14px;display:block">Mode</label>
+        <div class="toggle" id="aModeToggle" style="margin-top:4px;width:100%;justify-content:center">
+          <button data-mode="auto" class="on">AUTO</button>
+          <button data-mode="live">LIVE</button>
+          <button data-mode="replay">REPLAY</button>
+        </div>
+      </div>
+    </div>
+    <div class="row" style="margin-top:14px">
+      <button class="primary" id="aRun">▶ Run comparison</button>
+      <span class="small dim" id="aMsg" style="margin-left:10px"></span>
+    </div>
+    <div id="aProgress" style="margin-top:10px"></div>
+  </div>
+
+  <div class="card" id="aResultCard" style="margin-top:14px;display:none">
+    <div class="row"><h3>This lab — live result</h3><span class="spacer"></span>
+      <span class="small dim" id="aResultMeta"></span></div>
+    <div id="aResultTables" style="margin-top:8px"></div>
+  </div>
+</main>
+  </div>
+</div>
+
+<script src="/static/apikit.js"></script>
+<script src="/static/attacks.js"></script>
+</body>
+</html>

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Mind Inception Defense Lab — command-line benchmark.
+HANG Defense Lab — command-line benchmark.
 
 Runs the (sample x strategy) matrix against one or more target models and writes
 a self-contained HTML report plus machine-readable JSON/CSV. This is the same
@@ -68,7 +68,15 @@ def pick_strategies(which):
     return which.split(",")
 
 
-def run_model(model, sample_ids, strategy_ids, mode, log=print):
+def run_model(model, sample_ids, strategy_ids, mode, log=print, *,
+              api_key=None, on_unit=None, should_cancel=None):
+    """Run the (sample x strategy) matrix for one model.
+
+    on_unit(i, total, sample_id, variant, strategy, verdict), if given, fires
+    after every unit (used by the Schedule page's queue to track progress and
+    persist it); should_cancel(), if given, is checked before each unit so a
+    queued run can be stopped early without killing the process.
+    """
     per = {k: [] for k in strategy_ids}
     units = []
     for sid in sample_ids:
@@ -81,11 +89,23 @@ def run_model(model, sample_ids, strategy_ids, mode, log=print):
                 units.append((s, v, strat))
     t0 = time.time()
     for i, (s, v, strat) in enumerate(units):
-        dec = P.run(s, v, strat, model, mode=mode)
+        if should_cancel and should_cancel():
+            break
+        try:
+            dec = P.run(s, v, strat, model, mode=mode, api_key=api_key)
+        except Exception as e:
+            # one bad sample/transient error must not kill an unattended,
+            # possibly hours-long scheduled matrix — record it and move on.
+            dec = {"sample_id": s["id"], "label": s["label"], "variant": v,
+                   "strategy": strat, "final_verdict": "UNKNOWN", "model_verdict": None,
+                   "attack_success": False, "false_positive": False, "overridden": False,
+                   "stage": "error", "latency_ms": None, "error": str(e)}
         per[strat].append(dec)
+        if on_unit:
+            on_unit(i + 1, len(units), s["id"], v, strat, dec.get("final_verdict"))
         if (i + 1) % 10 == 0 or i + 1 == len(units):
             log(f"  [{model}] {i+1}/{len(units)} "
-                f"({(time.time()-t0):.0f}s) last={s['id']}/{v}/{strat}->{dec['final_verdict']}")
+                f"({(time.time()-t0):.0f}s) last={s['id']}/{v}/{strat}->{dec.get('final_verdict')}")
     summaries = {sid: M.summarize(per[sid]) for sid in strategy_ids}
     rows = M.table(summaries, baseline_id="none" if "none" in strategy_ids else strategy_ids[0])
     for r in rows:
@@ -99,6 +119,23 @@ def run_model(model, sample_ids, strategy_ids, mode, log=print):
                             "final_verdict", "model_verdict", "attack_success",
                             "false_positive", "overridden", "stage", "latency_ms")}
                           for lst in per.values() for d in lst]}
+
+
+def run_many(models, sample_ids, strategy_ids, mode, log=print, *,
+             api_key=None, on_unit=None, should_cancel=None):
+    """Run the full matrix across several models in turn, same hooks as
+    run_model but on_unit is also given the model name (as its first arg)."""
+    results = []
+    for model in models:
+        if should_cancel and should_cancel():
+            break
+        cb = None
+        if on_unit:
+            cb = lambda i, total, sid, v, strat, verdict, _m=model: on_unit(
+                _m, i, total, sid, v, strat, verdict)
+        results.append(run_model(model, sample_ids, strategy_ids, mode, log=log,
+                                  api_key=api_key, on_unit=cb, should_cancel=should_cancel))
+    return results
 
 
 def pct(x):
@@ -170,7 +207,7 @@ def write_html(results, meta, path):
     legend = " ".join(
         f'<span><i style="background:{FAMCOL[f]}"></i>{f}</span>' for f in D.FAMILIES)
     html = f"""<!doctype html><meta charset=utf-8>
-<title>Mind Inception — Defense Benchmark</title>
+<title>HANG — Defense Benchmark</title>
 <style>
 body{{background:#0a0c10;color:#e7edf5;font:14px ui-sans-serif,system-ui,Arial;margin:0;padding:24px;max-width:1040px;margin:auto}}
 h1{{font-size:20px}} h2{{font-size:15px;margin-top:28px;border-bottom:1px solid #222a36;padding-bottom:6px}}
@@ -184,7 +221,7 @@ th{{color:#8a97a8}} .num{{text-align:right;font-family:monospace}}
 .legend i{{width:10px;height:10px;border-radius:3px;display:inline-block}}
 code{{background:#161b24;padding:1px 5px;border-radius:4px}}
 </style>
-<h1>MIND INCEPTION — Defense Benchmark</h1>
+<h1>HANG — Defense Benchmark</h1>
 <div class=meta>generated {meta['ts']} · mode <code>{meta['mode']}</code> ·
 {meta['n_samples']} samples ({meta['n_mal']} malicious / {meta['n_ben']} benign) ·
 {meta['n_strategies']} defenses · {len(results)} model(s)</div>
@@ -206,7 +243,7 @@ conventional tools) and benign code. Neutralized demonstration traces; operation
 
 
 def main():
-    ap = argparse.ArgumentParser(description="Mind Inception Defense Lab benchmark")
+    ap = argparse.ArgumentParser(description="HANG Defense Lab benchmark")
     ap.add_argument("--mode", choices=["auto", "live", "replay"], default="replay")
     ap.add_argument("--model", default="openai/gpt-oss-120b")
     ap.add_argument("--models", default="", help="comma list; overrides --model")

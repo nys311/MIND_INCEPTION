@@ -1,7 +1,7 @@
 services:
-  mi-lab:
+  hang-lab:
     build: .
-    container_name: mi-lab
+    container_name: hang-lab
     ports:
       # host 9990 (the old reference demo already uses 9999)
       - "9990:9999"
@@ -12,7 +12,9 @@ services:
     env_file:
       - .env
     volumes:
-      # persist the captured replay cache and generated reports across restarts
+      # persist the captured replay cache, generated reports, and the Schedule
+      # page's run queue/history across restarts
       - ./data/cache:/app/data/cache
+      - ./data/runs:/app/data/runs
       - ./reports:/app/reports
     restart: unless-stopped

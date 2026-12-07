@@ -21,5 +21,9 @@ reports/*.csv
 reports/*.html
 !reports/.gitkeep
 
-# video build intermediates (keep demo.gif/demo.mp4)
-assets/frames/
+# Schedule page: queued/running/finished run history (regenerated at runtime)
+data/runs/*.json
+!data/runs/.gitkeep
+
+# local reference checkout of the upstream paper repo — not part of this project
+HANG_Anonymous_Submission-old/

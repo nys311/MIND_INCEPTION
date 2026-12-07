@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Schedule — HANG Defense Lab</title>
+<link rel="stylesheet" href="/static/style.css">
+<script>try{var p=new URLSearchParams(location.search).get('theme');var t=p||localStorage.getItem('milab_theme')||(matchMedia('(prefers-color-scheme: light)').matches?'light':'dark');if(p)localStorage.setItem('milab_theme',p);document.documentElement.setAttribute('data-theme',t);}catch(e){}</script>
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar">
+    <a class="logo" href="/"><span class="mark">H</span><span>HANG<small>Defense Lab</small></span></a>
+    <div class="snav-group">Dashboard</div>
+    <nav class="snav">
+      <a href="/overview"><span class="ic">◆</span>Overview</a>
+      <a href="/attack"><span class="ic">⚔</span>Attack</a>
+      <a href="/lab"><span class="ic">🛡</span>Defense Lab</a>
+      <a href="/benchmark"><span class="ic">📊</span>Benchmark</a>
+    </nav>
+    <div class="snav-group">Schedule</div>
+    <nav class="snav">
+      <a href="/schedule" class="on"><span class="ic">🕓</span>Runs</a>
+    </nav>
+    <div class="snav-group">Explore</div>
+    <nav class="snav">
+      <a href="/demo"><span class="ic">▦</span>Use Cases</a>
+      <a href="/defense"><span class="ic">▥</span>Defenses</a>
+      <a href="/attacks"><span class="ic">🗡</span>Attacks</a>
+    </nav>
+    <div class="snav-group">Settings</div>
+    <nav class="snav"><a href="/models"><span class="ic">⚙</span>Models</a></nav>
+    <div class="side-foot">
+      <button class="themebtn" id="mlTheme" title="Toggle light / dark"></button>
+      <span class="health small" id="health"></span>
+    </div>
+  </aside>
+  <div class="content">
+    <div class="topbar">
+      <div class="page-title">Schedule</div>
+      <span class="spacer"></span>
+    </div>
+<main>
+  <div class="card">
+    <h3>Queue an experiment</h3>
+    <p class="muted" style="margin:6px 0">Pick a named experiment set (defined in
+    <code>experiments.json</code>) or build a custom matrix, then queue it. Runs execute
+    <b>one at a time, in order</b>, in a background worker, so a big multi-model sweep can
+    run unattended — the queue, its progress, and every past run's result survive a server
+    restart. A preset with a <code>publish</code> target (e.g. the full matrix →
+    Defenses/Overview) refreshes that dashboard page automatically when it finishes.</p>
+
+    <div class="grid" style="grid-template-columns:1fr 1fr;gap:14px;margin-top:10px">
+      <div>
+        <label class="small dim">Experiment set</label>
+        <select id="expPick" style="width:100%;margin-top:4px"></select>
+        <div class="hint" id="expHint" style="margin-top:6px"></div>
+      </div>
+      <div>
+        <label class="small dim">Mode</label>
+        <div class="toggle" id="modeToggle" style="margin-top:4px;width:100%;justify-content:center">
+          <button data-mode="auto" class="on">AUTO</button>
+          <button data-mode="live">LIVE</button>
+          <button data-mode="replay">REPLAY</button>
+        </div>
+      </div>
+      <div>
+        <label class="small dim">Models (multi-select; leave as-is to keep the preset's own)</label>
+        <select id="qModels" multiple size="6" style="width:100%;margin-top:4px"></select>
+      </div>
+      <div>
+        <label class="small dim">Sample scope</label>
+        <select id="qScope" style="width:100%;margin-top:4px">
+          <option value="quick">Quick (6 samples)</option>
+          <option value="malicious">Malicious + benign</option>
+          <option value="all">Full set</option>
+        </select>
+        <label class="small dim" style="margin-top:10px;display:block">Defenses</label>
+        <select id="qStrat" style="width:100%;margin-top:4px">
+          <option value="core">Core (one per family)</option>
+          <option value="all">All strategies</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="row" style="margin-top:14px">
+      <button class="primary" id="qSubmit">▶ Queue run</button>
+      <span class="small dim" id="qMsg" style="margin-left:10px"></span>
+    </div>
+  </div>
+
+  <div class="card" style="margin-top:14px">
+    <div class="row"><h3>Runs</h3><span class="spacer"></span>
+      <span class="small dim" id="runsMeta"></span></div>
+    <div class="scroll" style="margin-top:8px"><table id="runsTable"></table></div>
+  </div>
+</main>
+  </div>
+</div>
+
+<script src="/static/apikit.js"></script>
+<script src="/static/schedule.js"></script>
+</body>
+</html>

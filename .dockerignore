@@ -9,5 +9,7 @@ data/cache/*.json
 reports/*.json
 reports/*.csv
 reports/*.html
-assets/frames/
 *.pdf
+
+# local reference checkout of the upstream paper repo — not part of the image
+HANG_Anonymous_Submission-old/

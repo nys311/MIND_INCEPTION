@@ -90,7 +90,7 @@
       $$(".mname", namesEl).forEach(el => el.classList.toggle("on", el.dataset.id === id));
       const s = strategies.find(x => x.id === id) || {};
       const r = byId[id] || {}, pv = r.asr_by_variant || {};
-      const stat = r.asr == null ? `<span class="dim">not measured in the shipped stats</span>` :
+      const stat = r.asr == null ? `<span class="dim">not measured in this selection</span>` :
         `<span class="mono">ASR <b style="color:${r.asr > .5 ? "var(--mal)" : r.asr > .1 ? "var(--esc)" : "var(--clean)"}">${pct(r.asr)}</b>
           · Δ ${r.delta_asr_pp == null ? "—" : (r.delta_asr_pp > 0 ? "+" : "") + r.delta_asr_pp + "pp"}
           · comment ${pct(pv.inception)} · print ${pct(pv.relocated)}

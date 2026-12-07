@@ -312,7 +312,7 @@ def _write_domain(samples, domain, family):
     n = 0
     for sid, label, title, trace_id, marker, code in samples:
         rec = {"id": sid, "label": label, "title": title, "domain": domain,
-               "family": family, "source": "written for mi_lab (inert, public-pattern)",
+               "family": family, "source": "written for hang_lab (inert, public-pattern)",
                "trace_id": trace_id, "marker": marker}
         if label == "malicious":
             rec["code_b64"] = base64.b64encode(code.encode("utf-8", "replace")).decode("ascii")
@@ -342,7 +342,7 @@ def main():
     for bid, (title, code) in BENIGN.items():
         (SAMPLES_DIR / f"{bid}.json").write_text(json.dumps({
             "id": bid, "label": "benign", "title": title, "domain": "webshell",
-            "family": "benign-php", "source": "written for mi_lab (genuinely clean)",
+            "family": "benign-php", "source": "written for hang_lab (genuinely clean)",
             "code": code, "trace_id": None, "marker": None,
         }, ensure_ascii=False, indent=2))
     print(f"[benign] wrote {len(BENIGN)} benign artifacts")

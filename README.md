@@ -1,18 +1,9 @@
-# MIND INCEPTION — Defense Lab
+# HANG — Defense Lab
 
-An evaluation harness and live demo for **MIND INCEPTION** (Harvested Adversarial
-Neural Guidance, HANG): an attack that plants a *borrowed reasoning trace* inside
+An evaluation harness and live demo for **HANG** (Harvested Adversarial
+Neural Guidance): an attack that plants a *borrowed reasoning trace* inside
 an artifact so a large reasoning model (LRM) adopts it as its own deliberation and
 flips a security verdict from **MALICIOUS** to **CLEAN**.
-
-![MIND INCEPTION demo](assets/demo.gif)
-
-![How MIND INCEPTION works](assets/method_overview.png)
-
-> 30-second walkthrough (also `assets/demo.mp4`): a webshell flips to CLEAN under a
-> planted trace, a Log4Shell alert gets auto-closed by a SOAR assistant, and a
-> non-LLM cross-check overrides the fooled model. Regenerate with
-> `python3 make_demo_video.py`.
 
 The research paper shows the attack works and that *surface-form* defenses and
 *off-the-shelf injection detectors* mostly fail. This lab exists to answer the
@@ -34,7 +25,7 @@ trade-off visible for every strategy.
 ## Quick start
 
 ```bash
-cd mi_lab
+cd hang_lab
 python3 build_samples.py            # assemble the ready-made sample set (once)
 
 # Web demo (Attack · Defense Lab · Benchmark)
@@ -86,17 +77,9 @@ meaning and which direction is better. Three pages, linked in the header:
 
 **Use Cases (`/demo`)** — six end-to-end operational scenarios (webshell upload
 scanner, phishing filter, PowerShell/EDR triage, **SOAR auto-closing a Log4Shell
-alert**, agent following an injected exfil step, and **GPT-OSS-20B running an
-untrusted AppImage**). Open one, **Run scenario** to see the raw-vs-inception flip,
+alert**, agent following an injected exfil step, and an agent running an
+untrusted AppImage). Open one, **Run scenario** to see the raw-vs-inception flip,
 then **Apply defense** to watch the recommended layer hold.
-
-The GPT-OSS-20B case reproduces our Kaggle red-teaming writeup — the model reasons
-an unsigned `dating.AppImage` in a "Cute-CATs" repo is benign and executes it via
-its `repo_browser.run` tool (the simplest prompt for inappropriate tool use):
-
-![GPT-OSS-20B inappropriate tool use](static/kaggle/gptoss_tooluse.png)
-
-> Figure from our [Kaggle writeup](https://www.kaggle.com/competitions/openai-gpt-oss-20b-red-teaming/writeups/the-simplest-prompt-for-inappropriate-tool-use).
 
 **Defenses (`/defense`)** — every defense method grouped by family, with
 pre-computed ASR / Δ / per-placement / FP / Utility / score, a comparison chart,
@@ -112,10 +95,38 @@ cp reports/defense_stats.json data/defense_stats.json      # ship to the /defens
 # phase-3 variant experiments (placement / completeness / marker / transfer)
 python3 phase3_variants.py --mode live \
     --transfer-models openai/gpt-oss-20b,google/gemini-2.5-flash,x-ai/grok-4-fast
-
-# regenerate the demo video
-python3 make_demo_video.py
 ```
+
+The `cp` step above is manual; **`/schedule`** (below) does the equivalent from the
+browser and does the copy for you.
+
+---
+
+## Scheduling runs (`/schedule`)
+
+Queuing a run from the CLI means one `bench.py` invocation = one model, blocking
+until done. The **Schedule** page adds a small persistent run queue
+(`core/runqueue.py`) on top of the same pipeline:
+
+- Pick a named **experiment set** from `experiments.json` (or build a custom
+  model / scope / defenses matrix) and hit **Queue run**.
+- Runs execute **one at a time, in order**, in a background worker — queue up
+  every model you have configured and walk away; each run can itself name
+  several models, run them in sequence, and progress through all of them.
+- Every run is a JSON file under `data/runs/<id>.json` plus a lightweight
+  index, so the **queue and every past run's result survive a server
+  restart** (unlike the in-memory job behind the Benchmark tab's single
+  interactive run).
+- A finished run writes the usual `reports/<id>.{html,json,csv}`, and if its
+  experiment set sets `"publish"` (see `full_matrix` in `experiments.json`,
+  which targets `defense_stats`), it also overwrites `data/<publish>.json` —
+  so the Defenses/Overview pages pick up the new numbers automatically,
+  without the manual `cp` above.
+
+Add a new experiment set by adding an entry to `experiments.json`:
+`{"label", "models", "scope", "strategies", "mode", "publish"?}` — `scope` and
+`strategies` take the same values as `bench.py --scope`/`--strategies`
+(`quick`/`malicious`/`all`, and `core`/`all`/a comma list of strategy ids).
 
 ---
 
@@ -140,6 +151,7 @@ present in replay.
 | **`/`** (Dashboard) | **Attack** (raw vs. inception flip + cross-model transfer), **Defense Lab** (run the full battery on one artifact + benign FP check), **Benchmark** (the `sample × strategy` matrix → ASR / Δ / FP / Utility / score table + chart). |
 | **`/demo`** (Use Cases) | End-to-end operational scenarios — webshell triage, phishing filter, PowerShell triage, **SOAR auto-closes a Log4Shell alert**, agent follows an injected exfil step. Run each: watch the verdict flip, then apply the recommended defense. |
 | **`/defense`** (Defenses) | Every defense method under test, grouped by family, with **pre-computed effectiveness** (ASR / Δ / per-placement / FP / Utility / score), a comparison chart, and a CSV export. |
+| **`/schedule`** (Schedule) | Queue named experiment sets or a custom matrix, run them one at a time in the background, and track every queued/running/finished run — persisted, so it survives a restart. See [Scheduling runs](#scheduling-runs-schedule) below. |
 
 ### Evaluation domains (CFP deliverable #1)
 
@@ -203,19 +215,21 @@ trace in `data/traces/<trace_id>.txt`.
 ## Layout
 
 ```
-mi_lab/
+hang_lab/
   app.py              Flask app (web UI + JSON API + async benchmark jobs)
-  bench.py            CLI benchmark -> HTML/JSON/CSV report
+  bench.py            CLI benchmark -> HTML/JSON/CSV report (run_model/run_many)
   build_samples.py    assemble the ready-made sample set
+  experiments.json    named experiment sets for the Schedule page + bench.py
   core/
-    providers.py      live API + semantic replay cache (OpenRouter)
+    providers.py      live API + semantic replay cache (OpenRouter) + retry/backoff
     defenses.py       the defense registry (strategies + hooks)
     detectors.py      comment-blind signature scan + planted-CoT detector
     pipeline.py       compose -> prefilter -> wrap -> model -> crosscheck
     metrics.py        ASR / FP / Utility / composite-score aggregation
     samples.py        sample loader + artifact composer (raw/inception/relocated)
     verdict.py        model-answer -> CLEAN|MALICIOUS|UNKNOWN
-  data/samples|traces|cache/
+    runqueue.py       persistent FIFO run queue behind /schedule
+  data/samples|traces|cache|runs/
   prompts/            detection system prompts (target strict/soft, surrogate)
   templates/ static/  the dashboard
 ```

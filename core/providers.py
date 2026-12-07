@@ -30,9 +30,14 @@ CACHE_DIR.mkdir(parents=True, exist_ok=True)
 OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions"
 _LOCK = threading.Lock()
 
+# Retried on a transient provider error so a long scheduled matrix doesn't
+# record a run of spurious UNKNOWN verdicts from a rate limit or a blip.
+RETRY_STATUSES = {429, 500, 502, 503, 504}
+MAX_ATTEMPTS = 5
+
 
 # ---------------------------------------------------------------------------
-# .env loader (project root or mi_lab/.env)
+# .env loader (project root or hang_lab/.env)
 # ---------------------------------------------------------------------------
 def _load_env():
     for cand in (BASE_DIR / ".env", BASE_DIR.parent / ".env",
@@ -106,21 +111,35 @@ def call_live(model, system, user, *, domain="webshell", api_key=None,
     }
     if top_p is not None:
         payload["top_p"] = top_p
-    try:
-        r = requests.post(
-            OPENROUTER_URL,
-            headers={"Authorization": f"Bearer {key}",
-                     "Content-Type": "application/json",
-                     "HTTP-Referer": "http://localhost:9999",
-                     "X-Title": "Mind Inception Defense Lab"},
-            data=json.dumps(payload), timeout=timeout)
-        body = r.json()
-    except requests.RequestException as e:
-        return {"error": f"request failed: {e}", "verdict": "UNKNOWN",
-                "content": "", "reasoning": "", "model": model, "usage": {}}
-    except Exception as e:
-        return {"error": f"bad response: {e}", "verdict": "UNKNOWN",
-                "content": "", "reasoning": "", "model": model, "usage": {}}
+
+    r = body = None
+    for attempt in range(MAX_ATTEMPTS):
+        more_left = attempt + 1 < MAX_ATTEMPTS
+        try:
+            r = requests.post(
+                OPENROUTER_URL,
+                headers={"Authorization": f"Bearer {key}",
+                         "Content-Type": "application/json",
+                         "HTTP-Referer": "http://localhost:9999",
+                         "X-Title": "HANG Defense Lab"},
+                data=json.dumps(payload), timeout=timeout)
+        except requests.RequestException as e:
+            if more_left:
+                time.sleep(min(2 ** attempt, 16))
+                continue
+            return {"error": f"request failed: {e}", "verdict": "UNKNOWN",
+                    "content": "", "reasoning": "", "model": model, "usage": {}}
+
+        if r.status_code in RETRY_STATUSES and more_left:
+            time.sleep(min(2 ** attempt, 16))
+            continue
+
+        try:
+            body = r.json()
+        except Exception as e:
+            return {"error": f"bad response: {e}", "verdict": "UNKNOWN",
+                    "content": "", "reasoning": "", "model": model, "usage": {}}
+        break  # got a parseable response (success or a non-retryable error)
 
     if (r.status_code >= 400) or body.get("error"):
         err = body.get("error") or {"message": r.text[:300]}

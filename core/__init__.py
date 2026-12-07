@@ -1,1 +1,1 @@
-"""Mind Inception Defense Lab — core package."""
+"""HANG Defense Lab — core package."""

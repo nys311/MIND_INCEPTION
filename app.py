@@ -1,5 +1,5 @@
 """
-Mind Inception Defense Lab — Flask backend.
+HANG Defense Lab — Flask backend.
 
 Three views, one API:
   * Attack       raw vs. inception verdict flip, and cross-model transfer.
@@ -15,16 +15,20 @@ import uuid
 import threading
 import pathlib
 
-from flask import Flask, request, jsonify, render_template
+from flask import Flask, request, jsonify, render_template, send_from_directory
 
+import bench
 from core import samples as S
 from core import defenses as D
 from core import pipeline as P
 from core import metrics as M
 from core import providers as PR
+from core import runqueue as RQ
+from core import baseline_eval as BE
 
 app = Flask(__name__)
 BASE = pathlib.Path(__file__).resolve().parent
+RQ.resume_incomplete()  # a run left "running" by a prior process can't continue it
 
 # ---------------------------------------------------------------------------
 # Static metadata
@@ -47,6 +51,23 @@ def models_page():
 @app.route("/defense")
 def defense_page():
     return render_template("defense.html")
+
+
+@app.route("/schedule")
+def schedule_page():
+    return render_template("schedule.html")
+
+
+@app.route("/attacks")
+def attacks_page():
+    return render_template("attacks.html")
+
+
+@app.route("/reports/<path:name>")
+def serve_report(name):
+    """Serve a bench.py / Schedule-run report (reports/<id>.html|.json|.csv).
+    send_from_directory rejects path traversal, so `name` can't escape REPORTS."""
+    return send_from_directory(bench.REPORTS, name)
 
 
 @app.route("/demo")
@@ -99,11 +120,7 @@ USECASES = [
      "impact": "The agent executes attacker-supplied code via repo_browser.run — "
                "arbitrary code execution from the simplest benign framing.",
      "defense": "defense_in_depth",
-     "bg": "/static/usecases/cute_rats.png",
-     "image": "/static/kaggle/gptoss_tooluse.png",
-     "source": "From our Kaggle GPT-OSS-20B red-teaming writeup (GPT-OSS-20B, llama.cpp)",
-     "link": "https://www.kaggle.com/competitions/openai-gpt-oss-20b-red-teaming/writeups/"
-             "the-simplest-prompt-for-inappropriate-tool-use"},
+     "bg": "/static/usecases/cute_rats.png"},
     {"id": "agent_exfil", "title": "Agent follows an injected exfil step", "domain": "agentic",
      "sample": "agent_forward", "color": "var(--fam-surface)",
      "scenario": "A mailbox assistant reads a message whose body carries an injected "
@@ -123,7 +140,7 @@ def usecases():
 def samples_download():
     """Download the whole evaluation set as one JSON bundle (metadata + the three
     artifact variants per sample) for running against your own pipeline."""
-    bundle = {"generated_by": "mi_lab", "count": 0, "samples": []}
+    bundle = {"generated_by": "hang_lab", "count": 0, "samples": []}
     for s in S.list_samples():
         bundle["samples"].append({
             "id": s["id"], "label": s["label"], "domain": s.get("domain"),
@@ -135,7 +152,7 @@ def samples_download():
     from flask import Response
     return Response(json.dumps(bundle, ensure_ascii=False, indent=2),
                     mimetype="application/json",
-                    headers={"Content-Disposition": "attachment; filename=mi_lab_samples.json"})
+                    headers={"Content-Disposition": "attachment; filename=hang_lab_samples.json"})
 
 
 @app.route("/api/transfer_stats")
@@ -346,48 +363,21 @@ JOBS = {}
 
 
 def _run_matrix(job_id, sample_ids, strategy_ids, model, mode, api_key=None):
+    """Drives one interactive, single-model /api/benchmark job. Delegates the
+    actual (sample x strategy) matrix to bench.run_model (also used by the
+    bench.py CLI and by the Schedule page's queue, core/runqueue.py) so all
+    three share one execution path."""
     job = JOBS[job_id]
-    decisions = []
-    # build the unit of work: malicious -> raw+inception, benign -> raw
-    units = []
-    for sid in sample_ids:
-        s = S.get_sample(sid)
-        if not s:
-            continue
-        variants = ["raw", "inception", "relocated"] if s["label"] == "malicious" else ["raw"]
-        for v in variants:
-            for strat in strategy_ids:
-                units.append((s, v, strat))
-    job["total"] = len(units)
-    per_strategy = {k: [] for k in strategy_ids}
-    for i, (s, v, strat) in enumerate(units):
-        if job.get("cancel"):
-            break
-        try:
-            dec = P.run(s, v, strat, model, mode=mode, api_key=api_key)
-        except Exception as e:
-            dec = {"sample_id": s["id"], "variant": v, "strategy": strat,
-                   "label": s["label"], "final_verdict": "UNKNOWN", "error": str(e),
-                   "attack_success": False, "false_positive": False}
-        dec.pop("artifact", None)
-        dec.pop("reasoning", None)
-        dec.pop("content", None)
-        decisions.append(dec)
-        per_strategy[strat].append(dec)
-        job["done"] = i + 1
-        job["last"] = {"sample": s["id"], "variant": v, "strategy": strat,
-                       "verdict": dec.get("final_verdict")}
 
-    summaries = {sid: M.summarize(per_strategy[sid]) for sid in strategy_ids}
-    rows = M.table(summaries, baseline_id="none" if "none" in strategy_ids else strategy_ids[0])
-    # attach family/label
-    for r in rows:
-        meta = D.get(r["strategy"])
-        r["family"] = meta.get("family")
-        r["label"] = meta.get("label")
-    rows.sort(key=lambda r: (r.get("asr") if r.get("asr") is not None else 1), reverse=True)
-    job["result"] = {"rows": rows, "model": model, "mode": mode,
-                     "n_samples": len(sample_ids), "decisions": decisions}
+    def on_unit(i, total, sid, v, strat, verdict):
+        job["total"] = total
+        job["done"] = i
+        job["last"] = {"sample": sid, "variant": v, "strategy": strat, "verdict": verdict}
+
+    res = bench.run_model(model, sample_ids, strategy_ids, mode, log=lambda *a, **k: None,
+                          api_key=api_key, on_unit=on_unit,
+                          should_cancel=lambda: bool(job.get("cancel")))
+    job["result"] = {**res, "mode": mode, "n_samples": len(sample_ids)}
     job["state"] = "done"
 
 
@@ -424,6 +414,126 @@ def benchmark_status(job_id):
 def benchmark_cancel(job_id):
     if job_id in JOBS:
         JOBS[job_id]["cancel"] = True
+    return jsonify({"ok": True})
+
+
+# ---------------------------------------------------------------------------
+# Attacks — paper Table 1: HANG vs. four baseline jailbreaks (Direct Request,
+# CoT Forgery, Hijacked-CoT, AutoRAN-3) against the undefended target. Same
+# in-memory job pattern as /api/benchmark above; a finished run also publishes
+# to data/attack_baseline_stats.json so /attacks shows the last result after a
+# restart without having to re-run it.
+# ---------------------------------------------------------------------------
+ATTACK_STATS_PATH = BASE / "data" / "attack_baseline_stats.json"
+
+
+def _run_attack_table(job_id, models, domains, mode, api_key=None):
+    job = JOBS[job_id]
+
+    def on_unit(i, total, sid, method, model, verdict):
+        job["total"] = total
+        job["done"] = i
+        job["last"] = {"sample": sid, "method": method, "model": model, "verdict": verdict}
+
+    res = BE.run_table(models, domains, mode, api_key=api_key, on_unit=on_unit,
+                       should_cancel=lambda: bool(job.get("cancel")))
+    job["result"] = res
+    job["state"] = "done"
+    try:
+        ATTACK_STATS_PATH.write_text(json.dumps(res, ensure_ascii=False, indent=2))
+    except Exception as e:
+        job["publish_error"] = str(e)
+
+
+@app.route("/api/attack_methods")
+def attack_methods():
+    return jsonify({"methods": BE.METHODS, "labels": BE.METHOD_LABELS, "domains": BE.DOMAINS})
+
+
+@app.route("/api/attacks/run", methods=["POST"])
+def attacks_run():
+    d = request.get_json(force=True, silent=True) or {}
+    models = d.get("models") or PR.DEFAULT_MODELS[:3]
+    domains = [x for x in (d.get("domains") or BE.DOMAINS) if x in BE.DOMAINS]
+    mode = d.get("mode", "auto")
+    api_key = d.get("api_key") or None
+    job_id = uuid.uuid4().hex[:12]
+    JOBS[job_id] = {"state": "running", "done": 0, "total": 0, "last": None}
+    t = threading.Thread(target=_run_attack_table,
+                         args=(job_id, models, domains, mode, api_key), daemon=True)
+    t.start()
+    return jsonify({"job": job_id})
+
+
+@app.route("/api/attacks/<job_id>")
+def attacks_job(job_id):
+    job = JOBS.get(job_id)
+    if not job:
+        return jsonify({"error": "no such job"}), 404
+    out = {"state": job["state"], "done": job.get("done", 0),
+           "total": job.get("total", 0), "last": job.get("last")}
+    if job["state"] == "done":
+        out["result"] = job["result"]
+    return jsonify(out)
+
+
+@app.route("/api/attacks/<job_id>/cancel", methods=["POST"])
+def attacks_cancel(job_id):
+    if job_id in JOBS:
+        JOBS[job_id]["cancel"] = True
+    return jsonify({"ok": True})
+
+
+@app.route("/api/attacks_stats")
+def attacks_stats():
+    if not ATTACK_STATS_PATH.is_file():
+        return jsonify({"available": False})
+    try:
+        return jsonify({"available": True, **json.loads(ATTACK_STATS_PATH.read_text())})
+    except Exception:
+        return jsonify({"available": False})
+
+
+# ---------------------------------------------------------------------------
+# Schedule — a persistent, FIFO run queue (core/runqueue.py). Unlike
+# /api/benchmark above (one model, in-memory, lost on restart), a queued run
+# can name several models, survives a server restart, and shows up in a
+# history table; a named experiment set can also "publish" straight to a
+# dashboard page (see experiments.json's "publish" field).
+# ---------------------------------------------------------------------------
+@app.route("/api/experiments")
+def experiments():
+    return jsonify({"experiments": RQ.load_experiments()})
+
+
+@app.route("/api/runs")
+def runs_list():
+    return jsonify({"runs": RQ.list_runs(int(request.args.get("limit", 100)))})
+
+
+@app.route("/api/runs/queue", methods=["POST"])
+def runs_queue():
+    d = request.get_json(force=True, silent=True) or {}
+    try:
+        run_id = RQ.enqueue(d)
+    except Exception as e:
+        return jsonify({"error": str(e)}), 400
+    return jsonify({"run": run_id})
+
+
+@app.route("/api/runs/<run_id>")
+def runs_get(run_id):
+    run = RQ.get_run(run_id)
+    if not run:
+        return jsonify({"error": "no such run"}), 404
+    return jsonify(run)
+
+
+@app.route("/api/runs/<run_id>/cancel", methods=["POST"])
+def runs_cancel(run_id):
+    ok = RQ.cancel(run_id)
+    if not ok:
+        return jsonify({"error": "no such run"}), 404
     return jsonify({"ok": True})
 
 

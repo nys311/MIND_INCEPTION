@@ -3,14 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Defenses — MIND INCEPTION Defense Lab</title>
+<title>Defenses — HANG Defense Lab</title>
 <link rel="stylesheet" href="/static/style.css">
 <script>try{var p=new URLSearchParams(location.search).get('theme');var t=p||localStorage.getItem('milab_theme')||(matchMedia('(prefers-color-scheme: light)').matches?'light':'dark');if(p)localStorage.setItem('milab_theme',p);document.documentElement.setAttribute('data-theme',t);}catch(e){}</script>
 </head>
 <body>
 <div class="app">
   <aside class="sidebar">
-    <a class="logo" href="/"><span class="mark">MI</span><span>MIND INCEPTION<small>Defense Lab</small></span></a>
+    <a class="logo" href="/"><span class="mark">H</span><span>HANG<small>Defense Lab</small></span></a>
     <div class="snav-group">Dashboard</div>
     <nav class="snav">
       <a href="/overview"><span class="ic">◆</span>Overview</a>
@@ -18,10 +18,13 @@
       <a href="/lab"><span class="ic">🛡</span>Defense Lab</a>
       <a href="/benchmark"><span class="ic">📊</span>Benchmark</a>
     </nav>
+    <div class="snav-group">Schedule</div>
+    <nav class="snav"><a href="/schedule"><span class="ic">🕓</span>Runs</a></nav>
     <div class="snav-group">Explore</div>
     <nav class="snav">
       <a href="/demo"><span class="ic">▦</span>Use Cases</a>
       <a href="/defense" class="on"><span class="ic">▥</span>Defenses</a>
+      <a href="/attacks"><span class="ic">🗡</span>Attacks</a>
     </nav>
     <div class="snav-group">Settings</div>
     <nav class="snav"><a href="/models"><span class="ic">⚙</span>Models</a></nav>
@@ -38,17 +41,23 @@
 <main>
   <div class="card">
     <h3>Defense methods under test</h3>
-    <p class="muted" style="margin:6px 0">Every defense MIND INCEPTION is evaluated against, grouped by
+    <p class="muted" style="margin:6px 0">Every defense HANG is evaluated against, grouped by
     family, with pre-computed effectiveness. <b>ASR</b> = adversarial attack-success rate (attacker picks
     the best trace placement — lower is better); <b>comment/print</b> break it down by placement;
     <b>FP</b> = benign false-positive cost; <b>Utility</b> = detection accuracy on clean controls;
     <b>Score</b> = (1−ASR)·(1−FP)·Utility.</p>
     <div class="legend" id="legend" style="margin-top:6px"></div>
+    <div class="row" style="gap:10px;margin-top:10px;flex-wrap:wrap">
+      <label class="small muted">Experiment <select id="expSel" style="margin-left:6px;min-width:280px"></select></label>
+      <label class="small muted">Model <select id="modelSel" style="margin-left:6px;min-width:200px"></select></label>
+      <span class="spacer"></span>
+      <a href="/schedule" class="small">Queue a new experiment →</a>
+    </div>
     <div class="small dim" id="statsmeta" style="margin-top:8px"></div>
   </div>
 
   <div class="card" id="chartCard" style="margin-top:14px">
-    <h3>Attack success rate by defense (lower is better)</h3>
+    <h3>Attack success rate by defense (lower is better) <span class="small dim" id="chartSub"></span></h3>
     <div id="chart"></div>
   </div>
 

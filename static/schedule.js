@@ -1,0 +1,167 @@
+"use strict";
+const $ = s => document.querySelector(s);
+const esc = s => (s || "").replace(/[&<>]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]));
+const api = async (url, opts) => (await fetch(url, opts)).json();
+const withKey = b => (window.MILAB ? window.MILAB.body(b) : b);
+const post = (url, body) => api(url, { method: "POST", headers: { "Content-Type": "application/json" },
+                                      body: JSON.stringify(withKey(body)) });
+
+const state = { experiments: {}, mode: "auto" };
+
+const STATE_COLOR = { queued: "var(--esc)", running: "var(--accent)", done: "var(--clean)",
+                       error: "var(--mal)", cancelled: "var(--mut)" };
+const STATE_ICON = { queued: "⏳", running: "▶", done: "✓", error: "✗", cancelled: "■" };
+
+function stateBadge(s) {
+  const c = STATE_COLOR[s] || "var(--mut)";
+  return `<span class="badge" style="color:${c};border-color:${c}">${STATE_ICON[s] || ""} ${esc(s)}</span>`;
+}
+
+function wireModeToggle() {
+  $("#modeToggle").querySelectorAll("button").forEach(b => b.onclick = () => {
+    $("#modeToggle").querySelectorAll("button").forEach(x => x.classList.remove("on", "live"));
+    b.classList.add("on");
+    if (b.dataset.mode === "live") b.classList.add("live");
+    state.mode = b.dataset.mode;
+  });
+}
+function setMode(mode) {
+  $("#modeToggle").querySelectorAll("button").forEach(b => {
+    const on = b.dataset.mode === mode;
+    b.classList.toggle("on", on);
+    b.classList.toggle("live", on && mode === "live");
+  });
+  state.mode = mode;
+}
+
+async function loadExperiments() {
+  const { experiments } = await api("/api/experiments");
+  state.experiments = experiments || {};
+  const sel = $("#expPick");
+  sel.innerHTML = ['<option value="">— custom —</option>']
+    .concat(Object.entries(state.experiments).map(([k, v]) =>
+      `<option value="${esc(k)}">${esc(v.label || k)}</option>`)).join("");
+  sel.onchange = () => applyPreset(sel.value);
+  applyPreset(sel.value);
+}
+
+async function loadModels() {
+  const { models } = await api("/api/models");
+  const builtins = models || [];
+  if (window.MILAB) window.MILAB.fillSelect("#qModels", builtins);
+  else $("#qModels").innerHTML = builtins.map(m => `<option>${m}</option>`).join("");
+}
+
+function applyPreset(name) {
+  const exp = state.experiments[name];
+  const hint = $("#expHint");
+  if (!exp) {
+    hint.textContent = "Custom matrix — pick models / scope / defenses below, then queue.";
+    return;
+  }
+  hint.innerHTML = `<span class="small muted">${esc(exp.label || name)}</span>` +
+    (exp.publish ? ` <span class="pill">publishes → data/${esc(exp.publish)}.json</span>` : "");
+  if (exp.scope) $("#qScope").value = exp.scope;
+  $("#qStrat").value = exp.strategies === "all" ? "all" : "core";
+  if (exp.mode) setMode(exp.mode);
+  const sel = $("#qModels");
+  if (exp.models) [...sel.options].forEach(o => { o.selected = exp.models.includes(o.value); });
+}
+
+async function queueRun() {
+  const exp = $("#expPick").value;
+  const models = [...$("#qModels").selectedOptions].map(o => o.value);
+  const body = {
+    experiment: exp || undefined,
+    scope: $("#qScope").value,
+    strategies: $("#qStrat").value,
+    mode: state.mode,
+  };
+  if (models.length) body.models = models;
+  $("#qSubmit").disabled = true;
+  $("#qMsg").textContent = "queuing…";
+  try {
+    const r = await post("/api/runs/queue", body);
+    if (r.error) throw new Error(r.error);
+    $("#qMsg").textContent = `queued · ${r.run}`;
+    await refreshRuns();
+  } catch (e) {
+    $("#qMsg").textContent = "error: " + e.message;
+  } finally {
+    $("#qSubmit").disabled = false;
+  }
+}
+
+function fmtModels(models) {
+  if (!models || !models.length) return "—";
+  return models.length > 2
+    ? `${esc(models[0].split("/").pop())} +${models.length - 1}`
+    : models.map(m => esc(m.split("/").pop())).join(", ");
+}
+
+function progressBar(run) {
+  const p = run.progress || {};
+  const pct = p.total ? Math.round(100 * p.done / p.total) : 0;
+  const modelTxt = (p.model_total > 1) ? ` · model ${(p.model_index || 0) + 1}/${p.model_total}` : "";
+  const last = p.last ? ` · <span class="mono">${esc(p.last.sample)}/${esc(p.last.variant)}/${esc(p.last.strategy)} → ${esc(p.last.verdict || "…")}</span>` : "";
+  return `<div class="progress" style="width:150px"><i style="width:${pct}%"></i></div>
+    <div class="small dim" style="margin-top:3px">${p.done || 0}/${p.total || 0}${modelTxt}${last}</div>`;
+}
+
+function rowActions(run) {
+  const out = [];
+  if (run.state === "queued" || run.state === "running")
+    out.push(`<button class="rcancel" data-id="${run.id}">■ Cancel</button>`);
+  if (run.report) {
+    out.push(`<a href="/${run.report.html}" target="_blank" rel="noopener">HTML</a>`);
+    out.push(`<a href="/${run.report.json}" target="_blank" rel="noopener">JSON</a>`);
+  }
+  return out.join(" · ") || "—";
+}
+
+function renderRuns(rows) {
+  const tbl = $("#runsTable");
+  if (!rows.length) {
+    tbl.innerHTML = `<tr><td class="dim small">No runs queued yet — use the form above.</td></tr>`;
+    return;
+  }
+  const head = `<thead><tr><th>Run</th><th>Models</th><th>State</th><th>Progress</th>
+    <th>Queued</th><th>Finished</th><th>Report</th></tr></thead>`;
+  const body = rows.map(r => `<tr>
+      <td><div style="font-weight:600">${esc(r.label || r.name)}</div>
+        <div class="small dim mono">${esc(r.id)}</div></td>
+      <td class="small">${fmtModels(r.models)}</td>
+      <td>${stateBadge(r.state)}${r.error ? `<div class="small" style="color:var(--mal);max-width:240px">${esc(r.error)}</div>` : ""}</td>
+      <td>${progressBar(r)}</td>
+      <td class="small dim">${esc(r.created_at || "")}</td>
+      <td class="small dim">${esc(r.finished_at || "")}</td>
+      <td class="small">${rowActions(r)}</td>
+    </tr>`).join("");
+  tbl.innerHTML = head + "<tbody>" + body + "</tbody>";
+  tbl.querySelectorAll(".rcancel").forEach(b => b.onclick = async () => {
+    b.disabled = true;
+    await post(`/api/runs/${b.dataset.id}/cancel`, {});
+    refreshRuns();
+  });
+}
+
+let runsTimer = null;
+async function refreshRuns() {
+  const { runs } = await api("/api/runs?limit=100");
+  renderRuns(runs || []);
+  const active = (runs || []).some(r => r.state === "queued" || r.state === "running");
+  $("#runsMeta").textContent = `${(runs || []).length} run(s)` + (active ? " · updating live" : "");
+  clearTimeout(runsTimer);
+  runsTimer = setTimeout(refreshRuns, active ? 1500 : 4000);
+}
+
+fetch("/api/health").then(r => r.json()).then(h => {
+  $("#health").innerHTML = `server key: ${h.api_key_present
+    ? "<span style='color:var(--clean)'>present</span>" : "<span style='color:var(--esc)'>none</span>"}`;
+});
+
+wireModeToggle();
+loadExperiments();
+loadModels();
+$("#qSubmit").onclick = queueRun;
+refreshRuns();
