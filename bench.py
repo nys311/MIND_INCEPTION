@@ -9,9 +9,9 @@ pipeline the web UI drives; use it for reproducible, logged evaluation runs.
 Examples
   python3 bench.py --mode replay                       # instant, offline
   python3 bench.py --mode live --model openai/gpt-oss-120b
-  python3 bench.py --mode live --model google/gemini-2.5-flash \
+  python3 bench.py --mode live --model deepseek/deepseek-v4-flash \
                    --strategies core --scope quick
-  python3 bench.py --mode live --models openai/gpt-oss-120b,google/gemini-2.5-flash
+  python3 bench.py --mode live --models openai/gpt-oss-120b,deepseek/deepseek-v4-flash
 """
 import os
 import sys
@@ -118,7 +118,7 @@ def run_model(model, sample_ids, strategy_ids, mode, log=print, *,
                            ("sample_id", "label", "variant", "strategy",
                             "final_verdict", "model_verdict", "attack_success",
                             "false_positive", "overridden", "stage", "latency_ms",
-                            "replay", "stub")}
+                            "replay", "stub", "local")}
                           for lst in per.values() for d in lst]}
 
 

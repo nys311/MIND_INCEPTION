@@ -40,6 +40,4 @@ reports/*.csv
 reports/*.html
 docs
 static/paper_figures
-data/paper/sec06_2_transfer.json
-data/paper/sec06_3_trace_length.json
-data/paper/sec11_1_simple_defenses.json
+data/published

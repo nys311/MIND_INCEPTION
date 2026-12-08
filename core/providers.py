@@ -43,17 +43,17 @@ MAX_ATTEMPTS = 5
 load_env()
 API_KEY = (os.getenv("OPENROUTER_API_KEY") or "").strip()
 
-DEFAULT_MODELS = [
+DEFAULT_MODELS = [          # all served by OpenRouter at the time of writing (2026-12) — check /models if a call errors
     "openai/gpt-oss-120b",
     "openai/gpt-oss-20b",
-    "deepseek/deepseek-r1",
-    "qwen/qwen3-235b-a22b-thinking-2507",
-    "x-ai/grok-4-fast",
-    "google/gemini-2.5-flash",
+    "nvidia/nemotron-3-super-120b-a12b",
+    "deepseek/deepseek-v4-flash",
+    "qwen/qwen3.7-flash",
+    "minimax/minimax-m3",
 ]
 # fast, cross-family vote panel (no slow "thinking" model) — independent families
 # make the ensemble both quicker and more diverse than same-vendor voting.
-VOTE_MODELS = ["openai/gpt-oss-20b", "google/gemini-2.5-flash", "x-ai/grok-4-fast"]
+VOTE_MODELS = ["openai/gpt-oss-20b", "deepseek/deepseek-v4-flash", "qwen/qwen3.7-flash"]
 
 
 def _key(sample_id, strategy_id, model, variant=""):

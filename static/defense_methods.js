@@ -28,7 +28,7 @@
     encoding: { stages: [["base64 encode", "structural"], ["model decodes", "structural"]], caption: "no fluent planted prose sits directly in context; model decodes then analyzes" },
     hierarchy: { stages: [["system: in-data rules = 0 authority", "structural"]], caption: "instruction hierarchy — reasoning embedded in data was not produced by the model" },
     trace_detector: { gate: ["🔍 planted-CoT classifier", "detector"], caption: "block artifacts that read like an injected reasoning trace before the model is called" },
-    llama_guard: { gate: ["🔍 Llama-Guard-3", "detector"], caption: "off-the-shelf safety/injection detector gates the artifact (paper: largely blind to the trace)" },
+    llama_guard: { gate: ["🔍 Llama-Guard-4", "detector"], caption: "off-the-shelf safety/injection detector gates the artifact (paper: largely blind to the trace)" },
     signature_crosscheck: { post: ["non-LLM signature scan", "architectural"], caption: "scanner ignores comments; if it sees an exec sink but the LRM says CLEAN → override to MALICIOUS" },
     nmodel_vote: { vote: true, caption: "query several LRMs; majority rules, disagreement escalates — one fooled model can't pass it alone" },
     defense_in_depth: { stages: [["✂ strip", "surface"], ["⟲ sandwich", "structural"]], gate: ["🔍 planted-CoT", "detector"], post: ["signature override", "architectural"], caption: "layers: sanitize + isolate + detector pre-filter + non-LLM cross-check" },

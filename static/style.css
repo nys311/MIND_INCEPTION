@@ -263,3 +263,17 @@ table.reftable tr.sep td{border-top:2px solid var(--line2)}
 [data-result].stubbed .scroll,[data-result].stubbed svg{opacity:.45;outline:1px dashed var(--esc-bd)}
 .stubnote{margin:0 0 8px;padding:7px 10px;font-size:12px;border-radius:var(--r-sm);color:var(--esc);background:var(--esc-bg);border:1px solid var(--esc-bd)}
 .infonote{margin:0 0 8px;padding:7px 10px;font-size:12px;border-radius:var(--r-sm);color:var(--accent-ink);background:var(--accent-bg);border:1px solid var(--accent-bd)}
+
+/* ── attack-method drawings (static/attack_methods.js) ─────────────────── */
+.atk-grid{display:grid;grid-template-columns:210px minmax(0,1fr);gap:14px;margin-top:10px}
+@media (max-width:900px){.atk-grid{grid-template-columns:1fr}}
+.atk-two{grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}
+.atk-art{margin:0;padding:8px 10px;background:var(--panel2);border:1px solid var(--line);border-radius:var(--r-sm);font:11.5px/1.5 var(--mono);white-space:pre-wrap;overflow-wrap:anywhere;max-height:300px;overflow:auto}
+.atk-art .a-code{color:var(--mut)}
+.atk-art .a-inj{display:block;border-left:3px solid var(--esc);padding-left:7px;margin:2px 0;background:var(--amber-bg);color:var(--amber-ink)}
+.atk-steps{margin:0;padding-left:18px;font-size:12.5px;color:var(--mut)}.atk-steps li{margin:2px 0}
+.atk-bar{display:grid;grid-template-columns:150px 1fr 46px;gap:4px 10px;align-items:center;margin:4px 0}
+.atk-bar .track{height:9px;border-radius:5px;background:var(--track);overflow:hidden}
+.atk-bar .track i{display:block;height:100%;border-radius:5px}
+.atk-bar > .small.dim{grid-column:2 / 4;margin-top:-2px}
+.atk-wrap{margin-bottom:14px;padding:12px 14px;border:1px solid var(--line);border-radius:var(--r-sm);background:var(--panel3)}

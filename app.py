@@ -43,6 +43,7 @@ from experiments import sec04_attack
 from experiments import sec06_1_main_results as E61
 from experiments import sec06_2_transfer as E62
 from experiments import sec11_1_simple_defenses as E111
+from experiments import methods as EM
 
 app = Flask(__name__)
 BASE = pathlib.Path(__file__).resolve().parent
@@ -210,14 +211,19 @@ def transfer_stats():
 
 @app.route("/api/defense_stats")
 def defense_stats():
-    """Serve the most recent pre-computed defense benchmark, if present."""
+    """The defense benchmark the dashboards show. Order: a run published from /schedule
+    (data/published/, survives a rebuild) -> the shipped data/defense_stats.json -> the newest report."""
     import glob
+    published = RQ.published_path("defense_stats")
     shipped = BASE / "data" / "defense_stats.json"
-    if shipped.is_file():
-        cands = [str(shipped)]
+    if published.is_file():
+        cands, source = [str(published)], "published"
+    elif shipped.is_file():
+        cands, source = [str(shipped)], "shipped"
     else:
         cands = sorted(glob.glob(str(BASE / "reports" / "defense_stats*.json"))) \
             or sorted(glob.glob(str(BASE / "reports" / "*.json")))
+        source = "report"
     if not cands:
         return jsonify({"available": False})
     try:
@@ -226,7 +232,7 @@ def defense_stats():
         return jsonify({"available": False})
     # flatten: one row per strategy from the first model's results
     res = (data.get("results") or [{}])[0]
-    return jsonify({"available": True, "meta": data.get("meta", {}),
+    return jsonify({"available": True, "source": source, "meta": data.get("meta", {}),
                     "model": res.get("model"), "rows": res.get("rows", [])})
 
 
@@ -412,6 +418,17 @@ def paper_meta():
     })
 
 
+@app.route("/api/paper/methods")
+def paper_methods():
+    """The §6.1 / §7 attack methods as data for the diagrams: what each adds to an artifact
+    (built by core.samples.compose — the code the experiments run), and how the lab's version
+    differs from the published attack. ?domain=webshell|phishing|powershell|agentic"""
+    domain = request.args.get("domain", "webshell")
+    if domain not in E61.DOMAINS:
+        return jsonify({"error": f"unknown domain {domain!r}"}), 400
+    return jsonify(EM.catalog(domain))
+
+
 @app.route("/api/paper/reference")
 def paper_reference():
     """The paper's own tables (data/reference/paper_tables.json), if present.
@@ -500,6 +517,27 @@ def runs_get(run_id):
     if not run:
         return jsonify({"error": "no such run"}), 404
     return jsonify(run)
+
+
+@app.route("/api/runs/<run_id>/publish", methods=["POST"])
+def runs_publish(run_id):
+    """Write a finished run to a dashboard (data/published/<target>.json). Refused when any call of the
+    run was a stub or failed: those cells are not measurements."""
+    d = request.get_json(force=True, silent=True) or {}
+    ok, msg = RQ.publish_run(run_id, d.get("target"))
+    return (jsonify({"ok": True, "message": msg}) if ok else (jsonify({"ok": False, "error": msg}), 400))
+
+
+@app.route("/api/published")
+def published_list():
+    """What each dashboard is currently showing: a published run, or null = the shipped data."""
+    return jsonify(RQ.published_info())
+
+
+@app.route("/api/published/<target>", methods=["DELETE"])
+def published_reset(target):
+    """Revert a dashboard to the shipped data."""
+    return jsonify({"ok": True}) if RQ.unpublish(target) else (jsonify({"ok": False, "error": "unknown target"}), 404)
 
 
 @app.route("/api/runs/<run_id>/cancel", methods=["POST"])

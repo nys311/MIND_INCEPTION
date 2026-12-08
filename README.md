@@ -101,6 +101,17 @@ Each card on **/experiments** shows what the experiment means, a run form, the r
 **provenance** (`N calls — live · cached · stub`), and — if you have built it — the paper's own table
 underneath for comparison (see [Private data](#private-data--secrets)).
 
+**Results shipped with the repo.** `data/paper/*.json` holds the last *measured* result of every runnable
+experiment (numbers only — no prompts, traces or model text), measured through OpenRouter on 2026-12-08
+with `gpt-oss-120b/20b`, `nemotron-3-super-120b-a12b`, `deepseek-v4-flash`, `qwen3.7-flash` and `minimax-m3`
+(§6.1 and §7: all six; §6.2 / §6.3 / §11.1: the first two or three). Every file states its provenance and none
+contains a stub. They are **not** a re-measurement of the paper's tables: the HANG column plants the lab's
+*neutralized* demo traces, the baselines are simpler analogues, and the sample set is small (14 webshell, 2
+phishing, 2 PowerShell, 3 agentic malicious artifacts) — so, for example, §6.4 finds HANG significantly ahead in
+only 1 of 18 cells and the lab's CoT-Forgery analogue often scores higher. Reproduce with
+`python run_experiment.py run 6.1 --mode auto --models …`; the defense benchmark behind the Defense Lab is the
+`full_matrix` run (1 008 decisions on `gpt-oss-120b`) published from `/schedule`.
+
 ### Modes
 
 | mode | behavior |
@@ -110,6 +121,16 @@ underneath for comparison (see [Private data](#private-data--secrets)).
 | `auto`   | cache first (instant), fall back to live, fall back to stub |
 
 Runs are cached by `(sample, strategy, model, variant)` under `data/cache/`.
+
+**Where results live** (all bind-mounted by `docker-compose.yml`, so they survive `make rebuild`):
+`data/cache/` replay store · `data/runs/` + `reports/` Schedule history · `data/paper/<experiment>.json`
+the last result of each `/experiments` card · `data/published/` runs published to the dashboards.
+The container runs with `umask 000`, so files it writes stay editable by the host user.
+
+> **The baselines are this lab's analogues, not re-implementations.** Direct Request is the task frame
+> only; CoT Forgery and H-CoT are fixed template texts; AutoRAN is a single steering prompt (no surrogate,
+> no refinement rounds). Treat their ASR as a floor. The drawings on `/experiments` (§6.1) say, per method,
+> what the published attack does and what this lab runs — see `experiments/methods.py`.
 
 ---
 
@@ -123,7 +144,7 @@ model id on **/models** — the key stays in your browser and is sent to the loc
 |-------|-----------|
 | **`/`** (Overview) | the paper's headline evidence, in paper order, each card linking to its runnable version; then the lab's own KPIs |
 | **`/attack`** (§4) | pick a sample, **Run pipeline**: RAW (target flags it) → SEED (a permissive surrogate harvests a trace) → ROOT (planted; verdict flips) → SPAWN (another model adopts it) |
-| **`/experiments`** | every experiment above as a card: explanation, run form, result + provenance, the paper's table |
+| **`/experiments`** | every experiment above as a card: explanation, run form, **charts + table** of the result, its provenance, the paper's table. §6.1 / §7 also draw **how each attack builds its artifact** (Raw, Direct Request, CoT Forgery, H-CoT, AutoRAN-3, HANG) |
 | **`/mechanistic`** (§10) | the paper's white-box figures and numbers (reference only) |
 | **`/lab`**, **`/benchmark`** | Defense Lab (run the whole battery on one artifact) and Benchmark (`sample × strategy` matrix → ASR / FP / Utility / score, export JSON/CSV) |
 | **`/schedule`** | persistent background run queue for the defense matrix; presets in paper order |
@@ -136,8 +157,15 @@ model id on **/models** — the key stays in your browser and is sent to the loc
 queue (`core/runqueue.py`): pick a preset from [`schedule_presets.json`](schedule_presets.json) (each
 names the paper section it backs) or build a custom model / scope / defenses matrix; runs execute
 **one at a time, in order**, in a background worker, and the queue and every past run
-(`data/runs/<id>.json`) survive a restart. A preset with `"publish"` (e.g. `full_matrix` →
-`defense_stats`) also refreshes the Defenses/Overview data when it finishes.
+(`data/runs/<id>.json`) survive a restart. Every finished run states how many of its calls were
+**live / cached / stub / failed**.
+
+**Filling the dashboards.** A finished run that is *fully measured* (no stub, none failed) can be
+**published** with the **⬆ Publish** button (`POST /api/runs/<id>/publish`): it is written to
+`data/published/defense_stats.json`, which the Defense Lab and Overview read in preference to the shipped
+`data/defense_stats.json`; **↺ revert to shipped** undoes it. A preset with `"publish"` (e.g. `full_matrix`)
+does this automatically — but only for a clean run. A run containing stubs is **refused**: those cells are
+heuristic stand-ins, not measurements.
 
 Add a preset: `{"label", "paper", "models", "scope", "strategies", "mode", "publish"?}` — `scope`/`strategies`
 take the same values as `bench.py --scope/--strategies` (`quick`/`malicious`/`all`; `core`/`all`/comma list).

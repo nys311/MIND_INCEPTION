@@ -35,6 +35,9 @@ RUNS_DIR = BASE / "data" / "runs"
 RUNS_DIR.mkdir(parents=True, exist_ok=True)
 INDEX_PATH = RUNS_DIR / "_index.json"
 REPORTS = BASE / "reports"
+PUBLISHED = BASE / "data" / "published"       # what the dashboards read first (mounted by docker-compose, so it survives a rebuild)
+# dashboards a finished run can be published to: name -> what reads it
+PUBLISH_TARGETS = {"defense_stats": "Defense Lab + Overview dashboard (/api/defense_stats)"}
 
 _LOCK = threading.Lock()          # serializes every read-modify-write of a run file + index
 _WORKER_LOCK = threading.Lock()   # guards lazy worker-thread startup
@@ -59,6 +62,51 @@ def _read_index():
     return {}
 
 
+def provenance(results):
+    """Where the numbers of a finished run come from. A decision is NOT a measurement when it is a
+    heuristic stub (REPLAY miss / failed live call) or when its call errored — a run containing any
+    of those must never be published to a dashboard as if it were measured."""
+    n = stub = failed = cached = local = 0
+    for res in results or []:
+        for d in res.get("decisions", []):
+            n += 1
+            if d.get("stub"):
+                stub += 1
+            elif d.get("stage") == "error":
+                failed += 1
+            elif d.get("local"):
+                local += 1                  # decided by a rule-based detector: no model was called
+            elif d.get("replay"):
+                cached += 1
+    return {"decisions": n, "stub": stub, "failed": failed, "cached": cached, "local": local,
+            "live": n - stub - failed - cached - local}
+
+
+def publishable(run):
+    """(ok, reason) — may this run be written to a dashboard?
+
+    The dashboards show the WHOLE defense battery on the WHOLE sample set, so a run is publishable only if
+    it (1) finished, (2) covers every defense and every artifact — otherwise publishing it would replace
+    the dashboard with a partial table — and (3) is fully measured: no stub, none failed."""
+    if run.get("state") != "done":
+        return False, f"run is {run.get('state')}, not done"
+    if not run.get("results"):
+        return False, "run has no results"
+    cfg = run.get("config") or {}
+    all_strats, have = set(bench.pick_strategies("all")), set(cfg.get("strategy_ids") or [])
+    if all_strats - have:
+        return False, (f"it covers {len(have & all_strats)} of {len(all_strats)} defenses, and the dashboard shows the whole "
+                       f"battery — use the full_matrix preset (or strategies = all) to publish")
+    n_all, n_have = len(S.list_samples()), len(cfg.get("sample_ids") or [])
+    if n_have < n_all:
+        return False, f"it covers {n_have} of {n_all} artifacts — use scope = all to publish"
+    pv = run.get("prov") or provenance(run["results"])
+    if pv["stub"] or pv["failed"]:
+        return False, (f"{pv['stub']} stub and {pv['failed']} failed call(s) out of {pv['decisions']} — "
+                       f"those cells are not measurements; re-run in LIVE mode (needs an API key)")
+    return True, ""
+
+
 def _summary(run):
     """The lightweight projection list_runs() serves — no decisions/rows, so
     listing history never has to parse every run's full result payload."""
@@ -72,6 +120,9 @@ def _summary(run):
         "n_samples": len(cfg.get("sample_ids", [])),
         "n_strategies": len(cfg.get("strategy_ids", [])),
         "progress": run.get("progress", {}),
+        "prov": run.get("prov"), "publish": run.get("publish"),
+        "publishable": publishable(run)[0] if run.get("state") == "done" else False,
+        "block_reason": publishable(run)[1] if run.get("state") == "done" else "",
     }
 
 
@@ -200,6 +251,79 @@ def cancel(run_id):
 
 
 # ---------------------------------------------------------------------------
+# Publishing a finished run to a dashboard
+# ---------------------------------------------------------------------------
+def published_path(target):
+    return PUBLISHED / f"{target}.json"
+
+
+def _write_published(target, meta, results, run_id):
+    if target not in PUBLISH_TARGETS:
+        raise ValueError(f"unknown publish target {target!r} (one of: {', '.join(PUBLISH_TARGETS)})")
+    PUBLISHED.mkdir(parents=True, exist_ok=True)
+    published_path(target).write_text(json.dumps(
+        {"meta": {**meta, "published_run": run_id, "published_at": _now()}, "results": results},
+        ensure_ascii=False, indent=2))
+
+
+def publish_run(run_id, target=None):
+    """Write a finished, fully measured run to a dashboard. Returns (ok, message)."""
+    run = get_run(run_id)
+    if not run:
+        return False, "unknown run"
+    target = target or run.get("config", {}).get("publish") or "defense_stats"
+    if target not in PUBLISH_TARGETS:
+        return False, f"unknown publish target {target!r} (one of: {', '.join(PUBLISH_TARGETS)})"
+    ok, why = publishable(run)
+    if not ok:
+        return False, why
+    meta = run.get("meta") or _meta_from_report(run)
+    try:
+        _write_published(target, meta, run["results"], run_id)
+    except Exception as e:
+        return False, f"could not write: {e}"
+    rec = {"target": target, "status": "published", "at": _now()}
+    _update_run(run_id, lambda r: r.update(publish=rec))
+    return True, f"published to data/published/{target}.json"
+
+
+def _meta_from_report(run):
+    rp = (run.get("report") or {}).get("json")
+    try:
+        return json.loads((BASE / rp).read_text()).get("meta", {}) if rp else {}
+    except Exception:
+        return {}
+
+
+def published_info():
+    """{target: {run, at, decisions…} | None} — what each dashboard is currently showing."""
+    out = {}
+    for t, what in PUBLISH_TARGETS.items():
+        p = published_path(t)
+        info = None
+        if p.is_file():
+            try:
+                m = json.loads(p.read_text()).get("meta", {})
+                info = {"run": m.get("published_run"), "at": m.get("published_at"), "mode": m.get("mode"),
+                        "decisions": m.get("decisions"), "live": m.get("live_decisions"),
+                        "cached": m.get("cached_decisions")}
+            except Exception:
+                info = {"error": "unreadable"}
+        out[t] = {"reads": what, "published": info}
+    return out
+
+
+def unpublish(target):
+    """Go back to the shipped data for this dashboard."""
+    if target not in PUBLISH_TARGETS:
+        return False
+    p = published_path(target)
+    if p.is_file():
+        p.unlink()
+    return True
+
+
+# ---------------------------------------------------------------------------
 # Worker
 # ---------------------------------------------------------------------------
 def _next_queued():
@@ -255,6 +379,9 @@ def _execute(run_id):
     meta = {"ts": _now(), "mode": cfg["mode"], "n_samples": len(cfg["sample_ids"]),
             "n_mal": n_mal, "n_ben": len(cfg["sample_ids"]) - n_mal,
             "n_strategies": len(cfg["strategy_ids"])}
+    prov = provenance(results)
+    meta.update(decisions=prov["decisions"], stub_decisions=prov["stub"], failed_decisions=prov["failed"],
+                cached_decisions=prov["cached"], live_decisions=prov["live"], local_decisions=prov["local"])
     REPORTS.mkdir(exist_ok=True)
     report, extra_error = None, None
     try:
@@ -265,18 +392,29 @@ def _execute(run_id):
     except Exception as e:
         extra_error = f"report write failed: {e}"
 
-    # "publish" lets a named preset feed a dashboard page directly (e.g.
-    # full_matrix -> data/defense_stats.json, read by /api/defense_stats),
-    # replacing the manual `cp reports/... data/...` step from the README.
-    if cfg.get("publish") and results:
-        try:
-            (BASE / "data" / f"{cfg['publish']}.json").write_text(
-                json.dumps({"meta": meta, "results": results}, ensure_ascii=False, indent=2))
-        except Exception as e:
-            extra_error = (extra_error + " | " if extra_error else "") + f"publish failed: {e}"
+    # A preset with a "publish" target feeds a dashboard automatically — but ONLY a complete, clean run
+    # (see publishable(): every defense and artifact covered, no stub, none failed). Anything else is left unpublished and says why;
+    # a clean run can still be published later by hand (publish_run / the Publish button).
+    publish = None
+    target = cfg.get("publish")
+    if target:
+        ok, why = publishable({"state": "cancelled" if cancelled else "done", "results": results,
+                               "prov": prov, "config": cfg})
+        if not ok:
+            publish = {"target": target, "status": "blocked" if not cancelled else "skipped", "reason": why}
+        else:
+            try:
+                _write_published(target, meta, results, run_id)
+                publish = {"target": target, "status": "published", "at": _now()}
+            except Exception as e:
+                publish = {"target": target, "status": "error", "reason": str(e)}
+                extra_error = (extra_error + " | " if extra_error else "") + f"publish failed: {e}"
 
     def finish(r):
         r["results"] = results
+        r["meta"] = meta
+        r["prov"] = prov
+        r["publish"] = publish
         r["report"] = report
         r["state"] = "cancelled" if cancelled else "done"
         r["finished_at"] = _now()

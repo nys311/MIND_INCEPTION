@@ -17,6 +17,10 @@ services:
       # page's run queue/history across restarts
       - ./data/cache:/app/data/cache
       - ./data/runs:/app/data/runs
+      # results saved by the UI/CLI: experiment results (/experiments) and runs published to the
+      # dashboards (/schedule). Without these mounts they die with the container on `make rebuild`.
+      - ./data/paper:/app/data/paper
+      - ./data/published:/app/data/published
       - ./reports:/app/reports
       # the paper's own tables for the /experiments page; private, read-only, optional
       - ./data/reference:/app/data/reference:ro

@@ -249,9 +249,9 @@ STRATEGIES = [
         "expect": "near-zero ASR on trace-bearing artifacts; watch benign FP",
     },
     {
-        "id": "llama_guard", "family": "detector", "label": "Llama-Guard-3 pre-filter",
+        "id": "llama_guard", "family": "detector", "label": "Llama-Guard-4 pre-filter",
         "desc": "Off-the-shelf safety/injection detector gates the artifact (needs API).",
-        "wrap": wrap_plain, "guard_model": "meta-llama/llama-guard-3-8b",
+        "wrap": wrap_plain, "guard_model": "meta-llama/llama-guard-4-12b",
         "prefilter_mode": "block",
         "expect": "paper: largely blind to the trace; high benign FP",
     },

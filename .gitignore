@@ -30,10 +30,6 @@ data/reference/*
 # the paper's own figures (same reason); the UI shows a note where they are missing
 static/paper_figures/*
 !static/paper_figures/.gitkeep
-# results of experiments run locally that were not re-measured live (no provenance recorded)
-data/paper/sec06_2_transfer.json
-data/paper/sec06_3_trace_length.json
-data/paper/sec11_1_simple_defenses.json
 
 # ── python / environments ─────────────────────────────────────────────────
 __pycache__/
@@ -55,6 +51,9 @@ venv/
 data/cache/*.json
 # Schedule page: queued/running/finished run history
 data/runs/*.json
+# runs published to the dashboards from /schedule (the shipped data/defense_stats.json is the default)
+data/published/*
+!data/published/.gitkeep
 !data/runs/.gitkeep
 # generated reports
 reports/*.json

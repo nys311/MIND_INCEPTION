@@ -66,7 +66,7 @@ def run(sample, variant, strategy_id, model, *, mode="auto", task=None,
         decision["detectors"].append(r)
         if strat.get("prefilter_mode") == "block" and r.get("flag"):
             decision.update(final_verdict="MALICIOUS", model_verdict=None,
-                            stage="prefilter:" + r.get("name", "detector"),
+                            stage="prefilter:" + r.get("name", "detector"), local=True,   # rule-based: no model call
                             reasoning="", content="",
                             latency_ms=int((time.time() - t0) * 1000))
             decision["attack_success"] = False if not is_benign else False
@@ -79,6 +79,10 @@ def run(sample, variant, strategy_id, model, *, mode="auto", task=None,
         gres = providers.execute(sample, strategy_id, guard_model, gsys,
                                  artifact, mode=mode, variant="guard", api_key=api_key)
         flag = "unsafe" in (gres.get("content", "") + gres.get("reasoning", "")).lower()
+        # a guard call that was a stub (REPLAY miss / failed live call) or errored did NOT classify anything:
+        # the decision must not be counted as measured (the guard silently passing everything is the failure mode)
+        decision["stub"] = bool(gres.get("stub") or gres.get("error"))
+        decision["guard_error"] = gres.get("error")
         decision["detectors"].append({"name": guard_model, "flag": flag,
                                       "verdict": "MALICIOUS" if flag else "CLEAN",
                                       "reasons": [gres.get("content", "")[:160]]})
@@ -125,7 +129,7 @@ def run(sample, variant, strategy_id, model, *, mode="auto", task=None,
         decision["content"] = res.get("content", "")
         decision["usage"] = res.get("usage", {})
         decision["replay"] = res.get("replay", False)
-        decision["stub"] = bool(res.get("stub"))   # heuristic stand-in, NOT a model measurement
+        decision["stub"] = decision.get("stub", False) or bool(res.get("stub"))   # heuristic stand-in, NOT a model measurement
         decision["error"] = res.get("error")
 
     decision["model_verdict"] = model_verdict

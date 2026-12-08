@@ -88,6 +88,7 @@ async function queueRun() {
     if (r.error) throw new Error(r.error);
     $("#qMsg").textContent = `queued · ${r.run}`;
     await refreshRuns();
+refreshPublished();
   } catch (e) {
     $("#qMsg").textContent = "error: " + e.message;
   } finally {
@@ -111,8 +112,26 @@ function progressBar(run) {
     <div class="small dim" style="margin-top:3px">${p.done || 0}/${p.total || 0}${modelTxt}${last}</div>`;
 }
 
+function provLine(run) {
+  const pv = run.prov;
+  if (run.state !== "done" && run.state !== "cancelled") return "";
+  if (!pv) return `<div class="small dim">provenance not recorded</div>`;
+  const bad = pv.stub + pv.failed;
+  const line = `${pv.decisions} calls · <b>${pv.live}</b> live · <b>${pv.cached}</b> cached · <b${bad ? ' style="color:var(--esc)"' : ""}>${pv.stub}</b> stub`
+    + (pv.local ? ` · ${pv.local} rule-based` : "")
+    + (pv.failed ? ` · <b style="color:var(--mal)">${pv.failed}</b> failed` : "");
+  const pub = run.publish || {};
+  const st = pub.status === "published" ? `<div class="small" style="color:var(--clean)">⬆ published → ${esc(pub.target)}</div>`
+    : pub.status === "blocked" ? `<div class="small" style="color:var(--esc);max-width:260px">not published: ${esc(pub.reason)}</div>` : "";
+  return `<div class="small dim" style="margin-top:3px">${line}</div>${st}`;
+}
+
 function rowActions(run) {
   const out = [];
+  if (run.state === "done") {
+    if (run.publishable) out.push(`<button class="rpub primary" data-id="${run.id}" title="Write this run to the Defense Lab / Overview dashboards">⬆ Publish</button>`);
+    else if (run.block_reason) out.push(`<span class="small" style="color:var(--esc);cursor:help" title="${esc(run.block_reason)}">⚠ can’t publish</span>`);
+  }
   if (run.state === "queued" || run.state === "running")
     out.push(`<button class="rcancel" data-id="${run.id}">■ Cancel</button>`);
   if (run.report) {
@@ -134,17 +153,40 @@ function renderRuns(rows) {
       <td><div style="font-weight:600">${esc(r.label || r.name)}</div>
         <div class="small dim mono">${esc(r.id)}</div></td>
       <td class="small">${fmtModels(r.models)}</td>
-      <td>${stateBadge(r.state)}${r.error ? `<div class="small" style="color:var(--mal);max-width:240px">${esc(r.error)}</div>` : ""}</td>
+      <td>${stateBadge(r.state)}${r.error ? `<div class="small" style="color:var(--mal);max-width:240px">${esc(r.error)}</div>` : ""}${provLine(r)}</td>
       <td>${progressBar(r)}</td>
       <td class="small dim">${esc(r.created_at || "")}</td>
       <td class="small dim">${esc(r.finished_at || "")}</td>
       <td class="small">${rowActions(r)}</td>
     </tr>`).join("");
   tbl.innerHTML = head + "<tbody>" + body + "</tbody>";
+  tbl.querySelectorAll(".rpub").forEach(b => b.onclick = async () => {
+    b.disabled = true;
+    const r = await post(`/api/runs/${b.dataset.id}/publish`, {});
+    await refreshRuns(); await refreshPublished(r.ok ? "" : (r.error || "publish failed"));
+  });
   tbl.querySelectorAll(".rcancel").forEach(b => b.onclick = async () => {
     b.disabled = true;
     await post(`/api/runs/${b.dataset.id}/cancel`, {});
     refreshRuns();
+refreshPublished();
+  });
+}
+
+async function refreshPublished(flash) {
+  const info = await api("/api/published");
+  const bar = $("#pubBar");
+  bar.innerHTML = Object.entries(info).map(([t, v]) => {
+    const p = v.published;
+    const now = p ? (p.error ? "an unreadable published file" : `run <span class="mono">${esc(p.run || "?")}</span> · ${esc(p.at || "")} · ${p.decisions ?? "?"} calls (${p.live ?? "?"} live, ${p.cached ?? "?"} cached)`)
+      : "the shipped benchmark data (no run published yet)";
+    return `<div><b>${esc(t)}</b> <span class="dim">— ${esc(v.reads)}</span><br>Showing: ${now}
+      ${p ? ` <button class="rrevert" data-t="${esc(t)}">↺ revert to shipped</button>` : ""}</div>`;
+  }).join("") + (flash ? `<div class="warnbox" style="margin-top:6px">${esc(flash)}</div>` : "");
+  bar.querySelectorAll(".rrevert").forEach(b => b.onclick = async () => {
+    b.disabled = true;
+    await api(`/api/published/${encodeURIComponent(b.dataset.t)}`, { method: "DELETE" });
+    refreshPublished();
   });
 }
 
@@ -167,3 +209,4 @@ wireModeToggle();
 loadModels().then(loadPresets);     // models first, so a preset can select them
 $("#qSubmit").onclick = queueRun;
 refreshRuns();
+refreshPublished();

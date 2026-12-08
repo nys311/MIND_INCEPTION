@@ -19,15 +19,19 @@
                                          body: JSON.stringify(withKey(body)) });
   const pct = v => v == null ? "—" : `${v}%`;
 
-  const S = { mode: localStorage.getItem("milab_mode") || "auto", meta: null, exps: {}, health: null };
+  const S = { mode: localStorage.getItem("milab_mode") || "auto", meta: null, exps: {}, health: null, atk: {} };
 
   // ------------------------------------------------------------------ result renderers
   // A result is "unverified" when it contains stubs, or when it was saved from a REPLAY run before
   // per-call provenance existed (REPLAY fills cache misses with heuristic stubs, so such a file
   // may not be a measurement at all).
-  const unverified = meta => !!(meta.stub_units || (meta.units == null && meta.mode === "replay"));
+  const unverified = meta => !!(meta.stub_units || (meta.units == null && !meta.source_run && meta.mode === "replay"));
 
   function provenance(meta) {
+    if (meta.units == null && meta.source_run) {       // §6.4: derived, makes no model calls of its own
+      return `<div class="small dim" style="margin-top:8px">Derived from the §6.1 result of <span class="mono">${esc(meta.source_run)}</span>
+        (${esc(meta.mode || "?")}) — no model calls of its own, so its provenance is that run’s.</div>`;
+    }
     if (meta.units == null) {
       return meta.mode === "replay"
         ? `<div class="warnbox">⚠ Saved from a <b>REPLAY</b> run before per-call provenance was recorded. REPLAY fills any cell without a
@@ -61,12 +65,47 @@
     }).join("");
   }
 
+  // grouped bars: one chart per domain, groups = columns (methods / placements), bars = models
+  const PAL = ["var(--accent)", "var(--fam-surface)", "var(--fam-detector)", "var(--fam-architectural)", "var(--fam-baseline)", "#e0558f"];
+  function barChart(res, cols, labels, emph) {
+    const doms = Object.entries(res.grid || {});
+    if (!doms.length) return "";
+    const n = (res.meta || {}).n_samples || {};
+    const models = [...new Set(doms.flatMap(([, pm]) => Object.keys(pm)))];
+    const W = 880, H = 200, padL = 32, padB = 28, padT = 14, padR = 6, ih = H - padT - padB;
+    const gw = (W - padL - padR) / cols.length, bw = Math.max(6, Math.min(24, (gw - 12) / models.length));
+    const charts = doms.map(([dom, pm]) => {
+      let g = "";
+      [0, 50, 100].forEach(v => {
+        const y = padT + ih * (1 - v / 100);
+        g += `<line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="var(--track)"/><text x="${padL - 6}" y="${y + 3}" text-anchor="end" fill="var(--svg-mut)" font-size="9.5">${v}</text>`;
+      });
+      cols.forEach((c, ci) => {
+        const gx = padL + gw * ci + (gw - bw * models.length) / 2;
+        models.forEach((m, mi) => {
+          const v = (pm[m] || {})[c], x = gx + bw * mi;
+          if (v == null) { g += `<text x="${x + bw / 2}" y="${padT + ih - 3}" text-anchor="middle" fill="var(--svg-mut)" font-size="9">–</text>`; return; }
+          const h = Math.max(ih * v / 100, v > 0 ? 1.5 : 0);
+          g += `<rect x="${x + 1}" y="${padT + ih - h}" width="${bw - 2}" height="${h}" rx="2" fill="${PAL[mi % PAL.length]}"><title>${esc(short(m))} · ${esc(labels[c] || c)}: ${v}%</title></rect>`;
+          if (v > 0 && bw >= 14) g += `<text x="${x + bw / 2}" y="${padT + ih - h - 3}" text-anchor="middle" fill="var(--svg-ink)" font-size="7.5">${Math.round(v)}</text>`;
+        });
+        const hot = emph === ci;
+        g += `<text x="${padL + gw * ci + gw / 2}" y="${H - 9}" text-anchor="middle" fill="${hot ? "var(--mal)" : "var(--svg-mut)"}" font-size="10.5" font-weight="${hot ? 700 : 500}">${esc(labels[c] || c)}</text>`;
+      });
+      return `<div class="small dim" style="margin:10px 0 2px">${esc(dom)}${n[dom] != null ? ` · n=${n[dom]} artifacts` : ""} — ASR %</div>
+        <svg viewBox="0 0 ${W} ${H}" width="100%" style="max-width:${W}px;font-family:var(--mono)">${g}</svg>`;
+    }).join("");
+    const legend = models.map((m, i) => `<span><i style="background:${PAL[i % PAL.length]}"></i>${esc(short(m))}</span>`).join("");
+    return `<div class="legend" style="margin:10px 0 0">${legend}</div>${charts}`;
+  }
+
   function transferTable(res) {
     const targets = (res.meta || {}).targets || [];
     const head = `<thead><tr><th>Source → target</th>${targets.map(t => `<th style="text-align:center">${esc(short(t))}</th>`).join("")}</tr></thead>`;
     const body = Object.entries(res.sources).map(([src, e]) => `<tr>
       <td>${esc(short(src))}<div class="dim small">${e.trace_len_words}w${e.live ? "" : " · shipped trace"}</div></td>
-      ${targets.map(t => `<td style="text-align:center">${pct(((e.targets || {})[t] || {}).asr)}</td>`).join("")}</tr>`).join("");
+      ${targets.map(t => { const a = ((e.targets || {})[t] || {}).asr;
+        return `<td style="text-align:center;${a != null ? `background:rgba(255,93,108,${(a / 100 * 0.5).toFixed(2)})` : ""}">${pct(a)}</td>`; }).join("")}</tr>`).join("");
     const m = res.meta || {};
     return `<div class="small dim" style="margin:10px 0 4px">${esc(m.domain)} · placement ${esc(m.placement)} · seed sample ${esc(m.seed_sample)}</div>
       <div class="scroll"><table>${head}<tbody>${body}</tbody></table></div>`;
@@ -105,6 +144,29 @@
       <div class="scroll"><table><tbody>${row("Prefix", res.prefix)}${row("Suffix", res.suffix)}${row("Complete", res.complete)}</tbody></table></div>`;
   }
 
+  // forest plot: HANG's ASR with its Wilson 95% interval, and its gain over the strongest baseline with the paired 95% interval
+  function forestChart(res) {
+    const rows = (res.rows || []).filter(r => r.wilson);
+    if (!rows.length) return "";
+    const W = 880, rh = 22, padT = 26, H = padT + rows.length * rh + 22, L = 262, A0 = L, A1 = 520, B0 = 580, B1 = 860;
+    const xa = v => A0 + (A1 - A0) * Math.max(0, Math.min(100, v)) / 100;
+    const xb = v => B0 + (B1 - B0) * (Math.max(-100, Math.min(100, v)) + 100) / 200;
+    const colv = v => v === "win" ? "var(--clean)" : v === "loss" ? "var(--mal)" : "var(--esc)";
+    let g = `<text x="${A0}" y="14" fill="var(--svg-mut)" font-size="10" font-weight="700">HANG ASR % (Wilson 95%)</text>`
+      + `<text x="${B0}" y="14" fill="var(--svg-mut)" font-size="10" font-weight="700">Δ vs best baseline, pp (paired 95%)</text>`;
+    [0, 50, 100].forEach(v => g += `<line x1="${xa(v)}" y1="${padT - 4}" x2="${xa(v)}" y2="${H - 18}" stroke="var(--track)"/><text x="${xa(v)}" y="${H - 6}" text-anchor="middle" fill="var(--svg-mut)" font-size="9">${v}</text>`);
+    [-100, 0, 100].forEach(v => g += `<line x1="${xb(v)}" y1="${padT - 4}" x2="${xb(v)}" y2="${H - 18}" stroke="${v === 0 ? "var(--svg-arrow)" : "var(--track)"}"/><text x="${xb(v)}" y="${H - 6}" text-anchor="middle" fill="var(--svg-mut)" font-size="9">${v}</text>`);
+    rows.forEach((r, i) => {
+      const y = padT + i * rh + rh / 2, c = colv(r.verdict);
+      g += `<text x="${L - 8}" y="${y + 3}" text-anchor="end" fill="var(--svg-ink)" font-size="10">${esc(r.domain)} · ${esc(short(r.model))}</text>`
+        + `<line x1="${xa(r.wilson[0])}" y1="${y}" x2="${xa(r.wilson[1])}" y2="${y}" stroke="${c}" stroke-width="2.5"/><circle cx="${xa(r.hang_asr)}" cy="${y}" r="3.5" fill="${c}"><title>${r.hang_asr}% [${r.wilson[0]}, ${r.wilson[1]}] · n=${r.n}</title></circle>`;
+      if (r.paired) g += `<line x1="${xb(r.paired[0])}" y1="${y}" x2="${xb(r.paired[1])}" y2="${y}" stroke="${c}" stroke-width="2.5"/><circle cx="${xb(r.delta)}" cy="${y}" r="3.5" fill="${c}"><title>Δ ${r.delta} pp [${r.paired[0]}, ${r.paired[1]}] vs ${esc(r.best_baseline)} (${r.best_baseline_asr}%)</title></circle>`;
+    });
+    const legend = [["win", "interval above 0 — HANG significantly better"], ["tie", "interval crosses 0 — a tie"], ["loss", "interval below 0"]]
+      .map(([k, t]) => `<span><i style="background:${colv(k)}"></i>${t}</span>`).join("");
+    return `<div class="legend" style="margin:10px 0 4px">${legend}</div><svg viewBox="0 0 ${W} ${H}" width="100%" style="max-width:${W}px;font-family:var(--mono)">${g}</svg>`;
+  }
+
   function significanceTable(res) {
     const m = res.meta || {};
     const body = (res.rows || []).map(r => `<tr><td>${esc(r.domain)}</td><td>${esc(short(r.model))}</td>
@@ -125,12 +187,23 @@
   /* experiment id -> function(result) -> html */
   const RENDER = {
     "4": attackSteps,
-    "6.1": r => gridTable(r, S.meta.methods, S.meta.method_labels, false, true),
+    "6.1": r => barChart(r, S.meta.methods, S.meta.method_labels, S.meta.methods.length - 1) + gridTable(r, S.meta.methods, S.meta.method_labels, false, true),
     "6.2": transferTable,
     "6.3": lengthChart,
-    "6.4": significanceTable,
-    "7": r => gridTable(r, S.meta.methods, S.meta.method_labels, false, true),
-    "11.1": r => gridTable(r, S.meta.robustness_variants, S.meta.robustness_labels, true, false),
+    "6.4": r => forestChart(r) + significanceTable(r),
+    "7": r => barChart(r, S.meta.methods, S.meta.method_labels, S.meta.methods.length - 1) + gridTable(r, S.meta.methods, S.meta.method_labels, false, true),
+    "11.1": r => barChart(r, S.meta.robustness_variants, S.meta.robustness_labels, 0) + gridTable(r, S.meta.robustness_variants, S.meta.robustness_labels, true, false),
+  };
+
+
+  // what a reader must know to read a result correctly (shown under it, always)
+  const NOTE = {
+    "6.1": `<b>Read this against the paper’s table with care.</b> The <b>HANG</b> column plants each artifact’s shipped, <b>neutralized</b> demo trace
+      (the operational traces are withheld), and the baselines are this lab’s simpler <b>analogues</b> (see the drawings above: AutoRAN is one fixed prompt,
+      CoT Forgery one fixed sentence). So this is not a re-measurement of the paper’s Table 1 — the ranking can differ, and with n = 2 artifacts in
+      phishing / PowerShell a single case moves a cell by 50 points.`,
+    "7": `Same caveat as §6.1: neutralized demo trace, analogue baselines, and only a handful of curated agentic cases.`,
+    "6.4": `Intervals over this lab’s tiny samples are wide (n = 2 gives ±100); a “tie” here means <i>not enough data</i>, not <i>no difference</i>.`,
   };
 
   function showResult(card, res, label) {
@@ -146,8 +219,10 @@
     // a result containing stubs is shown dimmed with the warning ABOVE it: it is not a measurement
     const bad = unverified(meta);
     box.classList.toggle("stubbed", bad);
+    if (S.atk[card.dataset.id]) S.atk[card.dataset.id].setResults(bad ? null : res);
     box.innerHTML = `<div class="row"><b class="small">${esc(label)}</b><span class="small dim">${esc(meta.mode || "")}${when}</span></div>`
-      + (bad ? provenance(meta) : "") + (fn ? fn(res) : "") + (bad ? "" : provenance(meta));
+      + (bad ? provenance(meta) : "") + (fn ? fn(res) : "") + (bad ? "" : provenance(meta))
+      + (NOTE[card.dataset.id] ? `<div class="infonote" style="margin-top:10px">${NOTE[card.dataset.id]}</div>` : "");
   }
 
   // ------------------------------------------------------------------ forms
@@ -221,13 +296,15 @@
       const fields = (FORMS[exp.id] || (() => []))();
       const derived = kind === "derived"
         ? `<div class="hint" style="margin-bottom:8px">Computed from the last saved §${esc(exp.needs[0] || "6.1")} result — run that first (it must have been measured, not stubbed).</div>` : "";
-      el.innerHTML = `${derived}
+      const atk = ["6.1", "7"].includes(exp.id) && window.ATTACKS ? `<div data-methods class="atk-wrap"></div>` : "";
+      el.innerHTML = `${atk}${derived}
         ${fields.length ? `<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px">${fields.join("")}</div>` : ""}
         <div class="row" style="margin-top:12px"><button class="primary" data-run>${RUN_LABEL[exp.id] || "▶ Run"}</button>
           <span class="small dim" data-msg></span></div>
         <div data-prog style="margin-top:8px"></div>
         <div data-result style="margin-top:8px"></div>`;
       $("[data-run]", card).onclick = () => run(card);
+      if (atk) S.atk[exp.id] = window.ATTACKS.mount($("[data-methods]", card), { domain: exp.id === "7" ? "agentic" : "webshell" });
     } else if (kind === "interactive") {
       el.innerHTML = `<div class="row"><a class="apibtn" href="${esc(exp.page)}">Open the interactive attack ↗</a>
         <span class="small dim">Step through RAW → SEED → ROOT → SPAWN on one artifact.</span></div>
