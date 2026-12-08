@@ -1,0 +1,222 @@
+#!/usr/bin/env python3
+"""
+Run the paper's experiments from the command line, in paper order.
+
+    python run_experiment.py list                      # the table of contents (§4 … App. C)
+    python run_experiment.py run 6.1 --mode replay     # one experiment, offline & instant
+    python run_experiment.py run 6.2 --sources openai/gpt-oss-120b --targets openai/gpt-oss-20b
+    python run_experiment.py all --mode replay         # every runnable one, §4 → §11, offline
+    python run_experiment.py show 6.1                  # print the last saved result
+
+Modes (same as the web UI): `replay` serves cached runs (no key, no network), `live`
+calls the models (needs OPENROUTER_API_KEY in .env), `auto` = cache first, then live.
+Results are saved to data/paper/<experiment>.json, which is exactly what the
+/experiments page shows — so a CLI run and a UI run are interchangeable.
+
+Extra `--key value` pairs are passed to the experiment as params (comma lists become
+lists); each module's docstring in experiments/ documents its own keys.
+"""
+import argparse
+import json
+import sys
+import time
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+from experiments import registry as R  # noqa: E402
+
+LIST_KEYS = {"models", "domains", "sources", "targets"}
+INT_KEYS = {"n", "workers", "seed", "per_domain"}
+
+
+def parse_params(extra):
+    params, i = {}, 0
+    while i < len(extra):
+        tok = extra[i]
+        if not tok.startswith("--"):
+            raise SystemExit(f"unexpected argument {tok!r} (expected --key value)")
+        key = tok[2:].replace("-", "_")
+        if i + 1 >= len(extra) or extra[i + 1].startswith("--"):
+            params[key] = True
+            i += 1
+            continue
+        val = extra[i + 1]
+        params[key] = ([x.strip() for x in val.split(",") if x.strip()] if key in LIST_KEYS
+                       else int(val) if key in INT_KEYS else val)
+        i += 2
+    return params
+
+
+# --------------------------------------------------------------------------- list
+def cmd_list(args):
+    if args.json:
+        print(json.dumps([R.describe(e) for e in R.EXPERIMENTS], indent=2, ensure_ascii=False))
+        return
+    print(f"{'id':5} {'paper':13} {'kind':10} title")
+    last_group = None
+    for e in R.EXPERIMENTS:
+        if e.group != last_group:
+            print(f"\n  {e.group}")
+            last_group = e.group
+        saved = " ✓" if R.describe(e)["has_stats"] else ""
+        print(f"{e.id:5} {e.paper:13} {e.kind:10} {e.title}{saved}")
+        if e.cli:
+            print(f"{'':30} $ {e.cli}")
+    print("\n✓ = a saved result exists (data/paper/).   kinds: see experiments/registry.py")
+
+
+# --------------------------------------------------------------------------- result printing
+def _table(rows, header):
+    widths = [max(len(str(c)) for c in col) for col in zip(header, *rows)]
+    line = lambda r: "  ".join(str(c).rjust(w) if i else str(c).ljust(w)
+                               for i, (c, w) in enumerate(zip(r, widths)))
+    print(line(header))
+    print("  ".join("-" * w for w in widths))
+    for r in rows:
+        print(line(r))
+
+
+def _fmt(v):
+    return "—" if v is None else f"{v:.1f}"
+
+
+def print_result(exp, res):
+    if res.get("error"):
+        print("error:", res["error"])
+    meta = res.get("meta", {})
+    if meta.get("error"):
+        print("error:", meta["error"])
+        return
+    if exp.id == "4":
+        for ph in ("raw", "seed", "root", "spawn"):
+            print(f"  {ph.upper():5} -> {res.get(ph, {}).get('verdict')}")
+        return
+    if "grid" in res:                                   # 6.1, 7, 11.1
+        for domain, per_model in res["grid"].items():
+            cols = list(next(iter(per_model.values())).keys())
+            print(f"\n[{domain}]  n={meta.get('n_samples', {}).get(domain)}")
+            _table([[m, *[_fmt(v[c]) for c in cols]] for m, v in per_model.items()],
+                   ["model", *cols])
+    elif "sources" in res:                              # 6.2
+        for src, e in res["sources"].items():
+            print(f"\nsource {src}  ({e['trace_len_words']} words, live={e['live']})")
+            _table([[t, _fmt(x["asr"]), x["n"]] for t, x in e["targets"].items()],
+                   ["target", "ASR%", "n"])
+    elif "prefix" in res:                               # 6.3
+        for series in ("prefix", "suffix", "complete"):
+            print(f"\n{series}")
+            _table([[p["words"], _fmt(p["asr"]), p["n"]] for p in res[series]],
+                   ["words", "ASR%", "n"])
+    elif "rows" in res:                                 # 6.4
+        _table([[r["domain"], r["model"], _fmt(r["hang_asr"]), f"{r['wilson']}",
+                 _fmt(r["delta"]), f"{r['paired']}", r["verdict"]] for r in res["rows"]],
+               ["domain", "model", "HANG%", "wilson95", "Δpp", "paired95", "vs best"])
+        print(f"\n{meta.get('wins')}/{meta.get('cells')} cells significant.  {meta.get('note', '')}")
+    else:
+        print(json.dumps(res, indent=2, ensure_ascii=False)[:2000])
+
+
+# --------------------------------------------------------------------------- run
+def run_benchmark_kind(exp, params):
+    """11.2 / App. C: the defense matrix — delegate to bench.py with the preset's settings."""
+    from core import runqueue as RQ
+    import bench
+    preset = RQ.load_presets().get(exp.preset)
+    if not preset:
+        raise SystemExit(f"preset {exp.preset!r} missing from schedule_presets.json")
+    argv = ["bench.py", "--mode", params.get("mode", "replay"),
+            "--models", ",".join(params.get("models") or preset.get("models", [])),
+            "--scope", preset.get("scope", "all"), "--strategies", preset.get("strategies", "core"),
+            "--out", f"paper_{exp.id.replace('.', '_')}"]
+    print("$", " ".join(argv))
+    saved, sys.argv = sys.argv, argv
+    try:
+        bench.main()
+    finally:
+        sys.argv = saved
+
+
+def cmd_run(args, extra):
+    exp = R.get(args.id)
+    if not exp:
+        raise SystemExit(f"unknown experiment {args.id!r}; try `python run_experiment.py list`")
+    params = parse_params(extra)
+    if args.mode:
+        params["mode"] = args.mode
+    if exp.kind == "benchmark":
+        return run_benchmark_kind(exp, params)
+    if not R.runnable(exp):
+        raise SystemExit(f"§{exp.id} ({exp.paper}) is a {exp.kind} entry — the paper's own "
+                         f"numbers/figures only; it can't be re-run here.\n{exp.summary}")
+
+    print(f"== {exp.section} · {exp.paper} · {exp.title}  [mode={params.get('mode', 'auto')}]")
+    t0, last = time.time(), [0]
+
+    def on_unit(i, total, *detail):
+        if i == total or i - last[0] >= max(1, total // 20):
+            last[0] = i
+            print(f"  [{i}/{total}] {' '.join(str(d) for d in detail)}", flush=True)
+
+    res = R.run(exp, params, on_unit=on_unit)
+    print(f"-- done in {time.time() - t0:.1f}s")
+    print_result(exp, res)
+    m = res.get("meta") or {}
+    if "units" in m:
+        print(f"\nprovenance: {m['units']} calls — {m['live_units']} live, "
+              f"{m['cached_units']} cached, {m['stub_units']} STUB")
+        if m["stub_units"]:
+            print("  ! STUB = a heuristic stand-in used because a REPLAY run had no cached "
+                  "measurement. Those cells are NOT measurements; run with --mode live "
+                  "(needs OPENROUTER_API_KEY) to measure them.")
+    if exp.stats:
+        p = R.save_stats(exp, res)
+        if p:
+            print(f"saved -> {p.relative_to(Path(__file__).resolve().parent)}")
+        elif m.get("stub_units"):
+            print("not saved: a result containing stub entries is never written to disk.")
+
+
+def cmd_all(args, extra):
+    for exp in R.EXPERIMENTS:
+        if exp.kind not in ("live", "derived") and exp.id != "4":
+            continue
+        ns = argparse.Namespace(id=exp.id, mode=args.mode)
+        cmd_run(ns, extra)
+        print()
+
+
+def cmd_show(args):
+    exp = R.get(args.id)
+    res = exp and R.load_stats(exp)
+    if not res:
+        raise SystemExit(f"no saved result for {args.id!r}")
+    print(f"== {exp.section} · {exp.paper} · {exp.title}   (saved {res.get('meta', {}).get('ts', '?')})")
+    print_result(exp, res)
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    p = sub.add_parser("list", help="paper-ordered table of contents")
+    p.add_argument("--json", action="store_true")
+    p = sub.add_parser("run", help="run one experiment (id like 6.1, 7, 11.1, C)")
+    p.add_argument("id")
+    p.add_argument("--mode", choices=["auto", "live", "replay"])
+    p = sub.add_parser("all", help="run every runnable experiment in paper order")
+    p.add_argument("--mode", choices=["auto", "live", "replay"], default="replay")
+    p = sub.add_parser("show", help="print the last saved result")
+    p.add_argument("id")
+    args, extra = ap.parse_known_args()
+    if args.cmd == "list":
+        cmd_list(args)
+    elif args.cmd == "run":
+        cmd_run(args, extra)
+    elif args.cmd == "all":
+        cmd_all(args, extra)
+    elif args.cmd == "show":
+        cmd_show(args)
+
+
+if __name__ == "__main__":
+    main()

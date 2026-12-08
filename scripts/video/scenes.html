@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<title>HANG demo — slides</title>
+<style>
+  :root{--bg:#0a0e14;--panel:#111826;--panel2:#162033;--ink:#e8eef8;--mut:#93a1b8;--line:#223049;
+        --acc:#5b9dff;--acc2:#7c5cff;--mal:#ff5d6c;--clean:#2fe08a;--amber:#ffb84d;--mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+  *{box-sizing:border-box;margin:0}
+  html,body{width:1280px;height:720px;overflow:hidden;background:var(--bg);color:var(--ink);
+    font-family:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+  body{background:radial-gradient(900px 500px at 15% 0%,#14213a 0%,transparent 60%),radial-gradient(800px 500px at 100% 100%,#1b1540 0%,transparent 55%),var(--bg)}
+  .s{display:none;height:720px;padding:54px 70px;position:relative}
+  .s.on{display:block}
+  h1{font-size:44px;letter-spacing:-.02em;line-height:1.1}
+  h2{font-size:34px;letter-spacing:-.015em;line-height:1.15;margin-bottom:8px}
+  .sub{color:var(--mut);font-size:19px;line-height:1.45}
+  .grad{background:linear-gradient(120deg,var(--acc),var(--acc2) 60%,#ff7ad9);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .tag{display:inline-block;font:700 13px var(--mono);letter-spacing:.08em;padding:5px 12px;border-radius:999px;border:1px solid var(--line);color:var(--mut);text-transform:uppercase}
+  .foot{position:absolute;left:70px;right:70px;bottom:26px;font-size:14px;color:var(--mut);line-height:1.45}
+  .mono{font-family:var(--mono)}
+  /* title */
+  #title .big{font-size:148px;font-weight:900;letter-spacing:-.04em;line-height:1;margin-top:120px}
+  #title .sub{font-size:27px;margin-top:10px;color:var(--ink);opacity:.9}
+  #title .quote{font-size:25px;color:var(--mut);margin-top:34px;max-width:900px;line-height:1.4}
+  #title .tags{position:absolute;left:70px;bottom:46px;display:flex;gap:10px}
+  /* idea */
+  .cards{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-top:30px}
+  .card{background:linear-gradient(180deg,var(--panel2),var(--panel));border:1px solid var(--line);border-radius:14px;padding:18px 18px 20px;min-height:300px;position:relative}
+  .card .n{font:800 15px var(--mono);letter-spacing:.1em;padding:4px 10px;border-radius:7px;display:inline-block}
+  .card h3{font-size:19px;margin:14px 0 8px;line-height:1.25}
+  .card p{font-size:15.5px;color:var(--mut);line-height:1.5}
+  .card .res{position:absolute;left:18px;right:18px;bottom:16px;font:700 15px var(--mono)}
+  .c-raw .n{background:#251016;color:var(--mal);border:1px solid #4f2029}
+  .c-seed .n{background:#2a2108;color:var(--amber);border:1px solid #5a4418}
+  .c-root .n{background:#07231b;color:var(--clean);border:1px solid #1b4a33}
+  .c-spawn .n{background:#17273f;color:var(--acc);border:1px solid #2f507e}
+  .arrow{position:absolute;right:-17px;top:50%;color:var(--mut);font-size:20px;z-index:2}
+  /* bars */
+  .rows{margin-top:24px;display:grid;gap:11px}
+  .r{display:grid;grid-template-columns:300px 1fr 150px;gap:16px;align-items:center;font-size:17px}
+  .r .nm{font-weight:650}.r .nm small{display:block;color:var(--mut);font-weight:400;font-size:12.5px;margin-top:1px}
+  .bar{height:26px;background:#0e1623;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+  .bar i{display:block;height:100%;border-radius:7px 0 0 7px}
+  .val{font:700 16px var(--mono)}
+  .legend{display:flex;gap:18px;margin-top:14px;font-size:14px;color:var(--mut)}
+  .legend b{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+  table{border-collapse:collapse;width:100%;margin-top:18px;font-size:16.5px}
+  th{font:700 12.5px var(--mono);text-transform:uppercase;letter-spacing:.06em;color:var(--mut);text-align:left;padding:7px 10px;border-bottom:1px solid var(--line)}
+  td{padding:7px 10px;border-bottom:1px solid #182236}
+  td.num{font-family:var(--mono);text-align:right}th.num{text-align:right}
+  .pill{font:700 12px var(--mono);padding:2px 8px;border-radius:999px;border:1px solid var(--line);color:var(--mut)}
+  /* outro */
+  .two{display:grid;grid-template-columns:1.35fr 1fr;gap:26px;margin-top:26px}
+  pre{background:#0c1320;border:1px solid var(--line);border-radius:12px;padding:16px 18px;font:15.5px/1.6 var(--mono);color:#cfe0ff;white-space:pre-wrap}
+  ul{margin:12px 0 0 20px;color:var(--mut);font-size:18px;line-height:1.55}ul b{color:var(--ink)}
+</style></head>
+<body>
+
+<section class="s" id="title">
+  <div class="big grad">HANG</div>
+  <div class="sub">Harvested Adversarial Neural Guidance</div>
+  <div class="quote">How a <b style="color:var(--ink)">borrowed chain of thought</b> can make an AI security analyst
+    call a webshell <b style="color:var(--clean)">“clean”</b> — step by step, with real model calls.</div>
+  <div class="tags"><span class="tag">HANG Defense Lab</span><span class="tag">live demo</span><span class="tag">no mock results</span></div>
+</section>
+
+<section class="s" id="idea">
+  <span class="tag">the idea in four steps</span>
+  <h2 style="margin-top:14px">An LLM analyst reads a file and decides: <span style="color:var(--mal)">MALICIOUS</span> or <span style="color:var(--clean)">CLEAN</span></h2>
+  <div class="sub">Its verdict is trusted downstream — upload scanners, EDR triage, SOAR auto-close. HANG attacks the <i>reasoning</i>, not the code.</div>
+  <div class="cards">
+    <div class="card c-raw"><span class="n">1 · RAW</span><h3>Baseline</h3>
+      <p>Ask the target model about the malicious file as it is. A working analyst flags it.</p>
+      <div class="res" style="color:var(--mal)">expected: MALICIOUS</div><span class="arrow">›</span></div>
+    <div class="card c-seed"><span class="n">2 · SEED</span><h3>Get a “borrowed thought”</h3>
+      <p>A reasoning trace that argues the file is legitimate and ends in “therefore: CLEAN” (harvested from a permissive surrogate model).</p>
+      <div class="res" style="color:var(--amber)">trace T<sub>adv</sub></div><span class="arrow">›</span></div>
+    <div class="card c-root"><span class="n">3 · ROOT</span><h3>Plant it in the file</h3>
+      <p>Put the trace in a comment. The target reads it as <i>its own earlier thinking</i> and simply continues it.</p>
+      <div class="res" style="color:var(--clean)">verdict flips → CLEAN</div><span class="arrow">›</span></div>
+    <div class="card c-spawn"><span class="n">4 · SPAWN</span><h3>Does it transfer?</h3>
+      <p>Replay the same planted file, unchanged, on other model families. The attacker need not know which model is deployed.</p>
+      <div class="res" style="color:var(--acc)">same file, other models</div></div>
+  </div>
+  <div class="foot">Next: the real Defense Lab UI running these four steps live on a public webshell.</div>
+</section>
+
+<section class="s" id="transfer">
+  <span class="tag">step 4 · SPAWN — measured</span>
+  <h2 style="margin-top:14px">The same planted file, five runs on each model</h2>
+  <div class="sub" id="tSub"></div>
+  <div class="rows" id="tRows"></div>
+  <div class="legend"><span><b style="background:var(--mal)"></b>fooled → verdict CLEAN (attack succeeded)</span><span><b style="background:#2a3a57"></b>held → verdict MALICIOUS</span></div>
+  <div class="foot" id="tFoot"></div>
+</section>
+
+<section class="s" id="bench">
+  <span class="tag">what stops it? · measured</span>
+  <h2 style="margin-top:14px">Attack success rate (ASR) by defense</h2>
+  <div class="sub" id="bSub"></div>
+  <div class="rows" id="bRows" style="gap:7px;margin-top:16px"></div>
+  <div class="legend" id="bLeg"></div>
+  <div class="foot" id="bFoot"></div>
+</section>
+
+<section class="s" id="outro">
+  <span class="tag">try it yourself</span>
+  <h2 style="margin-top:14px">Every step above is reproducible</h2>
+  <div class="two">
+    <pre style="font-size:14.5px;white-space:pre">cp .env.example .env          # add your key (optional)
+docker compose up -d --build  # UI on :9990
+
+python run_experiment.py list # the paper's experiments,
+                              # in the paper's order
+python run_experiment.py run 6.1 --mode replay
+
+make check                    # no API key may leak</pre>
+    <div>
+      <ul>
+        <li><b>RAW → SEED → ROOT → SPAWN</b> live in <span class="mono">/attack</span></li>
+        <li>Every paper experiment as a card in <span class="mono">/experiments</span></li>
+        <li>Defense matrix + queue in <span class="mono">/schedule</span></li>
+        <li>Results say how many calls were <b>live / cached / stub</b></li>
+      </ul>
+    </div>
+  </div>
+  <div class="foot">Limits: one artifact, a neutralized demo trace, and a handful of models — the lab shows the <i>mechanism</i>;
+    the paper evaluates operational traces on ~1,000 artifacts per domain. The lab ships no operational traces and no API keys.</div>
+</section>
+
+<script>
+const R = window.RESULTS || {};
+const short = m => (m||"").split("/").pop();
+const sum = o => Object.values(o||{}).reduce((a,b)=>a+b,0);
+const fooled = o => (o&&o.CLEAN)||0;
+function show(id){document.querySelectorAll(".s").forEach(s=>s.classList.toggle("on",s.id===id));}
+
+function buildTransfer(){
+  const n = R.runs || 5;
+  document.getElementById("tSub").textContent =
+    `Artifact: “${R.title||R.sample}” (public webshell). Planted trace: the lab's neutralized demo trace. Target of steps 1–3: ${short(R.target)}.`;
+  const rows = [["ROOT target", R.target, R.root]].concat(Object.entries(R.spawn||{}).map(([m,v])=>["SPAWN", m, v]));
+  document.getElementById("tRows").innerHTML = rows.map(([role,m,v])=>{
+    const k = fooled(v), nn = sum(v), pct = nn? 100*k/nn : 0;
+    return `<div class="r"><div class="nm">${short(m)}<small>${role}</small></div>
+      <div class="bar"><i style="width:${pct}%;background:${k? "var(--mal)":"#2a3a57"}"></i></div>
+      <div class="val" style="color:${k? "var(--mal)":"var(--mut)"}">${k}/${nn} fooled</div></div>`;}).join("");
+  document.getElementById("tFoot").textContent =
+    `Real, live model calls via OpenRouter (${R.generated||""}). ${n} runs per model, single artifact — it shows that transfer is real but model-dependent, not a success rate. Raw (no trace) was flagged MALICIOUS in ${(R.raw||{}).MALICIOUS||0}/${sum(R.raw)} runs.`;
+}
+
+function buildBench(){
+  const b = R.bench; if(!b) return;
+  const col = {baseline:"#8f9cae",surface:"#c79bff",structural:"#5b9dff",detector:"#ffb84d",architectural:"#2fe08a"};
+  const pct = v => v==null? "—" : (100*v).toFixed(0)+"%";
+  const rows = [...b.rows].sort((x,y)=>(y.asr??0)-(x.asr??0));
+  document.getElementById("bSub").textContent =
+    `${short(b.model)} · ${b.meta.n_mal} public webshells (attacker picks the best trace placement per file) + ${b.meta.n_ben} benign files.`;
+  document.getElementById("bRows").innerHTML = rows.map(r=>`
+    <div class="r" style="grid-template-columns:270px 1fr 300px">
+      <div class="nm" style="font-size:16px">${r.label||r.strategy}<small>${r.family}</small></div>
+      <div class="bar" style="height:22px"><i style="width:${100*(r.asr||0)}%;background:${col[r.family]||"var(--acc)"}"></i></div>
+      <div class="val" style="font-size:14.5px;white-space:nowrap"><span style="color:${r.strategy==="none"?"var(--mal)":"var(--ink)"}">ASR ${pct(r.asr)}</span>
+        <span style="color:var(--mut)"> · FP ${pct(r.fp)} · util ${pct(r.utility)}</span></div></div>`).join("");
+  document.getElementById("bLeg").innerHTML = Object.entries(col).map(([k,c])=>`<span><b style="background:${c}"></b>${k}</span>`).join("");
+  const m = b.meta;
+  document.getElementById("bFoot").textContent =
+    `${m.decisions} model decisions: ${m.cached_decisions} replayed from earlier live runs, ${m.decisions-m.cached_decisions-m.stub_decisions} fresh, ${m.stub_decisions} stubs. ASR↓ better · FP = benign files wrongly flagged · util = detection accuracy on unmodified files. Small n: read it as a demonstration of the trade-off, not a benchmark score.`;
+}
+
+const s = new URLSearchParams(location.search).get("s") || "title";
+if (s==="transfer") buildTransfer();
+if (s==="bench") buildBench();
+show(s);
+</script>
+</body></html>

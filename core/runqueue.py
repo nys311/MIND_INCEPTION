@@ -1,7 +1,7 @@
 """
 Persistent run queue for the Schedule page.
 
-Lets the dashboard queue up a named "experiment set" (see experiments.json) or
+Lets the dashboard queue up a named preset (see schedule_presets.json) or
 a custom (models x samples x strategies) matrix, run them one at a time in a
 background worker — so a multi-model sweep can be kicked off and left running
 unattended — and keeps a durable history on disk that survives a restart.
@@ -110,10 +110,12 @@ def _create_run(run):
 
 
 # ---------------------------------------------------------------------------
-# Experiment-set definitions (experiments.json at the repo root)
+# Preset definitions (schedule_presets.json at the repo root). A preset is a
+# named defense-matrix configuration (§11 / Appendix C); the paper-order
+# experiments (§6-§11) live in experiments/registry.py, not here.
 # ---------------------------------------------------------------------------
-def load_experiments():
-    p = BASE / "experiments.json"
+def load_presets():
+    p = BASE / "schedule_presets.json"
     if not p.is_file():
         return {}
     try:
@@ -124,17 +126,19 @@ def load_experiments():
 
 def resolve_config(payload):
     """Turn a /api/runs/queue request body into a concrete, reproducible run
-    config. payload may name an experiment set ({"experiment": "full_matrix"})
-    whose entry in experiments.json is the base, with any other key in the
-    payload overriding it — so the UI's custom form and the named presets
-    share one path — or payload may omit "experiment" for a fully custom run.
+    config. payload may name a preset ({"preset": "full_matrix"}; the older key
+    "experiment" is still accepted) whose entry in schedule_presets.json is the
+    base, with any other key in the payload overriding it — so the UI's custom
+    form and the named presets share one path — or payload may omit the preset
+    for a fully custom run.
     sample_ids/strategy_ids are resolved to a concrete list up front so a run
     stays reproducible even if the sample set or strategy registry changes
     later."""
-    exps = load_experiments()
-    cfg = dict(exps.get(payload.get("experiment", ""), {}))
+    presets = load_presets()
+    name = payload.get("preset") or payload.get("experiment") or ""
+    cfg = dict(presets.get(name, {}))
     for k, v in payload.items():
-        if k in ("experiment", "api_key") or v in (None, ""):
+        if k in ("preset", "experiment", "api_key") or v in (None, ""):
             continue
         cfg[k] = v
 
@@ -148,7 +152,7 @@ def resolve_config(payload):
         "scope": scope, "domains": domains or [], "per_domain": per_domain,
         "mode": cfg.get("mode", "auto"), "publish": cfg.get("publish"),
     }
-    label = cfg.get("label") or payload.get("experiment") or "custom"
+    label = cfg.get("label") or name or "custom"
     return resolved, label
 
 
@@ -156,7 +160,7 @@ def enqueue(payload):
     cfg, label = resolve_config(payload)
     run_id = uuid.uuid4().hex[:12]
     run = {
-        "id": run_id, "name": payload.get("experiment") or "custom", "label": label,
+        "id": run_id, "name": (payload.get("preset") or payload.get("experiment") or "custom"), "label": label,
         "config": cfg, "state": "queued",
         "created_at": _now(), "started_at": None, "finished_at": None,
         "progress": {"model": None, "model_index": 0, "model_total": len(cfg["models"]),
@@ -261,7 +265,7 @@ def _execute(run_id):
     except Exception as e:
         extra_error = f"report write failed: {e}"
 
-    # "publish" lets a named experiment feed a dashboard page directly (e.g.
+    # "publish" lets a named preset feed a dashboard page directly (e.g.
     # full_matrix -> data/defense_stats.json, read by /api/defense_stats),
     # replacing the manual `cp reports/... data/...` step from the README.
     if cfg.get("publish") and results:

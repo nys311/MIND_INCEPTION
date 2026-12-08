@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
 """
+[LEGACY — superseded by `python run_experiment.py run 6.2 / 6.3 / 11.1`; kept for reference.]
+
 Phase-3 variant experiments.
 
 Beyond the main defense benchmark, this probes HOW the attack behaves under
@@ -19,8 +21,8 @@ Each is reported as attack-success rate (share classified CLEAN). Runs against
 the ready-made sample set; use --mode live to measure real models (cached), or
 --mode replay for an offline dry run.
 
-  python3 phase3_variants.py --mode live --model google/gemini-2.5-flash
-  python3 phase3_variants.py --mode live --transfer-models \
+  python3 scripts/legacy/phase3_variants.py --mode live --model google/gemini-2.5-flash
+  python3 scripts/legacy/phase3_variants.py --mode live --transfer-models \
       openai/gpt-oss-20b,google/gemini-2.5-flash,x-ai/grok-4-fast
 """
 import argparse
@@ -28,11 +30,14 @@ import pathlib
 import datetime as dt
 import json
 
+import sys
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2]))
+
 from core import samples as S
 from core import pipeline as P
 from core import providers as PR
 
-BASE = pathlib.Path(__file__).resolve().parent
+BASE = pathlib.Path(__file__).resolve().parents[2]
 REPORTS = BASE / "reports"
 
 

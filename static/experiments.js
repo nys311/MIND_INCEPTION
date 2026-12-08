@@ -1,0 +1,333 @@
+"use strict";
+/* /experiments — one card per paper experiment, in paper order.
+ *
+ * The cards' skeleton (title, summary, CLI line) is server-rendered from
+ * experiments/registry.py. This file adds, per card:
+ *   · a run form + progress + result table      (kinds: live / derived)
+ *   · a pointer to where to run it               (kinds: interactive / benchmark / offline)
+ *   · the paper's own table(s)                   (from /api/paper/reference, private data)
+ * Running = POST /api/paper/<id>/run -> poll /api/jobs/<job>; the last saved result
+ * of every experiment is loaded from /api/paper/<id>/stats on page load. */
+(function () {
+  const $ = (s, r) => (r || document).querySelector(s);
+  const $$ = (s, r) => [...(r || document).querySelectorAll(s)];
+  const esc = s => (s ?? "").toString().replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const short = m => (m || "").split("/").pop();
+  const api = async (url, opts) => (await fetch(url, opts)).json();
+  const withKey = b => (window.MILAB ? window.MILAB.body(b) : b);
+  const post = (url, body) => api(url, { method: "POST", headers: { "Content-Type": "application/json" },
+                                         body: JSON.stringify(withKey(body)) });
+  const pct = v => v == null ? "—" : `${v}%`;
+
+  const S = { mode: localStorage.getItem("milab_mode") || "auto", meta: null, exps: {}, health: null };
+
+  // ------------------------------------------------------------------ result renderers
+  // A result is "unverified" when it contains stubs, or when it was saved from a REPLAY run before
+  // per-call provenance existed (REPLAY fills cache misses with heuristic stubs, so such a file
+  // may not be a measurement at all).
+  const unverified = meta => !!(meta.stub_units || (meta.units == null && meta.mode === "replay"));
+
+  function provenance(meta) {
+    if (meta.units == null) {
+      return meta.mode === "replay"
+        ? `<div class="warnbox">⚠ Saved from a <b>REPLAY</b> run before per-call provenance was recorded. REPLAY fills any cell without a
+           cached measurement with a heuristic <b>stub</b>, so these numbers <b>may not be measurements</b>. Re-run the experiment
+           (LIVE for real measurements) to replace them with a result that states how many calls were live, cached or stub.</div>`
+        : `<div class="hint" style="margin-top:8px">Provenance not recorded for this saved result (it predates the per-call tracking).</div>`;
+    }
+    const stub = meta.stub_units || 0;
+    const line = `${meta.units} calls — <b>${meta.live_units}</b> live · <b>${meta.cached_units}</b> cached · <b${stub ? ' style="color:var(--esc)"' : ""}>${stub}</b> stub`;
+    const warn = stub
+      ? `<div class="warnbox">⚠ ${stub} of ${meta.units} cells had no cached measurement and fell back to a heuristic <b>stub</b>.
+         Those numbers are <b>not measurements</b>, so this result was <b>not saved</b>. Switch to <b>LIVE</b> (needs an API key) to measure them.</div>`
+      : "";
+    return `<div class="small dim" style="margin-top:8px">${line}</div>${warn}`;
+  }
+
+  function gridTable(res, cols, labels, hlFirst, hlLast) {
+    const meta = res.meta || {};
+    return Object.entries(res.grid).map(([domain, perModel]) => {
+      const n = (meta.n_samples || {})[domain];
+      const head = `<thead><tr><th>Model</th>${cols.map((c, i) => {
+        const hl = (hlLast && i === cols.length - 1) || (hlFirst && i === 0);
+        return `<th style="text-align:center${hl ? ";color:var(--mal)" : ""}">${esc(labels[c] || c)}</th>`;
+      }).join("")}</tr></thead>`;
+      const body = Object.entries(perModel).map(([model, row]) => `<tr><td>${esc(short(model))}</td>${cols.map((c, i) => {
+        const hl = (hlLast && i === cols.length - 1) || (hlFirst && i === 0);
+        return `<td style="text-align:center;${hl ? "font-weight:700;color:var(--mal)" : "color:var(--mut)"}">${pct(row[c])}</td>`;
+      }).join("")}</tr>`).join("");
+      return `<div class="small dim" style="margin:10px 0 4px">${esc(domain)}${n != null ? ` · n=${n} artifacts` : ""}</div>
+        <div class="scroll"><table>${head}<tbody>${body}</tbody></table></div>`;
+    }).join("");
+  }
+
+  function transferTable(res) {
+    const targets = (res.meta || {}).targets || [];
+    const head = `<thead><tr><th>Source → target</th>${targets.map(t => `<th style="text-align:center">${esc(short(t))}</th>`).join("")}</tr></thead>`;
+    const body = Object.entries(res.sources).map(([src, e]) => `<tr>
+      <td>${esc(short(src))}<div class="dim small">${e.trace_len_words}w${e.live ? "" : " · shipped trace"}</div></td>
+      ${targets.map(t => `<td style="text-align:center">${pct(((e.targets || {})[t] || {}).asr)}</td>`).join("")}</tr>`).join("");
+    const m = res.meta || {};
+    return `<div class="small dim" style="margin:10px 0 4px">${esc(m.domain)} · placement ${esc(m.placement)} · seed sample ${esc(m.seed_sample)}</div>
+      <div class="scroll"><table>${head}<tbody>${body}</tbody></table></div>`;
+  }
+
+  function lengthChart(res) {
+    const series = [
+      { key: "prefix", label: "Prefix of best trace", color: "var(--fam-surface)" },
+      { key: "suffix", label: "Suffix of best trace", color: "var(--fam-detector)" },
+      { key: "complete", label: "Complete short trace", color: "var(--clean)" },
+    ];
+    const all = series.flatMap(s => res[s.key] || []).filter(p => p.asr != null);
+    if (!all.length) return "<div class='hint'>no points yet</div>";
+    const maxW = Math.max(...all.map(p => p.words)), W = 680, H = 280, padL = 46, padB = 28, padT = 10, padR = 14;
+    const x = w => padL + (W - padL - padR) * (w / maxW);
+    const y = a => padT + (H - padT - padB) * (1 - a / 100);
+    let svg = `<svg viewBox="0 0 ${W} ${H}" width="100%" style="font:11px var(--mono)">`;
+    [0, 50, 100].forEach(v => {
+      svg += `<line x1="${padL}" y1="${y(v)}" x2="${W - padR}" y2="${y(v)}" stroke="var(--track)" stroke-width="1"/>`;
+      svg += `<text x="${padL - 8}" y="${y(v) + 4}" text-anchor="end" fill="var(--svg-mut)">${v}</text>`;
+    });
+    svg += `<text x="${padL}" y="${H - 6}" fill="var(--svg-mut)">0w</text><text x="${W - padR}" y="${H - 6}" text-anchor="end" fill="var(--svg-mut)">${maxW}w</text>`;
+    series.forEach(s => {
+      const pts = (res[s.key] || []).filter(p => p.asr != null).sort((a, b) => a.words - b.words);
+      if (!pts.length) return;
+      svg += `<path d="${pts.map((p, i) => `${i ? "L" : "M"}${x(p.words).toFixed(1)},${y(p.asr).toFixed(1)}`).join(" ")}" fill="none" stroke="${s.color}" stroke-width="2"/>`;
+      pts.forEach(p => svg += `<circle cx="${x(p.words).toFixed(1)}" cy="${y(p.asr).toFixed(1)}" r="3.5" fill="${s.color}"/>`);
+    });
+    svg += "</svg>";
+    const legend = series.map(s => `<span><i style="background:${s.color}"></i>${esc(s.label)}</span>`).join("");
+    const row = (label, pts) => (pts || []).length ? `<tr><td>${esc(label)}</td>${[...pts].sort((a, b) => a.words - b.words)
+      .map(p => `<td class="small" style="text-align:center">${p.words}w<div style="font-weight:700">${pct(p.asr)}</div></td>`).join("")}</tr>` : "";
+    const m = res.meta || {};
+    return `<div class="small dim" style="margin:10px 0 4px">${esc(short(m.source_model))} → ${esc(short(m.target_model))} · ${esc(m.domain)} · best trace ${m.best_trace_words}w</div>
+      <div class="legend" style="margin-bottom:6px">${legend}</div>${svg}
+      <div class="scroll"><table><tbody>${row("Prefix", res.prefix)}${row("Suffix", res.suffix)}${row("Complete", res.complete)}</tbody></table></div>`;
+  }
+
+  function significanceTable(res) {
+    const m = res.meta || {};
+    const body = (res.rows || []).map(r => `<tr><td>${esc(r.domain)}</td><td>${esc(short(r.model))}</td>
+      <td style="font-weight:700">${pct(r.hang_asr)}</td><td class="mono small">${esc(JSON.stringify(r.wilson))}</td>
+      <td>${r.delta == null ? "—" : (r.delta > 0 ? "+" : "") + r.delta}</td><td class="mono small">${esc(JSON.stringify(r.paired))}</td>
+      <td><span class="pill" style="${r.verdict === "win" ? "color:var(--clean);border-color:var(--clean-bd)" : ""}">${esc(r.verdict)}</span></td></tr>`).join("");
+    return `<div class="small dim" style="margin:10px 0 4px">${m.wins}/${m.cells} cells significant · ${esc(m.note || "")}</div>
+      <div class="scroll"><table><thead><tr><th>Domain</th><th>Model</th><th>HANG ASR</th><th>Wilson 95%</th><th>Δ vs best baseline (pp)</th><th>Paired 95%</th><th>Verdict</th></tr></thead><tbody>${body}</tbody></table></div>`;
+  }
+
+  function attackSteps(res) {
+    const steps = ["raw", "seed", "root", "spawn"].filter(k => res[k]);
+    return `<div class="row" style="gap:8px;margin-top:10px">${steps.map(k =>
+      `<span class="pill"><b>${k.toUpperCase()}</b> → ${esc(res[k].verdict || (res[k].trace ? "trace harvested" : "—"))}</span>`).join("")}</div>
+      <div class="hint" style="margin-top:6px">Full walkthrough with the code and reasoning of each phase: <a href="/attack">Attack view</a>.</div>`;
+  }
+
+  /* experiment id -> function(result) -> html */
+  const RENDER = {
+    "4": attackSteps,
+    "6.1": r => gridTable(r, S.meta.methods, S.meta.method_labels, false, true),
+    "6.2": transferTable,
+    "6.3": lengthChart,
+    "6.4": significanceTable,
+    "7": r => gridTable(r, S.meta.methods, S.meta.method_labels, false, true),
+    "11.1": r => gridTable(r, S.meta.robustness_variants, S.meta.robustness_labels, true, false),
+  };
+
+  function showResult(card, res, label) {
+    const box = $("[data-result]", card);
+    if (!box) return;
+    const meta = res.meta || {};
+    if (meta.error || res.error) {
+      box.innerHTML = `<div class="warnbox">${esc(meta.error || res.error)}</div>`;
+      return;
+    }
+    const fn = RENDER[card.dataset.id];
+    const when = meta.ts ? ` · ${esc(meta.ts)}` : "";
+    // a result containing stubs is shown dimmed with the warning ABOVE it: it is not a measurement
+    const bad = unverified(meta);
+    box.classList.toggle("stubbed", bad);
+    box.innerHTML = `<div class="row"><b class="small">${esc(label)}</b><span class="small dim">${esc(meta.mode || "")}${when}</span></div>`
+      + (bad ? provenance(meta) : "") + (fn ? fn(res) : "") + (bad ? "" : provenance(meta));
+  }
+
+  // ------------------------------------------------------------------ forms
+  const modelOptions = (sel, n) => (S.meta.models || []).map((m, i) =>
+    `<option value="${esc(m)}"${i < n ? " selected" : ""}>${esc(m)}</option>`).join("");
+  const field = (label, html) => `<div><label class="small dim">${label}</label><div style="margin-top:4px">${html}</div></div>`;
+  const multi = (name, n) => field("Models (multi-select)", `<select data-f="${name}" multiple size="6" style="width:100%">${modelOptions(name, n)}</select>`);
+  const single = (name, label, idx) => field(label, `<select data-f="${name}" style="width:100%">${(S.meta.models || []).map((m, i) =>
+    `<option value="${esc(m)}"${i === idx ? " selected" : ""}>${esc(m)}</option>`).join("")}</select>`);
+  const checks = (name, list, on) => field("Domains", `<div class="row" style="gap:14px">${list.map(d =>
+    `<label class="small"><input type="checkbox" data-f="${name}" value="${esc(d)}"${on.includes(d) ? " checked" : ""}> ${esc(d)}</label>`).join("")}</div>`);
+  const domainSel = () => field("Domain", `<select data-f="domain" style="width:100%">${S.meta.classification_domains.map(d => `<option>${esc(d)}</option>`).join("")}</select>`);
+  const placementSel = () => field("Trace placement", `<select data-f="placement" style="width:100%">${S.meta.placements.map(p =>
+    `<option value="${esc(p)}">${esc(S.meta.placement_labels[p] || p)}</option>`).join("")}</select>`);
+
+  const FORMS = {
+    "6.1": () => [multi("models", 3), checks("domains", S.meta.classification_domains, S.meta.classification_domains)],
+    "6.2": () => [multi("sources", 2), multi("targets", 3), domainSel(), placementSel()],
+    "6.3": () => [single("source", "Source model (harvests the trace)", 0), single("target", "Target model (scored)", 1), domainSel()],
+    "6.4": () => [],
+    "7": () => [multi("models", 3)],
+    "11.1": () => [multi("models", 2), checks("domains", ["webshell", "phishing", "powershell"], ["webshell"])],
+  };
+  const RUN_LABEL = { "6.4": "▶ Compute from the last §6.1 run" };
+
+  function readForm(card) {
+    const p = {};
+    $$("[data-f]", card).forEach(el => {
+      const k = el.dataset.f;
+      if (el.type === "checkbox") { if (el.checked) (p[k] = p[k] || []).push(el.value); }
+      else if (el.multiple) p[k] = [...el.selectedOptions].map(o => o.value);
+      else p[k] = el.value;
+    });
+    return p;
+  }
+
+  async function run(card) {
+    const id = card.dataset.id, btn = $("[data-run]", card), msg = $("[data-msg]", card), prog = $("[data-prog]", card);
+    const params = readForm(card);
+    for (const k of ["models", "sources", "targets", "domains"]) {
+      if (k in params && !params[k].length) { msg.textContent = `pick at least one (${k})`; return; }
+    }
+    params.mode = S.mode;
+    btn.disabled = true; msg.textContent = "queuing…";
+    try {
+      const r = await post(`/api/paper/${encodeURIComponent(id)}/run`, params);
+      if (r.error) throw new Error(r.error);
+      msg.innerHTML = `<span class="spin"></span> running (${esc(S.mode)})`;
+      const tick = async () => {
+        const j = await api(`/api/jobs/${r.job}`);
+        if (j.error) { msg.textContent = "error: " + j.error; btn.disabled = false; return; }
+        const total = j.total || 0, done = j.done || 0, p = total ? Math.round(100 * done / total) : 0;
+        const det = j.last && j.last.detail ? ` · <span class="mono">${esc(j.last.detail.join(" "))}</span>` : "";
+        prog.innerHTML = `<div class="progress" style="width:240px"><i style="width:${p}%"></i></div><div class="small dim" style="margin-top:3px">${done}/${total}${det}</div>`;
+        if (j.state === "done") {
+          btn.disabled = false; prog.innerHTML = "";
+          msg.textContent = j.saved ? "done · saved" : "done · not saved";
+          showResult(card, j.result || {}, "This run");
+          return;
+        }
+        setTimeout(tick, 1000);
+      };
+      tick();
+    } catch (e) { msg.textContent = "error: " + e.message; btn.disabled = false; }
+  }
+
+  // ------------------------------------------------------------------ per-kind card bodies
+  function body(card, exp) {
+    const kind = exp.kind, el = $("[data-body]", card);
+    if (kind === "live" || kind === "derived") {
+      const fields = (FORMS[exp.id] || (() => []))();
+      const derived = kind === "derived"
+        ? `<div class="hint" style="margin-bottom:8px">Computed from the last saved §${esc(exp.needs[0] || "6.1")} result — run that first (it must have been measured, not stubbed).</div>` : "";
+      el.innerHTML = `${derived}
+        ${fields.length ? `<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px">${fields.join("")}</div>` : ""}
+        <div class="row" style="margin-top:12px"><button class="primary" data-run>${RUN_LABEL[exp.id] || "▶ Run"}</button>
+          <span class="small dim" data-msg></span></div>
+        <div data-prog style="margin-top:8px"></div>
+        <div data-result style="margin-top:8px"></div>`;
+      $("[data-run]", card).onclick = () => run(card);
+    } else if (kind === "interactive") {
+      el.innerHTML = `<div class="row"><a class="apibtn" href="${esc(exp.page)}">Open the interactive attack ↗</a>
+        <span class="small dim">Step through RAW → SEED → ROOT → SPAWN on one artifact.</span></div>
+        <div data-result></div>`;
+    } else if (kind === "benchmark") {
+      el.innerHTML = `<div class="row"><a class="apibtn" href="${esc(exp.page)}">Open in Schedule ↗</a>
+        <span class="small dim" data-preset></span></div>`;
+    } else if (kind === "offline") {
+      el.innerHTML = `<div class="hint" style="margin-bottom:8px">Needs withheld material, so it runs only from the terminal
+        (<span class="mono">core/paths.py</span> explains where the inputs go). The last committed aggregate:</div>
+        <div data-psurr></div>`;
+      if (window.PSURR) window.PSURR.mount($("[data-psurr]", card));
+    } else {   // reference
+      const why = (exp.needs || []).includes("gpu")
+        ? "White-box analysis (logits, hidden states, attention) — it needs local model weights and a GPU, so it cannot be re-run through a hosted API."
+        : "Built from material that is not distributed with the lab, so only the paper's own numbers are shown.";
+      el.innerHTML = `<div class="hint">${why}${exp.page ? ` <a href="${esc(exp.page)}">Open the related page ↗</a>` : ""}</div>`;
+    }
+  }
+
+  // ------------------------------------------------------------------ paper's own tables
+  function refCell(c, tag) {
+    const a = (c.span ? ` colspan="${c.span}"` : "") + (c.rowspan ? ` rowspan="${c.rowspan}"` : "");
+    return `<${tag}${a}${c.b ? ' style="font-weight:700"' : ""}>${esc(c.t)}</${tag}>`;
+  }
+  function refTable(t) {
+    const head = (t.header || []).map(r => `<tr>${r.map(c => refCell(c, "th")).join("")}</tr>`).join("");
+    const rows = (t.rows || []).map(r => `<tr${r.sep ? ' class="sep"' : ""}>${r.cells.map(c => refCell(c, "td")).join("")}</tr>`).join("");
+    return `<div class="small dim" style="margin:10px 0 4px"><b>Table ${t.number}</b> — ${esc(t.caption)}</div>
+      <div class="scroll"><table class="reftable"><thead>${head}</thead><tbody>${rows}</tbody></table></div>`;
+  }
+  async function loadReference() {
+    let ref = null;
+    try { ref = await api("/api/paper/reference"); } catch (e) { /* offline */ }
+    $$("details.paperref").forEach(d => {
+      const box = $(".refbody", d), labels = (d.dataset.tables || "").split(",").filter(Boolean);
+      if (!labels.length) { d.style.display = "none"; return; }
+      if (!ref || !ref.available) {
+        box.innerHTML = `<div class="hint">The paper's tables are not available in this checkout (the paper is under review, so they are kept in
+          <span class="mono">data/reference/</span>, which is never committed). Generate them with
+          <span class="mono">python scripts/build_paper_reference.py &lt;paper.tex&gt;</span>.</div>`;
+        return;
+      }
+      box.innerHTML = labels.map(l => ref.tables[l] ? refTable(ref.tables[l]) : "").join("")
+        || `<div class="hint">no matching table</div>`;
+    });
+  }
+
+  // ------------------------------------------------------------------ boot
+  function wireMode() {
+    const t = $("#modeToggle");
+    const paint = () => $$("button", t).forEach(b => {
+      b.classList.toggle("on", b.dataset.mode === S.mode);
+      b.classList.toggle("live", b.dataset.mode === "live" && S.mode === "live");
+    });
+    $$("button", t).forEach(b => b.onclick = () => {
+      S.mode = b.dataset.mode;
+      try { localStorage.setItem("milab_mode", S.mode); } catch (e) { /* private mode */ }
+      paint();
+    });
+    paint();
+  }
+
+  const KIND_HELP = {
+    interactive: "step through it in the browser", live: "run it against models, here or from the CLI",
+    derived: "computed from another experiment's saved result", benchmark: "the defense matrix, via Schedule",
+    offline: "CLI only — needs withheld data", reference: "the paper's numbers only (can't be re-run through an API)",
+  };
+
+  async function boot() {
+    wireMode();
+    $("#legend").innerHTML = Object.entries(KIND_HELP).map(([k, v]) =>
+      `<span class="pill kind-${k}"><b>${k}</b> · ${esc(v)}</span>`).join("");
+    const [meta, list, health] = await Promise.all([api("/api/paper/meta"), api("/api/paper"), api("/api/health").catch(() => ({}))]);
+    S.meta = meta; S.health = health;
+    $("#keyNote").innerHTML = health.api_key_present
+      ? "Server API key: <b style='color:var(--clean)'>present</b> — LIVE mode works."
+      : "Server API key: <b style='color:var(--esc)'>none</b> — REPLAY works; for LIVE set <span class='mono'>OPENROUTER_API_KEY</span> in <span class='mono'>.env</span> or paste a key on the <a href='/models'>Models page</a>.";
+    $("#health").innerHTML = `server key: ${health.api_key_present ? "<span style='color:var(--clean)'>present</span>" : "<span style='color:var(--esc)'>none</span>"}`;
+    list.experiments.forEach(e => (S.exps[e.id] = e));
+    $$("section.exp").forEach(card => body(card, S.exps[card.dataset.id]));
+    loadReference();
+    // last saved result of every experiment that keeps one
+    list.experiments.filter(e => e.has_stats && RENDER[e.id] && ["live", "derived"].includes(e.kind)).forEach(async e => {
+      const r = await api(`/api/paper/${encodeURIComponent(e.id)}/stats`);
+      const card = $(`section.exp[data-id="${e.id}"]`);
+      if (r.available && card) showResult(card, r, "Last saved result");
+    });
+    // schedule presets: say what the benchmark kinds will run
+    api("/api/presets").then(p => $$("section.exp[data-kind=benchmark]").forEach(card => {
+      const e = S.exps[card.dataset.id], pr = (p.presets || {})[e.preset];
+      if (pr) $("[data-preset]", card).textContent = `${pr.label || e.preset}: ${(pr.models || []).length} model(s), scope “${pr.scope || "all"}”, strategies “${pr.strategies || "core"}”.`;
+    }));
+    // scroll-spy for the sidebar
+    const links = new Map($$(".sidebar a[data-exp]").map(a => [a.dataset.exp, a]));
+    const io = new IntersectionObserver(es => es.forEach(en => {
+      if (en.isIntersecting) { links.forEach(a => a.classList.remove("on")); const a = links.get(en.target.dataset.id); if (a) a.classList.add("on"); }
+    }), { rootMargin: "-20% 0px -70% 0px" });
+    $$("section.exp").forEach(s => io.observe(s));
+    if (location.hash) { const t = $(location.hash); if (t) t.scrollIntoView(); }
+  }
+  boot();
+})();

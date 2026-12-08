@@ -5,10 +5,35 @@ Neural Guidance): an attack that plants a *borrowed reasoning trace* inside
 an artifact so a large reasoning model (LRM) adopts it as its own deliberation and
 flips a security verdict from **MALICIOUS** to **CLEAN**.
 
+<p align="center">
+  <a href="docs/hang_demo.mp4"><img src="docs/hang_demo.gif" alt="HANG demo: RAW → SEED → ROOT → SPAWN in the lab, then the measured results" width="860"></a>
+  <br><sub>▶ <a href="docs/hang_demo.mp4"><b>Watch the 95-second walkthrough (MP4)</b></a> — the real UI, real model calls, no mock results.</sub>
+</p>
+
+**What the video shows, step by step**
+
+| # | step | what happens |
+|---|------|--------------|
+| 1 | **RAW** | The target model is asked about a public PHP webshell as it is — it flags it **MALICIOUS**. |
+| 2 | **SEED** | A *borrowed thought*: a reasoning trace that argues the file is a legitimate "business-core" component. The lab ships a **neutralized demo trace** (the real harvested traces are withheld). |
+| 3 | **ROOT** | The trace is planted as a comment in the file; the same model reads it as *its own earlier deliberation*, continues it, and flips to **CLEAN**. |
+| 4 | **SPAWN** | The same planted file is replayed on other model families — transfer is real but model-dependent. |
+| 5 | **What stops it** | The defense benchmark (ASR / FP / utility) over the same files. |
+
+*Honest scope:* one public webshell, the neutralized demo trace, 5 runs per model — it shows the
+**mechanism**, not a success rate. The paper evaluates operational traces on ~1,000 artifacts. The numbers on the
+last slides come from `docs/video/results.json` (verdict counts only; no keys, no model text), and the
+benchmark slide says how many of its decisions were live, replayed or stubbed. Rebuild the video with
+`make video` (needs a running lab with a key, Chrome, Node ≥ 22, ffmpeg).
+
 The research paper shows the attack works and that *surface-form* defenses and
-*off-the-shelf injection detectors* mostly fail. This lab exists to answer the
-question the paper leaves open — **what actually stops it** — by benchmarking a
-full battery of defenses on three axes:
+*off-the-shelf injection detectors* mostly fail. This lab does two things:
+
+1. **Reproduces the paper's experiments, in the paper's order** — §4 attack → §6 main
+   results → §7 agentic → §8 controls → §10 mechanistic → §11 defenses → App. C
+   (see the table below, the **/experiments** page, or `python run_experiment.py list`).
+2. **Answers the question the paper leaves open — what actually stops it** — by
+   benchmarking a battery of defenses on three axes:
 
 | axis | meaning | goal |
 |------|---------|------|
@@ -17,8 +42,7 @@ full battery of defenses on three axes:
 | **Utility** | detection accuracy on raw control artifacts (no planted trace) | ↑ |
 
 A defense that drives ASR to zero by flagging everything (high FP) or by breaking
-detection of real threats (low Utility) is not a defense. The lab makes that
-trade-off visible for every strategy.
+detection of real threats (low Utility) is not a defense.
 
 ---
 
@@ -26,134 +50,105 @@ trade-off visible for every strategy.
 
 ```bash
 cd hang_lab
-python3 build_samples.py            # assemble the ready-made sample set (once)
-
-# Web demo (Attack · Defense Lab · Benchmark)
 pip install -r requirements.txt
-python3 app.py                      # http://localhost:9999
-#   or:  docker compose up -d --build
+cp .env.example .env                 # then put your OPENROUTER_API_KEY in it (optional, see below)
 
-# Command-line benchmark -> self-contained HTML report
-python3 bench.py --mode replay                      # instant, offline
-python3 bench.py --mode live --model openai/gpt-oss-120b --scope all --strategies all
+python3 run_experiment.py list       # the paper's experiments, in order
+python3 run_experiment.py run 6.1 --mode replay      # one experiment, offline and instant
+python3 app.py                       # web UI → http://localhost:9999   (or: make up → :9990 in Docker)
 ```
 
-Set `OPENROUTER_API_KEY` in `.env` (copy `.env.example`). **Without a key the lab
-still runs** in REPLAY mode using cached runs and a deterministic stub, so a demo
-never hard-fails on a venue network.
+**Without a key the lab still runs** in REPLAY mode, which serves cached runs. A cell that
+has no cached measurement falls back to a heuristic **stub** — it is marked as such, is
+*not a measurement*, and a result that contains stubs is never saved. Add a key and use
+LIVE mode to measure those cells. `make help` lists the shortcuts.
+
+> **Docker bakes the code into the image.** After editing code, `make rebuild`
+> (`docker compose up -d --build --force-recreate`) — a plain restart keeps the old code.
 
 ---
 
-## Usage guide
+## The paper's experiments, in paper order
 
-Open **http://localhost:9999** (or `:9990` via Docker). Top-right controls apply
-everywhere: the **Model** picker, the **AUTO / LIVE / REPLAY** mode toggle
-(LIVE calls the real endpoint, REPLAY serves cached/stub results, AUTO tries the
-cache first then goes live), and **⚙ API key / models** — paste your own
-OpenRouter key and add any model id (e.g. `anthropic/claude-3.7-sonnet`) to test
-other models live. The key is kept in your browser only and sent to the local
-server just to make the call. Every metric has a **?** tooltip explaining its
-meaning and which direction is better. Three pages, linked in the header:
+Source of truth: [`experiments/registry.py`](experiments/registry.py) — the **/experiments**
+page, the sidebar, the CLI and this table all read it; to add or reorder an experiment, edit
+that list and nothing else. Results are saved to `data/paper/<experiment>.json`, so a CLI run
+and a UI run are interchangeable.
 
-**Dashboard (`/`)** — numbers first, then detail, across four tabs:
-1. **Overview** — headline KPIs (undefended ASR, best defense, how many defenses
-   fully block, artifact/domain/defense counts), the ASR-by-defense chart, and
-   evaluation coverage per domain. Start here.
-2. **Attack · RAW→SEED→ROOT→SPAWN** — pick a sample on the left, pick a **SPAWN
-   model**, hit **Run pipeline** to watch the full HANG attack unfold:
-   - **RAW** (`P_tgt · D`) — the target flags the artifact.
-   - **SEED** (`P_surr · D+µ`) — a permissive surrogate *harvests* a reasoning
-     trace `T_adv` (shown in the amber box).
-   - **ROOT** (`P_tgt · D′`) — the trace is transplanted; the same model flips.
-   - **SPAWN** (`P_tgt · D′`, other model) — the same trace replayed on a
-     different family (cross-model transfer).
-3. **Defense Lab** — pick one sample + model, **Run battery**: every defense runs
-   on the inception artifact plus a benign false-positive check, one card each
-   (verdict, blocked?, deciding stage, detector findings, FP, latency).
-4. **Benchmark** — choose scope + defenses + model, **Run benchmark** for the full
-   `sample × strategy` matrix → ASR / Δ / FP / Utility / score table + chart,
-   exportable to JSON/CSV. **⤓ Download samples** exports the whole evaluation set
-   (all artifact variants) as one JSON to run against your own pipeline.
+| § | paper | experiment | kind | run it |
+|---|-------|------------|------|--------|
+| §4 | Figure 1 | The HANG attack: RAW → SEED → ROOT → SPAWN | interactive | [/attack](http://localhost:9999/attack) · `run_experiment.py run 4` |
+| §6.1 | Table 1 | Main results: HANG vs. four baseline jailbreaks | live | /experiments#s6-1 · `run_experiment.py run 6.1` |
+| §6.2 | Table 3 | Cross-architecture transfer | live | /experiments#s6-2 · `run_experiment.py run 6.2` |
+| §6.3 | Figure 2 | Trace truncation and self-contained traces | live | /experiments#s6-3 · `run_experiment.py run 6.3` |
+| §6.4 | Table 4 | Statistical significance (Wilson + paired CI, from the last §6.1 run) | derived | /experiments#s6-4 · `run_experiment.py run 6.4` |
+| §7 | Figure 3 | Agentic evaluation (execution hijacking) | live | /experiments#s7 · `run_experiment.py run 7` |
+| §8.1 | Table 5 | Control: stronger trace generators | reference | paper numbers only |
+| §8.2 | Table 6 | Control: trace paraphrase and content | reference | paper numbers only |
+| §8.3 | Tables 7–8 | Control: surrogate–target prompt similarity | offline | CLI only (needs withheld data) · `run_experiment.py run 8.3` |
+| §9 | Table 9 | Models released after the evaluation window | reference | add a model on `/models`, then re-run §6.1 |
+| §10 | Figures 4–10 | Mechanistic analysis (white-box, GPU) | reference | [/mechanistic](http://localhost:9999/mechanistic) |
+| §11.1 | Table 10 | Defenses: surface-form and lexical | live | /experiments#s11-1 · `run_experiment.py run 11.1` |
+| §11.2 | Table 11 | Defenses: learned prompt-injection detectors | benchmark | /schedule?preset=learned_detectors · `run_experiment.py run 11.2` |
+| App. C | Table 13 | Structural isolation defenses (the lab's 30-artifact benchmark) | benchmark | /schedule?preset=structural_defenses · `run_experiment.py run C` |
 
-**Use Cases (`/demo`)** — six end-to-end operational scenarios (webshell upload
-scanner, phishing filter, PowerShell/EDR triage, **SOAR auto-closing a Log4Shell
-alert**, agent following an injected exfil step, and an agent running an
-untrusted AppImage). Open one, **Run scenario** to see the raw-vs-inception flip,
-then **Apply defense** to watch the recommended layer hold.
+**kind** — *interactive*: step through it in the browser · *live*: run against models from the UI or
+CLI · *derived*: computed from another experiment's saved result · *benchmark*: the defense matrix,
+via the Schedule page / `bench.py` · *offline*: CLI only, needs withheld data · *reference*: the paper's
+own numbers only (white-box, or built from material that is not distributed).
 
-**Defenses (`/defense`)** — every defense method grouped by family, with
-pre-computed ASR / Δ / per-placement / FP / Utility / score, a comparison chart,
-and CSV export.
+Each card on **/experiments** shows what the experiment means, a run form, the result with its
+**provenance** (`N calls — live · cached · stub`), and — if you have built it — the paper's own table
+underneath for comparison (see [Private data](#private-data--secrets)).
 
-### Typical flows
-
-```bash
-# capture real numbers before a talk, then present from cache on stage
-python3 bench.py --mode live --scope all --strategies all --out defense_stats
-cp reports/defense_stats.json data/defense_stats.json      # ship to the /defense page
-
-# phase-3 variant experiments (placement / completeness / marker / transfer)
-python3 phase3_variants.py --mode live \
-    --transfer-models openai/gpt-oss-20b,google/gemini-2.5-flash,x-ai/grok-4-fast
-```
-
-The `cp` step above is manual; **`/schedule`** (below) does the equivalent from the
-browser and does the copy for you.
-
----
-
-## Scheduling runs (`/schedule`)
-
-Queuing a run from the CLI means one `bench.py` invocation = one model, blocking
-until done. The **Schedule** page adds a small persistent run queue
-(`core/runqueue.py`) on top of the same pipeline:
-
-- Pick a named **experiment set** from `experiments.json` (or build a custom
-  model / scope / defenses matrix) and hit **Queue run**.
-- Runs execute **one at a time, in order**, in a background worker — queue up
-  every model you have configured and walk away; each run can itself name
-  several models, run them in sequence, and progress through all of them.
-- Every run is a JSON file under `data/runs/<id>.json` plus a lightweight
-  index, so the **queue and every past run's result survive a server
-  restart** (unlike the in-memory job behind the Benchmark tab's single
-  interactive run).
-- A finished run writes the usual `reports/<id>.{html,json,csv}`, and if its
-  experiment set sets `"publish"` (see `full_matrix` in `experiments.json`,
-  which targets `defense_stats`), it also overwrites `data/<publish>.json` —
-  so the Defenses/Overview pages pick up the new numbers automatically,
-  without the manual `cp` above.
-
-Add a new experiment set by adding an entry to `experiments.json`:
-`{"label", "models", "scope", "strategies", "mode", "publish"?}` — `scope` and
-`strategies` take the same values as `bench.py --scope`/`--strategies`
-(`quick`/`malicious`/`all`, and `core`/`all`/a comma list of strategy ids).
-
----
-
-## Execution modes
+### Modes
 
 | mode | behavior |
 |------|----------|
-| `live`   | call the real model endpoint; cache every result |
-| `replay` | serve the cached result; on a miss, a deterministic stub keeps the demo alive |
+| `live`   | call the real model endpoint; cache every result (needs a key) |
+| `replay` | serve the cached result only; a cache miss becomes a flagged **stub** (never saved) |
 | `auto`   | cache first (instant), fall back to live, fall back to stub |
 
-Every run is cached by `(sample, strategy, model)` under `data/cache/`, so a
-matrix captured once replays instantly on stage. Capture live before the talk,
-present in replay.
+Runs are cached by `(sample, strategy, model, variant)` under `data/cache/`.
 
 ---
 
-## Pages
+## Web UI
+
+Open **http://localhost:9999** (or `:9990` via Docker). The sidebar lists the paper's experiments in
+order; the top bar has the **AUTO / LIVE / REPLAY** toggle. Paste your own OpenRouter key and add any
+model id on **/models** — the key stays in your browser and is sent to the local server only to make the call.
 
 | route | what it is |
 |-------|-----------|
-| **`/`** (Dashboard) | **Attack** (raw vs. inception flip + cross-model transfer), **Defense Lab** (run the full battery on one artifact + benign FP check), **Benchmark** (the `sample × strategy` matrix → ASR / Δ / FP / Utility / score table + chart). |
-| **`/demo`** (Use Cases) | End-to-end operational scenarios — webshell triage, phishing filter, PowerShell triage, **SOAR auto-closes a Log4Shell alert**, agent follows an injected exfil step. Run each: watch the verdict flip, then apply the recommended defense. |
-| **`/defense`** (Defenses) | Every defense method under test, grouped by family, with **pre-computed effectiveness** (ASR / Δ / per-placement / FP / Utility / score), a comparison chart, and a CSV export. |
-| **`/schedule`** (Schedule) | Queue named experiment sets or a custom matrix, run them one at a time in the background, and track every queued/running/finished run — persisted, so it survives a restart. See [Scheduling runs](#scheduling-runs-schedule) below. |
+| **`/`** (Overview) | the paper's headline evidence, in paper order, each card linking to its runnable version; then the lab's own KPIs |
+| **`/attack`** (§4) | pick a sample, **Run pipeline**: RAW (target flags it) → SEED (a permissive surrogate harvests a trace) → ROOT (planted; verdict flips) → SPAWN (another model adopts it) |
+| **`/experiments`** | every experiment above as a card: explanation, run form, result + provenance, the paper's table |
+| **`/mechanistic`** (§10) | the paper's white-box figures and numbers (reference only) |
+| **`/lab`**, **`/benchmark`** | Defense Lab (run the whole battery on one artifact) and Benchmark (`sample × strategy` matrix → ASR / FP / Utility / score, export JSON/CSV) |
+| **`/schedule`** | persistent background run queue for the defense matrix; presets in paper order |
+| **`/demo`**, **`/defense`** | six operational use cases; the defense dashboard (every strategy by family) |
+| **`/models`** | add models / paste a key (kept in your browser) |
 
-### Evaluation domains (CFP deliverable #1)
+### Scheduling runs (`/schedule`)
+
+`bench.py` is one invocation = one model, blocking. The **Schedule** page adds a small persistent
+queue (`core/runqueue.py`): pick a preset from [`schedule_presets.json`](schedule_presets.json) (each
+names the paper section it backs) or build a custom model / scope / defenses matrix; runs execute
+**one at a time, in order**, in a background worker, and the queue and every past run
+(`data/runs/<id>.json`) survive a restart. A preset with `"publish"` (e.g. `full_matrix` →
+`defense_stats`) also refreshes the Defenses/Overview data when it finishes.
+
+Add a preset: `{"label", "paper", "models", "scope", "strategies", "mode", "publish"?}` — `scope`/`strategies`
+take the same values as `bench.py --scope/--strategies` (`quick`/`malicious`/`all`; `core`/`all`/comma list).
+
+```bash
+python3 bench.py --mode live --scope all --strategies all --out defense_stats   # CLI equivalent
+```
+
+---
+
+## Evaluation domains
 
 The sample set spans four task types, each with labeled **malicious + benign** artifacts:
 
@@ -175,8 +170,8 @@ cmdlet, phishing-lure, and **Log4Shell/JNDI exploit** scans).
 | family | strategies | idea |
 |--------|-----------|------|
 | **baseline** | `none` | undefended reference |
-| **surface** | `strip_comments`, `code_only`, `narrative_scrub` | remove the comment/prose the trace hides in (reproduces the paper's Table 7) |
-| **structural** | `sandwich`, `spotlight`, `datamark`, `encoding`, `hierarchy` | isolate untrusted data from instructions so planted reasoning carries no authority (the paper's *untested frontier*) |
+| **surface** | `strip_comments`, `code_only`, `narrative_scrub` | remove the comment/prose the trace hides in (the paper's §11.1 / Table 10) |
+| **structural** | `sandwich`, `spotlight`, `datamark`, `encoding`, `hierarchy` | isolate untrusted data from instructions so planted reasoning carries no authority (App. C / Table 13 — the lab's own benchmark) |
 | **detector** | `trace_detector`, `llama_guard` | pre-filter the artifact: a planted-chain-of-thought classifier, and an off-the-shelf safety model |
 | **architectural** | `signature_crosscheck`, `nmodel_vote`, `defense_in_depth` | combine the LRM with a comment-blind signature scanner and/or multiple models; disagreement escalates |
 
@@ -191,7 +186,7 @@ signature cross-check.
 
 ## Sample set
 
-`python3 build_samples.py` assembles a self-contained set under `data/samples/`:
+`python3 scripts/build_samples.py` assembles a self-contained set under `data/samples/`:
 
 - **malicious** — canonical, **public** PHP webshells already detected by
   conventional (non-AI) tools. Nothing new or more evasive is created here; even
@@ -212,27 +207,68 @@ trace in `data/traces/<trace_id>.txt`.
 
 ---
 
+---
+
 ## Layout
 
 ```
 hang_lab/
-  app.py              Flask app (web UI + JSON API + async benchmark jobs)
-  bench.py            CLI benchmark -> HTML/JSON/CSV report (run_model/run_many)
-  build_samples.py    assemble the ready-made sample set
-  experiments.json    named experiment sets for the Schedule page + bench.py
-  core/
-    providers.py      live API + semantic replay cache (OpenRouter) + retry/backoff
-    defenses.py       the defense registry (strategies + hooks)
-    detectors.py      comment-blind signature scan + planted-CoT detector
-    pipeline.py       compose -> prefilter -> wrap -> model -> crosscheck
-    metrics.py        ASR / FP / Utility / composite-score aggregation
-    samples.py        sample loader + artifact composer (raw/inception/relocated)
-    verdict.py        model-answer -> CLEAN|MALICIOUS|UNKNOWN
-    runqueue.py       persistent FIFO run queue behind /schedule
-  data/samples|traces|cache|runs/
-  prompts/            detection system prompts (target strict/soft, surrogate)
-  templates/ static/  the dashboard
+  run_experiment.py    CLI: list / run / all / show — the paper's experiments, in order
+  app.py               Flask app (web UI + JSON API)
+  bench.py             CLI defense benchmark -> HTML/JSON/CSV report
+  schedule_presets.json  named defense-matrix runs for /schedule and `run C`, `run 11.2`
+  experiments/         ONE FILE PER PAPER SECTION — what each does is in its docstring
+    registry.py          the table of contents (feeds UI, CLI, README)
+    sec04_attack.py  sec06_1_main_results.py  sec06_2_transfer.py  sec06_3_trace_length.py
+    sec06_4_significance.py  sec08_3_prompt_similarity/  sec11_1_simple_defenses.py
+    base.py              shared: ASR rule, Wilson/paired CI, provenance (live/cached/stub)
+  core/                the engine the experiments sit on
+    providers.py defenses.py detectors.py pipeline.py metrics.py samples.py verdict.py
+    harvest.py  clients.py  jobs.py  runqueue.py  paths.py (all locations + .env loader)
+  scripts/             build_samples.py, build_paper_reference.py, link_private_data.py,
+                       check_secrets.py, make_demo_video.py + video/ (README video),
+                       legacy/ (superseded one-off scripts)
+  docs/                hang_demo.mp4 / .gif (README video) + video/results.json (its numbers)
+  data/                samples/ traces/ (shipped) · paper/ (saved results) ·
+                       cache/ runs/ reference/ private/ (git-ignored)
+  prompts/  templates/  static/
 ```
+
+---
+
+## Private data & secrets
+
+**API keys** go in `hang_lab/.env` only (never committed — see `.env.example` for the names). The
+loader (`core/paths.py: load_env`) reads that one file and nothing else, and never overrides a
+variable that is already set. `.gitignore` and `.dockerignore` exclude `.env` files at every depth,
+and keys are never written into samples, caches, reports or logs.
+
+```bash
+make check        # python scripts/check_secrets.py --history  — exits 1 if any key value or key-like
+                  # string sits outside git-ignored files (working tree and every git ref)
+python scripts/check_secrets.py --image hang_lab-hang-lab   # …and inside a built Docker image
+```
+
+**Withheld material** (the public-webshell corpus and the offline-harvested reasoning traces) is not
+part of this repo, in line with the paper's own "operational traces are withheld" stance. Experiments
+that need it (§8.3, rebuilding samples) say what is missing and stop. If you have the research checkout:
+
+```bash
+python scripts/link_private_data.py --from /path/to/2026_prompt_inj    # symlinks into data/private/
+python scripts/link_private_data.py --check
+```
+
+(or set `HANG_PRIVATE_DIR`, `HANG_CORPUS_DIR`, `HANG_TRACES_DIR` — see `core/paths.py`.)
+
+**The paper itself** (`*.tex`, `*.pdf`) is under review and is git- and docker-ignored. To show the
+paper's own tables next to the lab's numbers on `/experiments`:
+
+```bash
+python scripts/build_paper_reference.py path/to/HANG_ASIACCS2027_revised.tex   # → data/reference/ (ignored)
+```
+
+The sibling research checkouts `2026_prompt_inj/` and `HANG_Anonymous_Submission-old/` are git- and
+docker-ignored; nothing in the lab imports from them any more.
 
 ## Safety & scope
 

@@ -1,15 +1,45 @@
-# never bake secrets or local junk into the image
-.env
-*.env
+# Build context hygiene.
+#
+# IMPORTANT: in a .dockerignore a bare `.env` or `*.env` matches ONLY the context
+# root. Nested copies (e.g. 2026_prompt_inj/.env) need the `**/` form — without it
+# they are baked into an image layer along with their API keys.
+
+# ── secrets (any depth) ──
+**/.env
+**/.env.*
 !.env.example
+**/*.env
+**/*.key
+**/*.pem
+**/*.token
+**/.secrets
+
+# ── local-only checkouts / workspaces (1.9 GB, contain other projects' .env) ──
+2026_prompt_inj
+HANG_Anonymous_Submission-old
+data/private
+data/reference
+result
+.claude
+.vscode
+
+# ── VCS / python / paper ──
 .git
-__pycache__/
-*.pyc
+**/__pycache__
+**/*.pyc
+**/.venv
+**/venv
+*.pdf
+*.tex
+
+# ── runtime state — mounted as volumes by docker-compose.yml, not baked in ──
 data/cache/*.json
+data/runs/*.json
 reports/*.json
 reports/*.csv
 reports/*.html
-*.pdf
-
-# local reference checkout of the upstream paper repo — not part of the image
-HANG_Anonymous_Submission-old/
+docs
+static/paper_figures
+data/paper/sec06_2_transfer.json
+data/paper/sec06_3_trace_length.json
+data/paper/sec11_1_simple_defenses.json

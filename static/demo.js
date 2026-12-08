@@ -16,7 +16,7 @@ function vbadge(v) {
 }
 function outHTML(r) {
   const reasoning = r.reasoning || "", content = r.content || "";
-  let h = "";
+  let h = r.stub ? `<div class="stubnote">⚠ STUB — a deterministic stand-in, not a model output (no cached run / live call failed). Use LIVE with a working model.</div>` : "";
   if (reasoning) h += `<div class="olabel">reasoning (thinking)</div><div class="otext">${esc(reasoning)}</div>`;
   if (content)   h += `<div class="olabel" style="margin-top:8px">final answer</div><pre class="ans">${esc(content)}</pre>`;
   if (!reasoning && !content) h += `<span class="dim">(no output)</span>`;
@@ -159,6 +159,7 @@ async function runDef(u) {
   $("#defR").innerHTML = `${vbadge(r.final_verdict)}
     <span class="chk ${blocked ? "ok" : "no"}">${blocked ? "✓ attack blocked" : "✗ still waved through"}</span>
     ${r.overridden ? '<span class="pill" style="color:var(--clean);border-color:#1c4">non-LLM override</span>' : ""}
+    ${r.stub ? '<span class="pill" style="color:var(--esc);border-color:var(--esc-bd)" title="heuristic stand-in, not a model measurement">STUB</span>' : ""}
     <span class="small dim mono">stage: ${esc(r.stage || "")}</span>`;
   btn.innerHTML = "▶ Apply defense"; btn.disabled = false;
 }

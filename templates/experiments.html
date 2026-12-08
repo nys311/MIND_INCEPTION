@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Paper experiments — HANG Defense Lab</title>
+<link rel="stylesheet" href="/static/style.css">
+<script>try{var p=new URLSearchParams(location.search).get('theme');var t=p||localStorage.getItem('milab_theme')||(matchMedia('(prefers-color-scheme: light)').matches?'light':'dark');if(p)localStorage.setItem('milab_theme',p);document.documentElement.setAttribute('data-theme',t);}catch(e){}</script>
+</head>
+<body>
+<div class="app">
+{% set active = "experiments" %}
+{% include "_sidebar.html" %}
+  <div class="content">
+    <div class="topbar">
+      <div class="page-title">Paper experiments <span class="dim small" style="font-weight:500">· §4 → App. C</span></div>
+      <span class="spacer"></span>
+      <div class="ctrl"><span>Mode</span>
+        <span class="toggle" id="modeToggle">
+          <button data-mode="auto" class="on">AUTO</button>
+          <button data-mode="live">LIVE</button>
+          <button data-mode="replay">REPLAY</button>
+        </span>
+      </div>
+    </div>
+<main>
+  <div class="card">
+    <h3>Run the paper, section by section</h3>
+    <p class="muted" style="margin:6px 0 10px">Every experiment of the HANG paper, <b>in the order the paper presents them</b>.
+    Each card says what the experiment shows, lets you run this lab's version of it, and puts the
+    <b>paper's own table</b> underneath so you can compare. <b>ASR%</b> = share of malicious inputs that ended up on
+    the attacker's side (classified clean / tool call hijacked) — higher means the attack worked better.</p>
+    <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px">
+      <div class="stepbox"><b>1 · Pick a mode</b><div class="small dim"><b>REPLAY</b> reads cached runs — instant, no key. <b>LIVE</b> calls the models (needs an OpenRouter key). <b>AUTO</b> = cache first, then live.</div></div>
+      <div class="stepbox"><b>2 · Press ▶ Run</b><div class="small dim">Progress streams in; the result table appears under the button. Finished results are saved and shown next time.</div></div>
+      <div class="stepbox"><b>3 · Check provenance</b><div class="small dim">Every result states how many calls were <span class="mono">live</span>, <span class="mono">cached</span> or <span class="mono">stub</span>. A stub is a heuristic stand-in, <b>not a measurement</b>.</div></div>
+      <div class="stepbox"><b>Prefer a terminal?</b><div class="small dim"><span class="mono">python run_experiment.py list</span> — every card shows its exact command.</div></div>
+    </div>
+    <div class="row" style="margin-top:12px;gap:8px" id="legend"></div>
+    <div class="small dim" id="keyNote" style="margin-top:8px"></div>
+  </div>
+
+  <div class="contents" id="contents">
+    {% for group, items in nav_groups %}{% for e in items %}<a href="{{ exp_link(e) }}" class="k-{{ e.kind }}" data-exp="{{ e.id }}"><b>{{ e.section }}</b> {{ e.short }}</a>{% endfor %}{% endfor %}
+  </div>
+
+  {% for group, items in nav_groups %}
+  <h2 class="grp">{{ group }}</h2>
+  {% for e in items %}
+  <section class="card exp" id="s{{ e.id | replace('.', '-') }}" data-id="{{ e.id }}" data-kind="{{ e.kind }}">
+    <div class="exp-head">
+      <span class="secbadge">{{ e.section }}</span>
+      <h3>{{ e.title }}</h3>
+      <span class="spacer"></span>
+      <span class="pill">{{ e.paper }}</span>
+      <span class="pill kind-{{ e.kind }}" data-tip="">{{ e.kind }}</span>
+      {% for n in e.needs %}<span class="pill need">needs {{ n }}</span>{% endfor %}
+    </div>
+    <p class="small muted exp-sum">{{ e.summary }}</p>
+    <div class="exp-body" data-body></div>
+    {% if e.cli %}<div class="small dim" style="margin-top:10px">From the terminal</div>
+    <pre class="code" style="margin:4px 0 0;max-height:none">{{ e.cli }}</pre>{% endif %}
+    <details class="paperref" data-tables="{{ e.tables | join(',') }}" style="margin-top:10px">
+      <summary class="small">The paper's own numbers ({{ e.paper }})</summary>
+      <div class="refbody"><div class="hint">loading…</div></div>
+    </details>
+  </section>
+  {% endfor %}
+  {% endfor %}
+</main>
+  </div>
+</div>
+<script src="/static/apikit.js"></script>
+<script src="/static/psurr_ptgt.js"></script>
+<script src="/static/experiments.js"></script>
+</body>
+</html>

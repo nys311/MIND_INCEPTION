@@ -21,6 +21,7 @@ import threading
 
 import requests
 
+from .paths import load_env
 from .verdict import parse_verdict
 
 BASE_DIR = pathlib.Path(__file__).resolve().parent.parent
@@ -37,23 +38,9 @@ MAX_ATTEMPTS = 5
 
 
 # ---------------------------------------------------------------------------
-# .env loader (project root or hang_lab/.env)
+# .env loader — hang_lab/.env only (see core/paths.load_env)
 # ---------------------------------------------------------------------------
-def _load_env():
-    for cand in (BASE_DIR / ".env", BASE_DIR.parent / ".env",
-                 pathlib.Path("/home/ailab/hangnt214/2026_prompt_inj/.env")):
-        if cand.is_file():
-            for line in cand.read_text(errors="ignore").splitlines():
-                line = line.strip()
-                if not line or line.startswith("#") or "=" not in line:
-                    continue
-                k, v = line.split("=", 1)
-                k, v = k.strip(), v.strip()
-                if k and v and not os.environ.get(k):
-                    os.environ[k] = v
-
-
-_load_env()
+load_env()
 API_KEY = (os.getenv("OPENROUTER_API_KEY") or "").strip()
 
 DEFAULT_MODELS = [

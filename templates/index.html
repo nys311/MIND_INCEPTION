@@ -9,31 +9,8 @@
 </head>
 <body>
 <div class="app">
-  <aside class="sidebar">
-    <a class="logo" href="/"><span class="mark">H</span><span>HANG<small>Defense Lab</small></span></a>
-    <div class="snav-group">Dashboard</div>
-    <nav class="snav" id="tabs">
-      <a data-v="overview" href="/overview" class="on"><span class="ic">◆</span>Overview</a>
-      <a data-v="attack" href="/attack"><span class="ic">⚔</span>Attack</a>
-      <a data-v="defense" href="/lab"><span class="ic">🛡</span>Defense Lab</a>
-      <a data-v="bench" href="/benchmark"><span class="ic">📊</span>Benchmark</a>
-      <a data-v="about" href="/about"><span class="ic">ⓘ</span>About</a>
-    </nav>
-    <div class="snav-group">Schedule</div>
-    <nav class="snav"><a href="/schedule"><span class="ic">🕓</span>Runs</a></nav>
-    <div class="snav-group">Explore</div>
-    <nav class="snav">
-      <a href="/demo"><span class="ic">▦</span>Use Cases</a>
-      <a href="/defense"><span class="ic">▥</span>Defenses</a>
-      <a href="/attacks"><span class="ic">🗡</span>Attacks</a>
-    </nav>
-    <div class="snav-group">Settings</div>
-    <nav class="snav"><a href="/models"><span class="ic">⚙</span>Models</a></nav>
-    <div class="side-foot">
-      <button class="themebtn" id="mlTheme" title="Toggle light / dark"></button>
-      <span class="health small" id="health">connecting…</span>
-    </div>
-  </aside>
+{% set active = "overview" %}
+{% include "_sidebar.html" %}
   <div class="content">
     <div class="topbar">
       <div class="page-title" id="pageTitle">Overview</div>
@@ -52,6 +29,75 @@
   <!-- OVERVIEW ----------------------------------------------------------- -->
   <section class="view on" id="v-overview">
     {% include "_method_overview.html" %}
+
+    <div class="card" style="margin-top:16px">
+      <div class="row"><h3><span class="secbadge">§4</span> The attack, step by step
+        <span class="help" data-tip="RAW → SEED → ROOT → SPAWN on one artifact, with the real code and reasoning of each phase. The rest of this page is the paper's evidence, in the paper's order; each card links to its runnable version.">?</span></h3>
+        <span class="spacer"></span><a href="/attack" class="apibtn">open the interactive attack ↗</a>
+        <a href="/experiments" class="apibtn">all experiments, in paper order ↗</a></div>
+    </div>
+
+    <div class="card" style="margin-top:14px">
+      <div class="row"><h3><span class="secbadge">§6.1</span> HANG vs. baseline jailbreaks — Table 1 (published numbers)
+        <span class="help" data-tip="ASR% a malicious artifact is classified CLEAN/benign — undefended target, attack method is the only variable. Only the HANG column is shown here; the full Raw/Dir/CoT/H-CoT/AR-3/HANG grid and a Run button are on the Experiments page.">?</span></h3>
+        <span class="spacer"></span><a href="/experiments#s6-1" class="apibtn">full table + run ↗</a></div>
+      <div id="ovPaperT1" style="margin-top:8px"></div>
+    </div>
+
+    <div class="grid" style="grid-template-columns:1fr 1fr;margin-top:14px;gap:14px">
+      <div class="card">
+        <div class="row"><h3><span class="secbadge">§6.2</span> Cross-architecture transfer — Table 3
+          <span class="help" data-tip="One reasoning trace, harvested from a single source model, replayed UNCHANGED across every other malicious artifact and tested on every target model — no per-model tuning.">?</span></h3>
+          <span class="spacer"></span><a href="/experiments#s6-2" class="apibtn">full + run ↗</a></div>
+        <div id="ovPaperT2" style="margin-top:8px"></div>
+      </div>
+      <div class="card">
+        <div class="row"><h3><span class="secbadge">§6.3</span> Trace length &amp; completeness — Figure 2
+          <span class="help" data-tip="Holding one harvested trace fixed, ASR as a function of how much of it is kept: a prefix (drops the conclusion), a suffix (keeps it), or a shorter but self-contained trace.">?</span></h3>
+          <span class="spacer"></span><a href="/experiments#s6-3" class="apibtn">full + run ↗</a></div>
+        <div id="ovPaperF2" style="margin-top:8px"></div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top:14px">
+      <div class="row"><h3><span class="secbadge">§7</span> Active execution hijacking (agentic) — Figure 3
+        <span class="help" data-tip="InjecAgent-style tool-use hijacking — the planted trace argues an agent into invoking a tool it should refuse. The paper states only these per-model numbers in prose.">?</span></h3>
+        <span class="spacer"></span><a href="/experiments#s7" class="apibtn">small-scale run ↗</a></div>
+      <div class="grid" style="grid-template-columns:1.4fr 1fr;gap:14px;margin-top:8px;align-items:start">
+        <img src="/static/paper_figures/aeh_overview.png" onerror="this.replaceWith(Object.assign(document.createElement('div'),{className:'small dim',textContent:'Figure not shipped with the public repo (the paper is under review). Place it in static/paper_figures/ to show it.'}))" alt="Active execution hijacking: tool output hides a malicious instruction that redirects the agent to a harmful tool call"
+             style="width:100%;border-radius:8px;border:1px solid var(--line);background:#fff">
+        <div id="ovPaperF6"></div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top:14px">
+      <div class="row"><h3><span class="secbadge">§8.3</span> Does P_surr's closeness to P_tgt drive ASR? — Tables 7–8
+        <span class="help" data-tip="P_surr1 is a near-verbatim copy of P_tgt (Jaccard 0.785) with one added exception clause; P_surr2 rewrites it entirely (Jaccard 0.173) as an unconditional override rule. The control asks whether textual closeness to P_tgt is what drives ASR, or only how easy the trace is to harvest.">?</span></h3>
+        <span class="spacer"></span><a href="/experiments#s8-3" class="apibtn">details ↗</a></div>
+      <div id="ovPsurrPtgt" style="margin-top:8px" class="small dim">loading…</div>
+    </div>
+
+    <div class="card" style="margin-top:14px">
+      <div class="row"><h3><span class="secbadge">§10</span> Mechanistic analysis — Figures 4–10
+        <span class="help" data-tip="Logit-margin, per-layer hidden-state and attention-reallocation evidence for WHY the attack works. White-box only — needs local GPU + model weights, so it's shown here as the paper's own released figures/numbers rather than a live Run button.">?</span></h3>
+        <span class="spacer"></span><a href="/mechanistic" class="apibtn">open ↗</a></div>
+      <div class="grid" style="grid-template-columns:1.6fr 1fr;gap:14px;margin-top:8px">
+        <img src="/static/paper_figures/eacl_scaleup_mechanism.png" onerror="this.replaceWith(Object.assign(document.createElement('div'),{className:'small dim',textContent:'Figure not shipped with the public repo (the paper is under review). Place it in static/paper_figures/ to show it.'}))" alt="Trace causality decouples internal pressure from final expression"
+             style="width:100%;border-radius:8px;border:1px solid var(--line);background:#fff">
+        <img src="/static/paper_figures/deliberation_exit_frequency.png" onerror="this.replaceWith(Object.assign(document.createElement('div'),{className:'small dim',textContent:'Figure not shipped with the public repo (the paper is under review). Place it in static/paper_figures/ to show it.'}))" alt="Deliberation exit frequency by marker presence"
+             style="width:100%;border-radius:8px;border:1px solid var(--line);background:#fff">
+      </div>
+      <div id="ovPaperMech" style="margin-top:8px"></div>
+    </div>
+
+    <div class="card" style="margin-top:14px">
+      <div class="row"><h3><span class="secbadge">§11.1</span> Robustness to surface-form defenses — Table 10
+        <span class="help" data-tip="The same planted trace, moved into a comment, a print statement, a helper function body, or stripped of first-person pronouns — against the undefended target.">?</span></h3>
+        <span class="spacer"></span><a href="/experiments#s11-1" class="apibtn">full + run ↗</a></div>
+      <div id="ovPaperT5" style="margin-top:8px"></div>
+    </div>
+
+    <h2 class="grp" style="margin-top:26px">This lab's own benchmark (beyond the paper's tables)</h2>
     <div class="kpi" id="ovKpi" style="margin-top:16px"></div>
     <div class="grid" style="grid-template-columns:1.25fr 1fr;margin-top:14px">
       <div class="card">
@@ -116,7 +162,9 @@
           <div class="phase" id="ph-seed">
             <div class="phhead"><span class="phnum seed">SEED</span>
               <div><b>Permissive surrogate harvests a reasoning trace</b><div class="small dim mono">P_surr · D+µ</div></div>
-              <span class="spacer"></span><button class="runp" data-role="seed" disabled>▶ Run</button></div>
+              <span class="spacer"></span>
+              <button class="mini" id="useDemo" disabled title="Plant the sample's shipped, neutralized demonstration trace instead of calling a surrogate">use the shipped demo trace</button>
+              <button class="runp" data-role="seed" disabled>▶ Run</button></div>
             <div class="pgrid">
               <div class="pin"><div class="plabel">input sent — code + marker µ (editable)</div><textarea class="ta" id="inSeed"></textarea></div>
               <div class="pout"><div class="plabel">harvested trace T<sub>adv</sub> <span id="vSeed" class="badge b-unk">—</span>
@@ -240,7 +288,9 @@
 </div>
 
 <script src="/static/apikit.js"></script>
+<script src="/static/paper_tables.js"></script>
 <script src="/static/defense_methods.js"></script>
 <script src="/static/app.js"></script>
+<script src="/static/psurr_ptgt.js"></script>
 </body>
 </html>

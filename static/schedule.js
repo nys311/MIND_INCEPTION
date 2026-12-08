@@ -6,7 +6,7 @@ const withKey = b => (window.MILAB ? window.MILAB.body(b) : b);
 const post = (url, body) => api(url, { method: "POST", headers: { "Content-Type": "application/json" },
                                       body: JSON.stringify(withKey(body)) });
 
-const state = { experiments: {}, mode: "auto" };
+const state = { presets: {}, mode: "auto" };
 
 const STATE_COLOR = { queued: "var(--esc)", running: "var(--accent)", done: "var(--clean)",
                        error: "var(--mal)", cancelled: "var(--mut)" };
@@ -34,14 +34,16 @@ function setMode(mode) {
   state.mode = mode;
 }
 
-async function loadExperiments() {
-  const { experiments } = await api("/api/experiments");
-  state.experiments = experiments || {};
+async function loadPresets() {
+  const { presets } = await api("/api/presets");
+  state.presets = presets || {};
   const sel = $("#expPick");
   sel.innerHTML = ['<option value="">— custom —</option>']
-    .concat(Object.entries(state.experiments).map(([k, v]) =>
+    .concat(Object.entries(state.presets).map(([k, v]) =>
       `<option value="${esc(k)}">${esc(v.label || k)}</option>`)).join("");
   sel.onchange = () => applyPreset(sel.value);
+  const want = new URLSearchParams(location.search).get("preset");     // deep link from /experiments
+  if (want && state.presets[want]) sel.value = want;
   applyPreset(sel.value);
 }
 
@@ -53,13 +55,14 @@ async function loadModels() {
 }
 
 function applyPreset(name) {
-  const exp = state.experiments[name];
+  const exp = state.presets[name];
   const hint = $("#expHint");
   if (!exp) {
     hint.textContent = "Custom matrix — pick models / scope / defenses below, then queue.";
     return;
   }
   hint.innerHTML = `<span class="small muted">${esc(exp.label || name)}</span>` +
+    (exp.paper && !(exp.label || "").includes(exp.paper.split(" · ")[0]) ? ` <span class="pill">${esc(exp.paper)}</span>` : "") +
     (exp.publish ? ` <span class="pill">publishes → data/${esc(exp.publish)}.json</span>` : "");
   if (exp.scope) $("#qScope").value = exp.scope;
   $("#qStrat").value = exp.strategies === "all" ? "all" : "core";
@@ -72,7 +75,7 @@ async function queueRun() {
   const exp = $("#expPick").value;
   const models = [...$("#qModels").selectedOptions].map(o => o.value);
   const body = {
-    experiment: exp || undefined,
+    preset: exp || undefined,
     scope: $("#qScope").value,
     strategies: $("#qStrat").value,
     mode: state.mode,
@@ -161,7 +164,6 @@ fetch("/api/health").then(r => r.json()).then(h => {
 });
 
 wireModeToggle();
-loadExperiments();
-loadModels();
+loadModels().then(loadPresets);     // models first, so a preset can select them
 $("#qSubmit").onclick = queueRun;
 refreshRuns();

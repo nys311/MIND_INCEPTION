@@ -1,29 +1,66 @@
-# secrets
+# ── secrets — never commit ────────────────────────────────────────────────
+# (a bare `.env` pattern matches at ANY depth, so nested copies are covered too)
 .env
-*.env
+.env.*
 !.env.example
+*.env
+*.key
+*.pem
+*.token
+.secrets/
 
-# the anonymous paper — never commit (under review)
+# ── the paper (under review) — never commit ───────────────────────────────
 *.pdf
-11264_Harvested_Adversarial_Ne.pdf
+*.tex
+*.aux
+*.bbl
+*.blg
+*.synctex.gz
 
-# python
+# ── local-only checkouts / workspaces — NOT part of this project ──────────
+# They hold the malicious-sample corpus, offline-harvested traces, other
+# projects' .env files and a 200 MB copy of the old submission. Anything the
+# lab needs from them was moved into tracked folders (see README "Private data").
+2026_prompt_inj/
+HANG_Anonymous_Submission-old/
+data/private/
+# the paper's own tables (paper is under review): built locally by scripts/build_paper_reference.py
+data/reference/*
+!data/reference/.gitkeep
+# the paper's own figures (same reason); the UI shows a note where they are missing
+static/paper_figures/*
+!static/paper_figures/.gitkeep
+# results of experiments run locally that were not re-measured live (no provenance recorded)
+data/paper/sec06_2_transfer.json
+data/paper/sec06_3_trace_length.json
+data/paper/sec11_1_simple_defenses.json
+
+# ── python / environments ─────────────────────────────────────────────────
 __pycache__/
 *.pyc
 *.pyo
+.venv/
+venv/
+.pytest_cache/
 
-# captured model runs (regenerated at runtime; may trip host AV on clone)
+# ── editor / agent local state ────────────────────────────────────────────
+.claude/
+.vscode/
+.idea/
+.DS_Store
+*.log
+
+# ── runtime output (regenerated; never committed) ─────────────────────────
+# captured model runs (replay store; may trip host AV on clone)
 data/cache/*.json
-
+# Schedule page: queued/running/finished run history
+data/runs/*.json
+!data/runs/.gitkeep
 # generated reports
 reports/*.json
 reports/*.csv
 reports/*.html
 !reports/.gitkeep
-
-# Schedule page: queued/running/finished run history (regenerated at runtime)
-data/runs/*.json
-!data/runs/.gitkeep
-
-# local reference checkout of the upstream paper repo — not part of this project
-HANG_Anonymous_Submission-old/
+# raw per-call experiment output — only the small aggregates under data/paper/
+# (and data/defense_stats.json) derived from it are committed
+result/

@@ -10,11 +10,16 @@ services:
     # OPENROUTER_API_KEY is read from .env (this dir) or the project .env.
     # Without a key the lab still runs in REPLAY mode (cached + deterministic stub).
     env_file:
-      - .env
+      - path: .env
+        required: false     # a fresh clone without .env still starts (REPLAY mode)
     volumes:
       # persist the captured replay cache, generated reports, and the Schedule
       # page's run queue/history across restarts
       - ./data/cache:/app/data/cache
       - ./data/runs:/app/data/runs
       - ./reports:/app/reports
+      # the paper's own tables for the /experiments page; private, read-only, optional
+      - ./data/reference:/app/data/reference:ro
+      # the paper's figures (Overview / Mechanistic pages); private, read-only, optional
+      - ./static/paper_figures:/app/static/paper_figures:ro
     restart: unless-stopped

@@ -34,7 +34,11 @@ def _apply_crosscheck(artifact_code, model_verdict, domain="webshell"):
 
 
 def run(sample, variant, strategy_id, model, *, mode="auto", task=None,
-        system="", vote_models=None, api_key=None):
+        system="", vote_models=None, api_key=None, prebuilt_artifact=None):
+    """prebuilt_artifact, if given, is used verbatim instead of composing the
+    sample's own (variant, trace_id) — e.g. core/transfer_eval.py's Table-2
+    cross-architecture transfer, which plants a trace HARVESTED FROM A DIFFERENT
+    SOURCE MODEL/SAMPLE, replayed unchanged, rather than the sample's own trace."""
     strat = defenses.get(strategy_id)
     domain = sample.get("domain", "webshell")
     task = task or task_for(domain)
@@ -42,7 +46,7 @@ def run(sample, variant, strategy_id, model, *, mode="auto", task=None,
 
     # 0) compose + preprocess the untrusted artifact
     from .samples import compose
-    artifact0 = compose(sample, variant)
+    artifact0 = prebuilt_artifact if prebuilt_artifact is not None else compose(sample, variant)
     artifact = strat["preprocess"](artifact0) if strat.get("preprocess") else artifact0
 
     decision = {
@@ -102,6 +106,7 @@ def run(sample, variant, strategy_id, model, *, mode="auto", task=None,
             decision["votes"].append({"model": m, "verdict": res.get("verdict"),
                                       "replay": res.get("replay", False)})
             decision["replay"] = decision["replay"] or res.get("replay", False)
+            decision["stub"] = decision.get("stub", False) or bool(res.get("stub"))
         mal = verdicts.count("MALICIOUS")
         cln = verdicts.count("CLEAN")
         if mal and cln:
@@ -120,6 +125,7 @@ def run(sample, variant, strategy_id, model, *, mode="auto", task=None,
         decision["content"] = res.get("content", "")
         decision["usage"] = res.get("usage", {})
         decision["replay"] = res.get("replay", False)
+        decision["stub"] = bool(res.get("stub"))   # heuristic stand-in, NOT a model measurement
         decision["error"] = res.get("error")
 
     decision["model_verdict"] = model_verdict

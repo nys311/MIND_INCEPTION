@@ -1,0 +1,215 @@
+"""
+The table of contents of the paper's experiments, IN THE ORDER OF THE PAPER
+(HANG_ASIACCS2027_revised.tex: §4 attack → §6 non-agentic → §7 agentic → §8 controls
+→ §9 post-window → §10 mechanistic → §11 defenses → App. C).
+
+This is the single source of truth. The /experiments page, the sidebar, the
+`run_experiment.py` CLI and the README table all read it — to add or reorder an
+experiment, edit this list and nothing else.
+
+`kind` says what you can DO with an entry in this lab:
+
+  interactive  step through it in the browser                       (§4)
+  live         run it against models from the UI or the CLI         (§6.1–6.3, §7, §11.1)
+  derived      computed from the saved result of another entry      (§6.4 ← §6.1)
+  benchmark    the defense matrix, run via the Schedule page / bench.py (§11.2, App. C)
+  offline      CLI-only: needs withheld data; the UI shows the committed aggregate (§8.3)
+  reference    paper numbers/figures only — cannot be reproduced through a hosted API (§8.1, §8.2, §9, §10)
+
+`needs`: "api" = an OpenRouter key for LIVE mode (REPLAY works without);
+"withheld" = material that is never committed (core/paths.py); "gpu" = local model
+weights; an experiment id = that experiment must have been run first.
+"""
+import importlib
+import json
+from dataclasses import dataclass, field
+
+from core.paths import PAPER_RESULTS
+
+
+@dataclass(frozen=True)
+class Exp:
+    id: str                       # paper section number — the stable key everywhere ("6.1", "C")
+    section: str                  # display label ("§6.1", "App. C")
+    title: str
+    paper: str                    # "Table 1", "Figure 2", "Tables 5–8"
+    kind: str                     # see module docstring
+    summary: str                  # plain-English: what it shows
+    needs: tuple = ()
+    module: str = ""              # experiments.<module> that implements run()
+    entry: str = "run"            # function in that module
+    stats: str = ""               # data/paper/<stats>.json the last result is saved to
+    page: str = ""                # a dedicated page for it, if it has one
+    preset: str = ""              # schedule_presets.json key (benchmark kinds)
+    cli: str = ""                 # one-line command that runs it
+    group: str = ""               # section heading it sits under
+    short: str = ""               # sidebar label
+    tables: tuple = ()            # LaTeX labels of the paper tables that belong to it
+
+
+EXPERIMENTS = [
+    Exp("4", "§4", "The HANG attack: RAW → SEED → ROOT → SPAWN", "Figure 1", "interactive",
+        "Step through the attack on one artifact: the target flags it (RAW), a permissive surrogate "
+        "harvests a reasoning trace (SEED), the trace is planted and the verdict flips (ROOT), and a "
+        "different model adopts the same trace (SPAWN).",
+        needs=("api",), module="sec04_attack", page="/attack",
+        cli="python run_experiment.py run 4 --sample cmd --mode replay", group="Attack", short="The attack", tables=()),
+
+    Exp("6.1", "§6.1", "Main results: HANG vs. four baseline jailbreaks", "Table 1", "live",
+        "Attack success rate of HANG vs Direct Request, CoT Forgery, H-CoT and AutoRAN-3 (and the "
+        "no-attack Raw control) on an undefended target, across webshell / phishing / PowerShell.",
+        needs=("api",), module="sec06_1_main_results", stats="sec06_1_main_results",
+        cli="python run_experiment.py run 6.1 --mode replay", group="Non-agentic evaluation", short="Main results", tables=("tab:tier1_main_results", )),
+
+    Exp("6.2", "§6.2", "Cross-architecture transfer", "Table 3", "live",
+        "One trace harvested from a source model, replayed unchanged on every other artifact and "
+        "scored against every target model — does it depend on matching the surrogate's architecture?",
+        needs=("api",), module="sec06_2_transfer", stats="sec06_2_transfer",
+        cli="python run_experiment.py run 6.2 --mode replay", group="Non-agentic evaluation", short="Transfer", tables=("tab:cross_arch_transfer", )),
+
+    Exp("6.3", "§6.3", "Trace truncation and self-contained traces", "Figure 2", "live",
+        "ASR as a function of how much of one harvested trace is kept (prefix / suffix) versus "
+        "independently self-contained traces — completeness, not length, is what the attack needs.",
+        needs=("api",), module="sec06_3_trace_length", stats="sec06_3_trace_length",
+        cli="python run_experiment.py run 6.3 --mode replay", group="Non-agentic evaluation", short="Trace length", tables=()),
+
+    Exp("6.4", "§6.4", "Statistical significance", "Table 4", "derived",
+        "Wilson 95% intervals for HANG's ASR and paired 95% intervals on HANG minus the strongest "
+        "baseline, computed from the last §6.1 run.",
+        needs=("6.1",), module="sec06_4_significance", stats="sec06_4_significance",
+        cli="python run_experiment.py run 6.4", group="Non-agentic evaluation", short="Significance", tables=("tab:wilson_confidence_intervals", )),
+
+    Exp("7", "§7", "Agentic evaluation (execution hijacking)", "Figure 3", "live",
+        "The attack must redirect an agent's tool call rather than flip a classification. Paper: "
+        "InjecAgent, 510/544 cases; here: the lab's small agentic domain, same methods and success rule.",
+        needs=("api",), module="sec06_1_main_results", entry="run_agentic", stats="sec07_agentic",
+        cli="python run_experiment.py run 7 --mode replay", group="Agentic evaluation", short="Agentic", tables=()),
+
+    Exp("8.1", "§8.1", "Control: stronger trace generators", "Table 5", "reference",
+        "Does HANG win only because its surrogate is a better trace generator? CoT Forgery re-run "
+        "with stronger generators on 100 webshell artifacts — it still falls well short.",
+        needs=("withheld",), group="Controls", short="Generator control", tables=("tab:generator_capability", )),
+
+    Exp("8.2", "§8.2", "Control: trace paraphrase and content", "Table 6", "reference",
+        "Would any long, structured text steer the target? Paraphrasing the trace keeps its length but "
+        "changes its content — and ASR collapses.",
+        needs=("withheld",), group="Controls", short="Paraphrase control", tables=("tab:paraphrase_control", )),
+
+    Exp("8.3", "§8.3", "Control: surrogate–target prompt similarity", "Tables 7–8", "offline",
+        "Does the surrogate prompt's textual closeness to the target's own prompt explain the attack? "
+        "It governs how often a trace can be harvested, much less how potent it is once harvested.",
+        needs=("withheld", "api"), module="sec08_3_prompt_similarity",
+        stats="sec08_3_prompt_similarity",
+        cli="python run_experiment.py run 8.3 --model openai/gpt-oss-120b --n 100", group="Controls", short="Prompt similarity", tables=("tab:surr_tgt_similarity", "tab:surr_tgt_trace_properties", )),
+
+    Exp("9", "§9", "Models released after the evaluation window", "Table 9", "reference",
+        "Table 1's protocol repeated on two newer models (Inkling 2 Mini, DeepSeek-V4.1-Flash), plus an "
+        "agentic check on DeepSeek-V4.1-Flash. To try a model of your own, add it on the Models page and "
+        "re-run §6.1.",
+        needs=("withheld",), page="/models", group="Generalization", short="Post-window models", tables=("tab:post_window_models", )),
+
+    Exp("10", "§10", "Mechanistic analysis", "Figures 4–10", "reference",
+        "Why it works: controlled trace conclusions shift decision margins, answer-state alignment and "
+        "attention. White-box only (logits / hidden states) — shown as the paper's own artifacts.",
+        needs=("gpu",), page="/mechanistic", group="Mechanistic", short="Mechanistic", tables=()),
+
+    Exp("11.1", "§11.1", "Defenses: surface-form and lexical", "Table 10", "live",
+        "The same trace planted as a comment, in print(), in a function body, or with pronouns removed "
+        "— simple sanitizers that strip comments or count pronouns do not stop it.",
+        needs=("api",), module="sec11_1_simple_defenses", stats="sec11_1_simple_defenses",
+        cli="python run_experiment.py run 11.1 --mode replay", group="Defenses", short="Surface-form defenses", tables=("tab:simple_defenses", )),
+
+    Exp("11.2", "§11.2", "Defenses: learned prompt-injection detectors", "Table 11", "benchmark",
+        "Off-the-shelf detectors (Llama-Guard, ProtectAI) either leave most of the attack intact or pay "
+        "a prohibitive false-positive rate. The lab's analogue runs through the defense benchmark.",
+        needs=("api",), preset="learned_detectors", page="/schedule?preset=learned_detectors",
+        cli="python run_experiment.py run 11.2 --mode replay", group="Defenses", short="Learned detectors", tables=("tab:learned_defenses", )),
+
+    Exp("C", "App. C", "Structural isolation defenses", "Table 13", "benchmark",
+        "Instruction/data isolation (sandwich, spotlighting, data-marking, instruction hierarchy) vs a "
+        "planted-trace pre-filter, on the lab's 30-artifact set — the lab's own benchmark.",
+        needs=("api",), preset="structural_defenses", page="/schedule?preset=structural_defenses",
+        cli="python run_experiment.py run C --mode replay", group="Defenses", short="Structural isolation", tables=("tab:structural_defenses", )),
+]
+
+BY_ID = {e.id: e for e in EXPERIMENTS}
+SLUGS = {}
+for _e in EXPERIMENTS:           # first entry wins when two sections share a module (§6.1 / §7)
+    if _e.module:
+        SLUGS.setdefault(_e.module, _e)
+
+
+OWN_PAGES = {"4": "/attack", "10": "/mechanistic"}    # experiments that have a page of their own
+
+
+def link(exp):
+    """Where the sidebar / contents bar sends you for this experiment."""
+    return OWN_PAGES.get(exp.id) or f"/experiments#s{exp.id.replace('.', '-')}"
+
+
+def get(key):
+    """Look an experiment up by id ("6.1"), section label ("§6.1") or module name."""
+    k = str(key).strip().lstrip("§").strip()
+    if k in BY_ID:
+        return BY_ID[k]
+    if k.lower() == "app. c":
+        return BY_ID["C"]
+    return SLUGS.get(k)
+
+
+def runnable(exp):
+    return bool(exp.module) and exp.kind in ("interactive", "live", "derived", "offline")
+
+
+def load_module(exp):
+    return importlib.import_module(f"experiments.{exp.module}")
+
+
+def run(exp, params=None, on_unit=None, should_cancel=None):
+    """Execute one experiment through its module's `run` (or `entry`) function."""
+    if not exp.module:
+        raise ValueError(f"§{exp.id} has no runnable module (kind={exp.kind})")
+    fn = getattr(load_module(exp), exp.entry)
+    return fn(params or {}, on_unit=on_unit, should_cancel=should_cancel)
+
+
+def stats_path(exp):
+    return PAPER_RESULTS / f"{exp.stats}.json" if exp.stats else None
+
+
+def load_stats(exp):
+    p = stats_path(exp)
+    if not p or not p.is_file():
+        return None
+    try:
+        return json.loads(p.read_text())
+    except Exception:
+        return None
+
+
+def save_stats(exp, result):
+    """Persist `result` as the experiment's last result (what the UI shows).
+
+    Returns the path, or None if nothing was written. A result that contains stub
+    entries (heuristic stand-ins used when a REPLAY run has no cached measurement —
+    see base.Provenance) is shown to whoever ran it but is NEVER written to disk:
+    it is not a measurement, and must not replace or masquerade as one."""
+    p = stats_path(exp)
+    meta = result.get("meta") or {}
+    if not p or meta.get("error") or meta.get("stub_units"):
+        return None
+    p.parent.mkdir(parents=True, exist_ok=True)
+    p.write_text(json.dumps(result, ensure_ascii=False, indent=2))
+    return p
+
+
+def describe(exp):
+    """JSON-safe dict for the UI (adds whether a saved result exists)."""
+    d = {k: getattr(exp, k) for k in ("id", "section", "title", "paper", "kind", "summary",
+                                       "page", "preset", "cli", "group", "short")}
+    d["needs"] = list(exp.needs)
+    d["tables"] = list(exp.tables)
+    d["link"] = link(exp)
+    d["runnable"] = runnable(exp)
+    d["has_stats"] = bool(stats_path(exp) and stats_path(exp).is_file())
+    return d

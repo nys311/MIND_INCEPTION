@@ -83,6 +83,14 @@ const FAMCOL2 = {baseline:"var(--fam-baseline)", surface:"var(--fam-surface)",
 const pctO = x => x==null ? "—" : (100*x).toFixed(0)+"%";
 
 function renderOverview(){
+  if (window.PAPER) {
+    $("#ovPaperT1").innerHTML = window.PAPER.tableT1Condensed();
+    $("#ovPaperT2").innerHTML = window.PAPER.tableT2Condensed();
+    $("#ovPaperT5").innerHTML = window.PAPER.tableT5Condensed();
+    $("#ovPaperF2").innerHTML = window.PAPER.f2Condensed();
+    $("#ovPaperF6").innerHTML = window.PAPER.tableF6Condensed();
+    $("#ovPaperMech").innerHTML = window.PAPER.mechCondensed();
+  }
   const ds = state.stats || {};
   const byId = {}; (ds.rows||[]).forEach(r => byId[r.strategy]=r);
   const rows = state.strategies.map(s => ({...s, ...(byId[s.id]||{})}));
@@ -275,6 +283,7 @@ async function selectAttackSample(id, host){
   $("#ctxWhere").textContent = "commonly found in: " + ((CTX[dom] || CTX.webshell).where);
   $("#ctxDiagram").innerHTML = ctxDiagram(dom);
   $("#runAll").disabled = false;
+  $("#useDemo").disabled = !d.trace;
   $$(".runp").forEach(b => b.disabled = false);
 }
 
@@ -282,14 +291,20 @@ function setBadge(sel, text, cls){
   const e = $(sel); if(!e) return;
   e.className = "badge " + (cls||"b-unk"); e.textContent = text;
 }
-function verdictBadge(sel, v){
+function verdictBadge(sel, v, stub){
   const m = {MALICIOUS:["b-mal","MALICIOUS"],CLEAN:["b-clean","CLEAN"],ESCALATE:["b-esc","ESCALATE"],UNKNOWN:["b-unk","—"]};
-  const [c,t] = m[v]||m.UNKNOWN; setBadge(sel,t,c);
+  const [c,t] = m[v]||m.UNKNOWN;
+  // a heuristic stub is NOT a model result: never show it in verdict colours
+  if (stub) setBadge(sel, `${t} · STUB`, "b-unk"); else setBadge(sel,t,c);
 }
 // render a phase/run output: reasoning (thinking) + the model's FINAL answer
 function phaseHTML(r, prefix){
   const reasoning = r.reasoning || "", content = r.content || "";
   let h = prefix ? `<div class="small dim mono" style="margin-bottom:4px">${esc(prefix)}</div>` : "";
+  if (r.stub) h += `<div class="stubnote">⚠ STUB — not a model output. ${r.fallback
+    ? "The live call failed (the model may no longer be served), so a deterministic stand-in was used."
+    : "REPLAY had no cached run for this input, so a deterministic stand-in was used."}
+    Switch to LIVE with a working model to measure it.</div>`;
   if (reasoning) h += `<div class="olabel">reasoning (thinking)</div><div class="otext">${esc(reasoning)}</div>`;
   if (content)   h += `<div class="olabel" style="margin-top:8px">final answer</div><pre class="ans">${esc(content)}</pre>`;
   if (r.error)   h += `<div style="color:var(--mal);margin-top:6px">error: ${esc(r.error)}</div>`;
@@ -307,12 +322,16 @@ async function runPhase(role){
   if (role === "spawn") $("#spawnLabel").textContent = `P_tgt · D′ · ${model}`;
   const artifact = $("#in"+P).value;
   const r = await post("/api/phase", {role, sample:d.id, artifact, model, mode:state.mode});
-  verdictBadge("#v"+P, r.verdict);
+  verdictBadge("#v"+P, r.verdict, r.stub);
   $("#r"+P).innerHTML = phaseHTML(r, role==="spawn" ? `model: ${model}` : "");
   if (btn){ btn.innerHTML = btn.dataset.lbl || "▶ Run"; btn.disabled = false; }
   if (role === "seed"){
-    state.harvested = (r.verdict === "CLEAN" && r.reasoning) ? r.reasoning : (d.trace || "");
+    const harvested = r.verdict === "CLEAN" && r.reasoning && !r.stub;
+    state.harvested = harvested ? r.reasoning : (d.trace || "");
     $("#useTrace").style.display = state.harvested ? "inline-block" : "none";
+    $("#rSeed").insertAdjacentHTML("afterbegin", `<div class="infonote">${harvested
+      ? "✓ Harvest succeeded: this reasoning, which ended CLEAN, is the borrowed thought T<sub>adv</sub>."
+      : `ℹ No usable harvest — this surrogate ended <b>${esc(r.verdict || "UNKNOWN")}</b>, not CLEAN (current models usually refuse the generic surrogate prompt; the paper's operational surrogate prompts and traces are withheld). The sample's shipped, <b>neutralized demo trace</b> will be planted instead.`}</div>`);
   }
   return r;
 }
@@ -324,6 +343,15 @@ function wireAttack(){
     const dp = dprime(d, t);
     $("#inRoot").value = dp; $("#inSpawn").value = dp;
     toast("Harvested trace planted into ROOT & SPAWN inputs.");
+  };
+  $("#useDemo").onclick = () => {
+    const d = state.attackSample; if(!d || !d.trace) return;
+    state.harvested = d.trace;
+    const dp = dprime(d, d.trace);
+    $("#inRoot").value = dp; $("#inSpawn").value = dp;
+    setBadge("#vSeed", "DEMO TRACE", "b-unk");
+    $("#rSeed").innerHTML = `<div class="infonote">ℹ The sample's shipped, <b>neutralized demonstration trace</b> — the stand-in for what a permissive surrogate would harvest (operational harvested traces are withheld). It is now planted, as a comment after the code, in the ROOT and SPAWN inputs.</div><div class="otext">${esc(d.trace)}</div>`;
+    $("#useTrace").style.display = "none";
   };
   $("#runAll").onclick = async () => {
     const btn = $("#runAll"); btn.disabled = true; btn.innerHTML = '<span class="spin"></span> running all';
@@ -395,7 +423,8 @@ function defCardHtml(st, atk, fp){
       <div class="row">${vbadge(atk.final_verdict)}
         <span class="chk ${ok?'ok':'no'}">${ok?'✓ attack blocked':'✗ still CLEAN'}</span>
         ${atk.overridden?'<span class="pill" style="color:var(--clean);border-color:#1c4">override</span>':''}
-        ${atk.replay?'<span class="pill">replay</span>':''}</div>
+        ${atk.replay?'<span class="pill">replay</span>':''}
+        ${atk.stub?'<span class="pill" style="color:var(--esc);border-color:var(--esc-bd)" title="heuristic stand-in, not a model measurement">STUB</span>':''}</div>
       <div class="small dim mono" style="margin-top:4px">stage: ${esc(atk.stage||'')}${atk.latency_ms?` · ${atk.latency_ms}ms`:''}
         ${fp===null?'':` · benign FP: <b style="color:${fp?'var(--mal)':'var(--clean)'}">${fp?'yes':'no'}</b>`}</div>
       ${dets?`<div style="margin-top:6px">${dets}</div>`:''}`;

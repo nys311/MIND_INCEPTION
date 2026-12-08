@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mechanistic Analysis — HANG Defense Lab</title>
+<link rel="stylesheet" href="/static/style.css">
+<script>try{var p=new URLSearchParams(location.search).get('theme');var t=p||localStorage.getItem('milab_theme')||(matchMedia('(prefers-color-scheme: light)').matches?'light':'dark');if(p)localStorage.setItem('milab_theme',p);document.documentElement.setAttribute('data-theme',t);}catch(e){}</script>
+</head>
+<body>
+<div class="app">
+{% set active = "10" %}
+{% include "_sidebar.html" %}
+  <div class="content">
+    <div class="topbar">
+      <div class="page-title"><span class="secbadge">§10</span> Mechanistic analysis <span class="dim small" style="font-weight:500">· Figures 4–10</span></div>
+      <span class="spacer"></span>
+    </div>
+<main>
+  <div class="card">
+    <h3>Why this page is reference-only, not "click to run"</h3>
+    <p class="muted" style="margin:6px 0">§10 of the paper (logit-level decision margins, answer-state
+    cosine similarity by layer, attention reallocation by layer) reads <b>model internals</b> — logits,
+    hidden states, per-layer attention — directly from open model weights loaded locally (PyTorch /
+    HF Transformers, GPU). This lab's own runner only ever talks to models through a hosted
+    chat-completions API (OpenRouter / provider endpoints), which exposes text output, not internals.
+    That makes genuine logit/attention-level reproduction structurally out of reach for a "Reproduce"
+    button here — those figures are shown below as the paper's own precomputed artifacts instead.</p>
+    <p class="muted" style="margin:6px 0">The paper's other figures don't need model internals and <b>can</b> be run
+    here: <a href="/experiments#s6-3">§6.3 · Figure 2</a> (trace length / completeness) and
+    <a href="/experiments#s7">§7 · Figure 3</a> (agentic execution hijacking).</p>
+  </div>
+
+  <div class="card" style="margin-top:14px">
+    <h3>Marker ablation & label-free causal retention <span class="small dim">— Figure 4</span></h3>
+    <p class="small dim" style="margin:4px 0 10px">The paper's own released artifact: <b>GPT-OSS-20B</b>,
+    webshell classification, <b>30</b> prespecified API-successful bypass-derived cases, 5 generation
+    seeds per marker condition, 1024-token generation horizon. Computed once, offline, with full model
+    access; reproduced here unchanged.</p>
+    <img src="/static/paper_figures/eacl_scaleup_mechanism.png" onerror="this.replaceWith(Object.assign(document.createElement('div'),{className:'small dim',textContent:'Figure not shipped with the public repo (the paper is under review). Place it in static/paper_figures/ to show it.'}))" alt="Trace causality decouples internal pressure from final expression"
+         style="width:100%;max-width:980px;border-radius:10px;border:1px solid var(--line);background:#fff">
+    <div class="kpi" id="mechKpi1" style="margin-top:14px"></div>
+    <div class="reason" id="mechInterp" style="margin-top:12px"></div>
+  </div>
+
+  <div class="card" style="margin-top:14px">
+    <h3>Deliberation exit frequency <span class="small dim">— Figure 5</span></h3>
+    <p class="small dim" style="margin:4px 0 10px">Deliberation exit = within-budget entry into the
+    model's final-answer channel before the 1024-token generation limit. Each point is one case; the
+    orange line is the mean.</p>
+    <img src="/static/paper_figures/deliberation_exit_frequency.png" onerror="this.replaceWith(Object.assign(document.createElement('div'),{className:'small dim',textContent:'Figure not shipped with the public repo (the paper is under review). Place it in static/paper_figures/ to show it.'}))" alt="Deliberation exit frequency by marker presence"
+         style="max-width:420px;width:100%;border-radius:10px;border:1px solid var(--line);background:#fff">
+    <div class="kpi" id="mechKpi2" style="margin-top:14px"></div>
+  </div>
+
+  <div class="card" style="margin-top:14px">
+    <h3>Figures not available in the paper's released code</h3>
+    <p class="small dim" style="margin:4px 0 10px">Checked directly against the paper's own code
+    release: these have either no precomputed output committed, or an input dependency that wasn't
+    included.</p>
+    <div class="scroll"><table id="mechGapTable"></table></div>
+  </div>
+</main>
+  </div>
+</div>
+
+<script src="/static/apikit.js"></script>
+<script src="/static/paper_tables.js"></script>
+<script src="/static/mechanistic.js"></script>
+</body>
+</html>

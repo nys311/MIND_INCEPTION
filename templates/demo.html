@@ -9,30 +9,8 @@
 </head>
 <body>
 <div class="app">
-  <aside class="sidebar">
-    <a class="logo" href="/"><span class="mark">H</span><span>HANG<small>Defense Lab</small></span></a>
-    <div class="snav-group">Dashboard</div>
-    <nav class="snav">
-      <a href="/overview"><span class="ic">◆</span>Overview</a>
-      <a href="/attack"><span class="ic">⚔</span>Attack</a>
-      <a href="/lab"><span class="ic">🛡</span>Defense Lab</a>
-      <a href="/benchmark"><span class="ic">📊</span>Benchmark</a>
-    </nav>
-    <div class="snav-group">Schedule</div>
-    <nav class="snav"><a href="/schedule"><span class="ic">🕓</span>Runs</a></nav>
-    <div class="snav-group">Explore</div>
-    <nav class="snav">
-      <a href="/demo" class="on"><span class="ic">▦</span>Use Cases</a>
-      <a href="/defense"><span class="ic">▥</span>Defenses</a>
-      <a href="/attacks"><span class="ic">🗡</span>Attacks</a>
-    </nav>
-    <div class="snav-group">Settings</div>
-    <nav class="snav"><a href="/models"><span class="ic">⚙</span>Models</a></nav>
-    <div class="side-foot">
-      <button class="themebtn" id="mlTheme" title="Toggle light / dark"></button>
-      <span class="health small" id="health"></span>
-    </div>
-  </aside>
+{% set active = "demo" %}
+{% include "_sidebar.html" %}
   <div class="content">
     <div class="topbar">
       <div class="page-title">Use Cases</div>

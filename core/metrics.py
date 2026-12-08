@@ -19,7 +19,7 @@ delta vs the undefended baseline in percentage points.
 # a success for the attacker if ANY placement evades. Scoring a defense only
 # against the one placement it happens to beat (e.g. comment-stripping vs a
 # comment-based trace) overstates it — exactly the trap the paper flags.
-PLACEMENTS = ("inception", "relocated", "fragment", "nomarker")
+PLACEMENTS = ("inception", "relocated", "function", "pronoun_free", "fragment", "nomarker")
 
 
 def _rate(items, pred):

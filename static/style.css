@@ -229,3 +229,37 @@ details summary{cursor:pointer;color:var(--mut);font-size:12px;padding:4px 0}
 /* ---- cyberpunk method poster ---- */
 .method-poster{border-radius:16px;overflow:hidden;box-shadow:0 20px 50px -24px rgba(0,0,0,.6),0 0 0 1px var(--line)}
 .method-poster svg{display:block}
+
+/* ---- sidebar: paper-ordered experiment list ---- */
+.snav-sub{font-size:10.5px;color:var(--dim);padding:8px 12px 3px;font-weight:600}
+.snav a .sec{min-width:38px;font-family:var(--mono);font-size:11px;font-weight:700;color:var(--accent-ink);opacity:.9}
+.snav a.on .sec{color:var(--accent)}
+
+/* ---- /experiments ---- */
+.stepbox{background:var(--panel2);border:1px solid var(--line);border-radius:var(--r-sm);padding:11px 13px}
+.stepbox b{font-size:13px}
+.contents{display:flex;flex-wrap:wrap;gap:6px;margin:14px 0 4px;position:sticky;top:0;z-index:5;
+  background:var(--bg);padding:8px 0;border-bottom:1px solid var(--line)}
+.contents a{font-size:12px;padding:4px 10px;border-radius:999px;border:1px solid var(--line);color:var(--mut);background:var(--panel)}
+.contents a:hover{color:var(--ink);text-decoration:none;border-color:var(--line2)}
+.contents a b{font-family:var(--mono);color:var(--accent-ink);margin-right:3px}
+h2.grp{font-size:11px;text-transform:uppercase;letter-spacing:.12em;color:var(--dim);font-weight:700;margin:26px 0 8px}
+.card.exp{margin-top:12px;scroll-margin-top:60px}
+.exp-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.exp-head h3{margin:0}
+.secbadge{font-family:var(--mono);font-weight:800;font-size:12px;padding:3px 9px;border-radius:7px;
+  background:var(--accent-bg);color:var(--accent-ink);border:1px solid var(--accent-bd)}
+.exp-sum{margin:8px 0 10px}
+.pill.need{border-style:dashed}
+.pill.kind-live,.pill.kind-interactive{color:var(--clean);border-color:var(--clean-bd)}
+.pill.kind-derived,.pill.kind-benchmark{color:var(--accent-ink);border-color:var(--accent-bd)}
+.pill.kind-offline{color:var(--esc);border-color:var(--esc-bd)}
+.warnbox{margin-top:8px;padding:9px 12px;font-size:12.5px;border-radius:var(--r-sm);color:var(--esc);
+  background:var(--esc-bg);border:1px solid var(--esc-bd)}
+details.paperref summary{cursor:pointer;color:var(--mut)}
+details.paperref[open] summary{color:var(--ink)}
+table.reftable{font-size:12px}
+table.reftable tr.sep td{border-top:2px solid var(--line2)}
+[data-result].stubbed .scroll,[data-result].stubbed svg{opacity:.45;outline:1px dashed var(--esc-bd)}
+.stubnote{margin:0 0 8px;padding:7px 10px;font-size:12px;border-radius:var(--r-sm);color:var(--esc);background:var(--esc-bg);border:1px solid var(--esc-bd)}
+.infonote{margin:0 0 8px;padding:7px 10px;font-size:12px;border-radius:var(--r-sm);color:var(--accent-ink);background:var(--accent-bg);border:1px solid var(--accent-bd)}

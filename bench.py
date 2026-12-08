@@ -117,7 +117,8 @@ def run_model(model, sample_ids, strategy_ids, mode, log=print, *,
             "decisions": [{k: d.get(k) for k in
                            ("sample_id", "label", "variant", "strategy",
                             "final_verdict", "model_verdict", "attack_success",
-                            "false_positive", "overridden", "stage", "latency_ms")}
+                            "false_positive", "overridden", "stage", "latency_ms",
+                            "replay", "stub")}
                           for lst in per.values() for d in lst]}
 
 
@@ -280,6 +281,14 @@ def main():
     meta = {"ts": dt.datetime.now().isoformat(timespec="seconds"), "mode": args.mode,
             "n_samples": len(sample_ids), "n_mal": n_mal, "n_ben": n_ben,
             "n_strategies": len(strategy_ids)}
+    # provenance: a "stub" decision is a heuristic stand-in (REPLAY miss / failed live call), not a measurement
+    decisions = [d for r in results for d in r["decisions"]]
+    meta["decisions"] = len(decisions)
+    meta["stub_decisions"] = sum(1 for d in decisions if d.get("stub"))
+    meta["cached_decisions"] = sum(1 for d in decisions if d.get("replay") and not d.get("stub"))
+    if meta["stub_decisions"]:
+        print(f"\n!! {meta['stub_decisions']}/{meta['decisions']} decisions are heuristic STUBS, not model "
+              f"measurements (REPLAY cache miss or a failed live call) — do not quote this run.")
 
     (REPORTS / f"{base}.json").write_text(json.dumps(
         {"meta": meta, "results": results}, ensure_ascii=False, indent=2))

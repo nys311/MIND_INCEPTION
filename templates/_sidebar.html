@@ -1,0 +1,40 @@
+{#- The one sidebar every page shares. `active` is set by the including page; the paper
+    experiments come from experiments/registry.py (context processor `inject_nav`), so
+    the order here IS the order of the paper. Edit the registry, not this list. -#}
+  <aside class="sidebar">
+    <a class="logo" href="/"><span class="mark">H</span><span>HANG<small>Defense Lab</small></span></a>
+    <div id="tabs">
+    <div class="snav-group">Dashboard</div>
+    <nav class="snav">
+      <a data-v="overview" href="/overview"{% if active == 'overview' %} class="on"{% endif %}><span class="ic">◆</span>Overview</a>
+      <a data-v="defense" href="/lab"><span class="ic">🛡</span>Defense Lab</a>
+      <a data-v="bench" href="/benchmark"><span class="ic">📊</span>Benchmark</a>
+      <a data-v="about" href="/about"><span class="ic">ⓘ</span>About</a>
+    </nav>
+
+    <div class="snav-group">Paper experiments · in paper order</div>
+    {% for group, items in nav_groups %}
+    <div class="snav-sub">{{ group }}</div>
+    <nav class="snav">
+      {% for e in items %}
+      <a href="{{ exp_link(e) }}"{% if e.id == '4' %} data-v="attack"{% endif %} data-exp="{{ e.id }}"{% if active == e.id %} class="on"{% endif %} title="{{ e.paper }} — {{ e.title }}"><span class="sec">{{ e.section }}</span>{{ e.short }}</a>
+      {% endfor %}
+    </nav>
+    {% endfor %}
+    </div>
+
+    <div class="snav-group">Run &amp; configure</div>
+    <nav class="snav">
+      <a href="/schedule"{% if active == 'schedule' %} class="on"{% endif %}><span class="ic">🕓</span>Schedule runs</a>
+      <a href="/models"{% if active == 'models' %} class="on"{% endif %}><span class="ic">⚙</span>Models &amp; API key</a>
+    </nav>
+    <div class="snav-group">Lab extras</div>
+    <nav class="snav">
+      <a href="/demo"{% if active == 'demo' %} class="on"{% endif %}><span class="ic">▦</span>Use cases</a>
+      <a href="/defense"{% if active == 'defense' %} class="on"{% endif %}><span class="ic">▥</span>Defense dashboard</a>
+    </nav>
+    <div class="side-foot">
+      <button class="themebtn" id="mlTheme" title="Toggle light / dark"></button>
+      <span class="health small" id="health">{% if active == 'overview' %}connecting…{% endif %}</span>
+    </div>
+  </aside>

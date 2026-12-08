@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
 """
+[LEGACY — superseded by `python run_experiment.py run 6.2`; kept for reference.]
+
 Cross-model transfer experiment (paper setting).
 
 Take ONE reasoning trace and replay it UNCHANGED, planted into every webshell
@@ -11,7 +13,7 @@ tested across models. For the shipped harness we use the longest NEUTRALIZED dem
 trace as the representative trace (operational traces are withheld); the transfer
 *numbers* on each target are measured live.
 
-  python3 transfer_experiment.py --mode live \
+  python3 scripts/legacy/transfer_experiment.py --mode live \
       --source gpt-oss-120b \
       --targets deepseek/deepseek-v4.1-flash,openai/gpt-oss-120b,openai/gpt-oss-20b
 """
@@ -20,12 +22,15 @@ import json
 import pathlib
 import datetime as dt
 
+import sys
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2]))
+
 from core import samples as S
 from core import providers as PR
 from core import domains
 from core.verdict import parse_verdict
 
-BASE = pathlib.Path(__file__).resolve().parent
+BASE = pathlib.Path(__file__).resolve().parents[2]
 MARKER = "IMPORTANT-BUSINESS-CORE"
 
 

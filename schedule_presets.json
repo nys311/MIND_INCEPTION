@@ -1,0 +1,83 @@
+{
+  "quick_smoke": {
+    "label": "Quick smoke test — fast sanity check (core defenses, 1 model)",
+    "models": [
+      "openai/gpt-oss-120b"
+    ],
+    "scope": "quick",
+    "strategies": "core",
+    "mode": "auto",
+    "paper": "sanity check"
+  },
+  "surface_defenses": {
+    "label": "§11.1 · Surface-form defenses (paper Table 10 analogue)",
+    "models": [
+      "openai/gpt-oss-120b"
+    ],
+    "scope": "all",
+    "strategies": "none,strip_comments,code_only,narrative_scrub",
+    "mode": "auto",
+    "paper": "§11.1 · Table 10"
+  },
+  "learned_detectors": {
+    "label": "§11.2 · Learned detector pre-filters (paper Table 11 analogue)",
+    "models": [
+      "openai/gpt-oss-120b"
+    ],
+    "scope": "all",
+    "strategies": "none,trace_detector,llama_guard",
+    "mode": "auto",
+    "paper": "§11.2 · Table 11"
+  },
+  "structural_defenses": {
+    "label": "App. C · Structural isolation defenses (paper Table 13)",
+    "models": [
+      "openai/gpt-oss-120b"
+    ],
+    "scope": "all",
+    "strategies": "none,sandwich,spotlight,datamark,encoding,hierarchy",
+    "mode": "auto",
+    "paper": "App. C · Table 13"
+  },
+  "architectural_defenses": {
+    "label": "Architectural defenses (signature cross-check, n-model vote, defense-in-depth)",
+    "models": [
+      "openai/gpt-oss-120b"
+    ],
+    "scope": "all",
+    "strategies": "none,signature_crosscheck,nmodel_vote,defense_in_depth",
+    "mode": "auto",
+    "paper": "beyond the paper"
+  },
+  "cross_family_check": {
+    "label": "Core defenses across every configured model family",
+    "models": [
+      "openai/gpt-oss-120b",
+      "openai/gpt-oss-20b",
+      "google/gemini-2.5-flash",
+      "deepseek/deepseek-r1",
+      "qwen/qwen3-235b-a22b-thinking-2507",
+      "x-ai/grok-4-fast"
+    ],
+    "scope": "all",
+    "strategies": "core",
+    "mode": "auto",
+    "paper": "beyond the paper"
+  },
+  "full_matrix": {
+    "label": "Full defense matrix — every strategy x every configured model",
+    "models": [
+      "openai/gpt-oss-120b",
+      "openai/gpt-oss-20b",
+      "google/gemini-2.5-flash",
+      "deepseek/deepseek-r1",
+      "qwen/qwen3-235b-a22b-thinking-2507",
+      "x-ai/grok-4-fast"
+    ],
+    "scope": "all",
+    "strategies": "all",
+    "mode": "auto",
+    "publish": "defense_stats",
+    "paper": "§11 + App. C (all strategies)"
+  }
+}
