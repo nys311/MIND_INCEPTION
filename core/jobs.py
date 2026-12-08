@@ -19,9 +19,11 @@ import uuid
 _JOBS = {}
 
 
-def start(work):
+def start(work, **meta):
+    """meta is merged into the job dict as-is (e.g. exp_id=... so a later request can
+    confirm that a job belongs to the experiment it is about to apply)."""
     job_id = uuid.uuid4().hex[:12]
-    job = {"state": "running", "done": 0, "total": 0, "last": None, "cancel": False}
+    job = {"state": "running", "done": 0, "total": 0, "last": None, "cancel": False, **meta}
     _JOBS[job_id] = job
 
     def runner():

@@ -187,20 +187,77 @@ def load_stats(exp):
         return None
 
 
+def can_save(exp, result):
+    """Would save_stats accept this result? (same gate, without writing — lets the
+    caller decide whether to even offer a Save/--save action before the user sees it.)"""
+    meta = (result or {}).get("meta") or {}
+    return bool(stats_path(exp)) and not meta.get("error") and not meta.get("stub_units")
+
+
 def save_stats(exp, result):
     """Persist `result` as the experiment's last result (what the UI shows).
 
     Returns the path, or None if nothing was written. A result that contains stub
     entries (heuristic stand-ins used when a REPLAY run has no cached measurement —
     see base.Provenance) is shown to whoever ran it but is NEVER written to disk:
-    it is not a measurement, and must not replace or masquerade as one."""
-    p = stats_path(exp)
-    meta = result.get("meta") or {}
-    if not p or meta.get("error") or meta.get("stub_units"):
+    it is not a measurement, and must not replace or masquerade as one.
+
+    Callers must not call this just because a run finished — data/paper/<module>.json
+    is the repo's committed, reviewer-visible baseline (what the paper's own numbers
+    are checked against), and an arbitrary ad-hoc run (a subset of models, a different
+    sample scope, a bad trace source...) silently overwriting it is exactly how it stops
+    matching the paper. Call this ONLY once a human has seen diff_results() against the
+    current saved result and chosen to replace it (the UI's Apply button / the CLI's
+    --save flag)."""
+    if not can_save(exp, result):
         return None
+    p = stats_path(exp)
     p.parent.mkdir(parents=True, exist_ok=True)
     p.write_text(json.dumps(result, ensure_ascii=False, indent=2))
     return p
+
+
+def _numeric_leaves(obj, path=(), top=True):
+    """Yield (path_tuple, number) for every numeric leaf in a JSON-like result,
+    skipping the top-level "meta" block (timestamps/provenance counts, not the
+    measured numbers a diff should be about)."""
+    if isinstance(obj, dict):
+        for k, v in obj.items():
+            if top and k == "meta":
+                continue
+            yield from _numeric_leaves(v, path + (str(k),), top=False)
+    elif isinstance(obj, list):
+        for i, v in enumerate(obj):
+            yield from _numeric_leaves(v, path + (str(i),), top=False)
+    elif isinstance(obj, (int, float)) and not isinstance(obj, bool):
+        yield path, obj
+
+
+def diff_results(old, new, z=1e-9):
+    """Cell-by-cell comparison of two saved-result payloads (shape-agnostic: works for
+    §6.1/7/11.1's domain->model->method grid, §6.2's sources tree, §6.3's prefix/suffix/
+    complete lists, §6.4's rows...), so a fresh run can be checked against the existing
+    saved/committed numbers BEFORE it is allowed to replace them.
+
+    Returns None if there is nothing to compare against (no prior saved result)."""
+    if old is None:
+        return None
+    o, n = dict(_numeric_leaves(old)), dict(_numeric_leaves(new))
+    changed, added, removed = [], [], []
+    for path, nv in n.items():
+        if path in o:
+            ov = o[path]
+            if abs(ov - nv) > z:
+                changed.append({"path": ".".join(path), "old": ov, "new": nv, "delta": round(nv - ov, 2)})
+        else:
+            added.append({"path": ".".join(path), "new": nv})
+    for path, ov in o.items():
+        if path not in n:
+            removed.append({"path": ".".join(path), "old": ov})
+    changed.sort(key=lambda c: -abs(c["delta"]))
+    return {"changed": changed, "added": added, "removed": removed,
+            "max_abs_delta": max((abs(c["delta"]) for c in changed), default=0),
+            "n_old_cells": len(o), "n_new_cells": len(n)}
 
 
 def describe(exp):

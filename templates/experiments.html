@@ -32,7 +32,7 @@
     the attacker's side (classified clean / tool call hijacked) — higher means the attack worked better.</p>
     <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px">
       <div class="stepbox"><b>1 · Pick a mode</b><div class="small dim"><b>REPLAY</b> reads cached runs — instant, no key. <b>LIVE</b> calls the models (needs an OpenRouter key). <b>AUTO</b> = cache first, then live.</div></div>
-      <div class="stepbox"><b>2 · Press ▶ Run</b><div class="small dim">Progress streams in; the result table appears under the button. Finished results are saved and shown next time.</div></div>
+      <div class="stepbox"><b>2 · Press ▶ Run</b><div class="small dim">Progress streams in; the result appears under the button, diffed against the saved result. Nothing is saved until you press <b>Save</b> on that diff.</div></div>
       <div class="stepbox"><b>3 · Check provenance</b><div class="small dim">Every result states how many calls were <span class="mono">live</span>, <span class="mono">cached</span> or <span class="mono">stub</span>. A stub is a heuristic stand-in, <b>not a measurement</b>.</div></div>
       <div class="stepbox"><b>Prefer a terminal?</b><div class="small dim"><span class="mono">python run_experiment.py list</span> — every card shows its exact command.</div></div>
     </div>

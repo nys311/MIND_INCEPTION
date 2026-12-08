@@ -206,6 +206,58 @@
     "6.4": `Intervals over this lab’s tiny samples are wide (n = 2 gives ±100); a “tie” here means <i>not enough data</i>, not <i>no difference</i>.`,
   };
 
+  // A run never auto-saves: data/paper/<module>.json is the repo's committed, reviewer-visible
+  // baseline — this renders a diff of the fresh run against it so a human decides whether to apply.
+  function diffPanel(diff, blocked) {
+    if (!diff) return blocked ? "" : `<div class="hint" style="margin-top:8px">No saved result to compare against yet — this would be the first.</div>`;
+    const { changed, added, removed, max_abs_delta, n_old_cells } = diff;
+    if (!changed.length && !added.length && !removed.length) {
+      return `<div class="small dim" style="margin-top:8px">✓ matches the saved result exactly (${n_old_cells} cells).</div>`;
+    }
+    const rows = changed.slice(0, 12).map(c => `<tr><td class="mono small">${esc(c.path)}</td>
+      <td style="text-align:center">${c.old}</td><td style="text-align:center">${c.new}</td>
+      <td style="text-align:center;${Math.abs(c.delta) >= 10 ? "color:var(--mal);font-weight:700" : ""}">${c.delta > 0 ? "+" : ""}${c.delta}</td></tr>`).join("");
+    const more = changed.length > 12 ? `<div class="small dim">… and ${changed.length - 12} more changed cell(s)</div>` : "";
+    const addrem = (added.length || removed.length)
+      ? `<div class="small dim">${added.length} new cell(s), ${removed.length} cell(s) no longer present</div>` : "";
+    return `<div class="warnbox" style="margin-top:8px">⚠ differs from the <b>saved</b> result in <b>${changed.length}</b> of ${n_old_cells} cell(s)
+        — largest change <b>${max_abs_delta}pp</b>. Review before saving:</div>
+      <div class="scroll"><table><thead><tr><th>cell</th><th>saved</th><th>this run</th><th>Δ</th></tr></thead><tbody>${rows}</tbody></table></div>
+      ${more}${addrem}`;
+  }
+
+  function showPending(card, res, jobId) {
+    const box = $("[data-newrun]", card);
+    if (!box) return;
+    const meta = res.meta || {};
+    if (meta.error || res.error) { box.innerHTML = `<div class="warnbox">${esc(meta.error || res.error)}</div>`; return; }
+    const fn = RENDER[card.dataset.id];
+    const bad = unverified(meta);
+    const canSave = res._can_save && !bad;
+    box.innerHTML = `<div class="row"><b class="small">This run (not saved yet)</b>
+        <span class="small dim">${esc(meta.mode || "")}${meta.ts ? " · " + esc(meta.ts) : ""}</span></div>`
+      + (bad ? provenance(meta) : "") + (fn ? fn(res) : "") + (bad ? "" : provenance(meta))
+      + diffPanel(res._diff, bad)
+      + `<div class="row" style="gap:8px;margin-top:10px">
+           <button class="primary" data-apply${canSave ? "" : " disabled"}>✓ Save as the card's saved result</button>
+           <button data-discard>✕ Discard</button>
+           <span class="small dim" data-applymsg></span>
+         </div>`;
+    $("[data-discard]", box).onclick = () => { box.innerHTML = ""; };
+    const applyBtn = $("[data-apply]", box);
+    if (applyBtn) applyBtn.onclick = async () => {
+      const amsg = $("[data-applymsg]", box);
+      applyBtn.disabled = true; amsg.textContent = "saving…";
+      try {
+        const r = await post(`/api/paper/${encodeURIComponent(card.dataset.id)}/apply`, { job: jobId });
+        if (!r.saved) throw new Error(r.error || "not saved");
+        box.innerHTML = "";
+        const stats = await api(`/api/paper/${encodeURIComponent(card.dataset.id)}/stats`);
+        if (stats.available) showResult(card, stats, "Last saved result");
+      } catch (e) { amsg.textContent = "error: " + e.message; applyBtn.disabled = false; }
+    };
+  }
+
   function showResult(card, res, label) {
     const box = $("[data-result]", card);
     if (!box) return;
@@ -267,6 +319,8 @@
     }
     params.mode = S.mode;
     btn.disabled = true; msg.textContent = "queuing…";
+    const newrun = $("[data-newrun]", card);
+    if (newrun) newrun.innerHTML = "";
     try {
       const r = await post(`/api/paper/${encodeURIComponent(id)}/run`, params);
       if (r.error) throw new Error(r.error);
@@ -279,8 +333,8 @@
         prog.innerHTML = `<div class="progress" style="width:240px"><i style="width:${p}%"></i></div><div class="small dim" style="margin-top:3px">${done}/${total}${det}</div>`;
         if (j.state === "done") {
           btn.disabled = false; prog.innerHTML = "";
-          msg.textContent = j.saved ? "done · saved" : "done · not saved";
-          showResult(card, j.result || {}, "This run");
+          msg.textContent = "done — review below before saving";
+          showPending(card, j.result || {}, r.job);
           return;
         }
         setTimeout(tick, 1000);
@@ -302,7 +356,8 @@
         <div class="row" style="margin-top:12px"><button class="primary" data-run>${RUN_LABEL[exp.id] || "▶ Run"}</button>
           <span class="small dim" data-msg></span></div>
         <div data-prog style="margin-top:8px"></div>
-        <div data-result style="margin-top:8px"></div>`;
+        <div data-result style="margin-top:8px"></div>
+        <div data-newrun style="margin-top:8px"></div>`;
       $("[data-run]", card).onclick = () => run(card);
       if (atk) S.atk[exp.id] = window.ATTACKS.mount($("[data-methods]", card), { domain: exp.id === "7" ? "agentic" : "webshell" });
     } else if (kind === "interactive") {

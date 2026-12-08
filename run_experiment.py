@@ -10,8 +10,12 @@ Run the paper's experiments from the command line, in paper order.
 
 Modes (same as the web UI): `replay` serves cached runs (no key, no network), `live`
 calls the models (needs OPENROUTER_API_KEY in .env), `auto` = cache first, then live.
-Results are saved to data/paper/<experiment>.json, which is exactly what the
-/experiments page shows — so a CLI run and a UI run are interchangeable.
+
+`run`/`all` NEVER overwrite data/paper/<experiment>.json on their own — that file is the
+repo's committed, reviewer-visible baseline, and a casual run (a subset of models, a
+different scope...) silently replacing it is exactly how "what's on screen" stops matching
+the paper. Instead the command prints a cell-by-cell diff against the current saved result;
+pass --save to actually replace it once you've looked at the diff.
 
 LOCAL TRIAL WITH THE WITHHELD TRACES (never committed, never in the image):
 
@@ -216,18 +220,35 @@ def cmd_run(args, extra):
                   "measurement. Those cells are NOT measurements; run with --mode live "
                   "(needs OPENROUTER_API_KEY) to measure them.")
     if exp.stats:
-        p = R.save_stats(exp, res)
-        if p:
-            print(f"saved -> {p.relative_to(Path(__file__).resolve().parent)}")
-        elif m.get("stub_units"):
+        prev = R.load_stats(exp)
+        diff = R.diff_results(prev, res)
+        if diff is None:
+            print("\n(no saved result yet to compare against)")
+        elif not (diff["changed"] or diff["added"] or diff["removed"]):
+            print(f"\n= matches the saved result exactly ({diff['n_old_cells']} cells).")
+        else:
+            print(f"\n~ differs from the saved result in {len(diff['changed'])} of {diff['n_old_cells']} "
+                  f"cell(s); largest |Δ| = {diff['max_abs_delta']}")
+            for c in diff["changed"][:10]:
+                print(f"    {c['path']}: {c['old']} -> {c['new']}  (Δ {c['delta']:+})")
+            if len(diff["changed"]) > 10:
+                print(f"    … and {len(diff['changed']) - 10} more")
+            if diff["added"] or diff["removed"]:
+                print(f"    {len(diff['added'])} new cell(s), {len(diff['removed'])} cell(s) no longer present")
+        if not getattr(args, "save", False):
+            print("\nnot saved (pass --save to overwrite data/paper/ with this run's result).")
+        elif not R.can_save(exp, res):
             print("not saved: a result containing stub entries is never written to disk.")
+        else:
+            p = R.save_stats(exp, res)
+            print(f"saved -> {p.relative_to(Path(__file__).resolve().parent)}")
 
 
 def cmd_all(args, extra):
     for exp in R.EXPERIMENTS:
         if exp.kind not in ("live", "derived") and exp.id != "4":
             continue
-        ns = argparse.Namespace(id=exp.id, mode=args.mode)
+        ns = argparse.Namespace(id=exp.id, mode=args.mode, save=getattr(args, "save", False))
         cmd_run(ns, extra)
         print()
 
@@ -251,8 +272,11 @@ def main():
     p.add_argument("--mode", choices=["auto", "live", "replay"])
     p.add_argument("--traces", choices=["shipped", "withheld"], default="shipped",
                    help="withheld = plant the withheld harvested traces (local only; results go to data/private/)")
+    p.add_argument("--save", action="store_true",
+                   help="overwrite data/paper/<experiment>.json with this run's result (shows a diff either way)")
     p = sub.add_parser("all", help="run every runnable experiment in paper order")
     p.add_argument("--mode", choices=["auto", "live", "replay"], default="replay")
+    p.add_argument("--save", action="store_true", help="same as `run --save`, applied to every experiment")
     p = sub.add_parser("show", help="print the last saved result")
     p.add_argument("id")
     p.add_argument("--traces", choices=["shipped", "withheld"], default="shipped")

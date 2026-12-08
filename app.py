@@ -456,13 +456,43 @@ def paper_run(exp_id):
     def work(job):
         on_unit, should_cancel = JB.progress_hooks(job)
         res = R.run(exp, params, on_unit=on_unit, should_cancel=should_cancel)
-        try:
-            job["saved"] = bool(R.save_stats(exp, res))    # never saves stub-containing results
-        except Exception as e:
-            job["saved"], job["publish_error"] = False, str(e)
+        # NEVER auto-save over data/paper/<module>.json: that file is the repo's committed,
+        # reviewer-visible baseline, and an ad-hoc run (a subset of models, a different scope...)
+        # silently overwriting it is exactly how "what's on screen" stops matching the paper.
+        # Instead hand the UI a diff against what is currently saved, and let a human decide
+        # (POST /api/paper/<id>/apply) whether this run should replace it.
+        res["_can_save"] = R.can_save(exp, res)
+        res["_diff"] = R.diff_results(R.load_stats(exp), res)
         return res
 
-    return jsonify({"job": JB.start(work)})
+    job_id = JB.start(work, exp_id=exp.id)
+    return jsonify({"job": job_id})
+
+
+@app.route("/api/paper/<exp_id>/apply", methods=["POST"])
+def paper_apply(exp_id):
+    """Confirm step: persist a finished run's result as data/paper/<module>.json, replacing
+    the previous saved/committed numbers. Only reachable once a human has seen that run's
+    diff against the current saved result (the UI's Apply button)."""
+    exp = R.get(exp_id)
+    if not exp:
+        return jsonify({"error": f"unknown experiment {exp_id!r}"}), 404
+    body = request.get_json(force=True, silent=True) or {}
+    job = JB.get(body.get("job") or "")
+    if not job:
+        return jsonify({"error": "unknown or expired job"}), 404
+    if job.get("exp_id") != exp.id:
+        return jsonify({"error": "that job belongs to a different experiment"}), 400
+    if job.get("state") != "done":
+        return jsonify({"error": f"job is {job.get('state')}, not done"}), 400
+    res = job.get("result") or {}
+    try:
+        p = R.save_stats(exp, res)
+    except Exception as e:
+        return jsonify({"saved": False, "error": str(e)}), 500
+    if not p:
+        return jsonify({"saved": False, "error": "not saveable (stub or error result)"}), 400
+    return jsonify({"saved": True, "path": f"data/paper/{p.name}"})
 
 
 @app.route("/api/paper/<exp_id>/stats")
