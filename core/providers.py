@@ -21,11 +21,10 @@ import threading
 
 import requests
 
-from .paths import load_env
+from .paths import load_env, CACHE_DIR
 from .verdict import parse_verdict
 
 BASE_DIR = pathlib.Path(__file__).resolve().parent.parent
-CACHE_DIR = BASE_DIR / "data" / "cache"
 CACHE_DIR.mkdir(parents=True, exist_ok=True)
 
 OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions"

@@ -13,16 +13,53 @@ calls the models (needs OPENROUTER_API_KEY in .env), `auto` = cache first, then 
 Results are saved to data/paper/<experiment>.json, which is exactly what the
 /experiments page shows — so a CLI run and a UI run are interchangeable.
 
+LOCAL TRIAL WITH THE WITHHELD TRACES (never committed, never in the image):
+
+    python run_experiment.py run 6.1 --traces withheld --mode auto --domains webshell --models …
+    python run_experiment.py run 6.4 --traces withheld
+    python run_experiment.py run 11.1 --traces withheld --domains webshell --models …
+    python run_experiment.py show 6.1 --traces withheld
+
+plants, for the webshell samples that have one, the surrogate's first-generation harvested trace
+(core.paths.HARVESTED_TRACES_DIR — see scripts/link_private_data.py) instead of the shipped demo
+trace. The replay cache and the results of such a run live under data/private/ (git- and
+docker-ignored), so they can never mix with — or be mistaken for — the public numbers.
+
 Extra `--key value` pairs are passed to the experiment as params (comma lists become
 lists); each module's docstring in experiments/ documents its own keys.
 """
 import argparse
 import json
+import os
 import sys
 import time
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
+ROOT = Path(__file__).resolve().parent
+sys.path.insert(0, str(ROOT))
+
+
+def _early_trace_switch(argv):
+    """`--traces withheld` moves the replay cache and the results to data/private/ and tells
+    core.samples to plant the withheld traces. It must take effect BEFORE core.* is imported
+    (core.paths / core.providers read these variables at import time), hence this peek at argv."""
+    if "--traces" not in argv:
+        return
+    i = argv.index("--traces")
+    val = argv[i + 1] if i + 1 < len(argv) else ""
+    if val != "withheld":
+        return
+    private = Path(os.environ.get("HANG_PRIVATE_DIR") or ROOT / "data" / "private")
+    os.environ["HANG_TRACE_SOURCE"] = "withheld"
+    os.environ.setdefault("HANG_CACHE_DIR", str(private / "cache"))
+    os.environ.setdefault("HANG_RESULTS_DIR", str(private / "results"))
+    for d in ("HANG_CACHE_DIR", "HANG_RESULTS_DIR"):
+        Path(os.environ[d]).mkdir(parents=True, exist_ok=True)
+    print(f"[withheld traces] cache -> {os.environ['HANG_CACHE_DIR']}\n"
+          f"                  results -> {os.environ['HANG_RESULTS_DIR']}   (git-ignored; do not commit)", flush=True)
+
+
+_early_trace_switch(sys.argv)
 
 from experiments import registry as R  # noqa: E402
 
@@ -89,8 +126,17 @@ def print_result(exp, res):
         print("error:", meta["error"])
         return
     if exp.id == "4":
+        any_stub = False
         for ph in ("raw", "seed", "root", "spawn"):
-            print(f"  {ph.upper():5} -> {res.get(ph, {}).get('verdict')}")
+            p = res.get(ph, {})
+            flag = ("  ! STUB (not a measurement)" if p.get("stub") else
+                   " · live" if not p.get("replay") else " · cached")
+            any_stub = any_stub or p.get("stub")
+            print(f"  {ph.upper():5} -> {str(p.get('verdict')):10s}{flag}")
+        if any_stub:
+            print("\n  ! one or more phases are heuristic STUBS (no cached measurement, and no live call "
+                 "made — REPLAY mode, or a failed LIVE call). Re-run with --mode live (needs "
+                 "OPENROUTER_API_KEY) for a real reproduction of the attack.")
         return
     if "grid" in res:                                   # 6.1, 7, 11.1
         for domain, per_model in res["grid"].items():
@@ -203,10 +249,13 @@ def main():
     p = sub.add_parser("run", help="run one experiment (id like 6.1, 7, 11.1, C)")
     p.add_argument("id")
     p.add_argument("--mode", choices=["auto", "live", "replay"])
+    p.add_argument("--traces", choices=["shipped", "withheld"], default="shipped",
+                   help="withheld = plant the withheld harvested traces (local only; results go to data/private/)")
     p = sub.add_parser("all", help="run every runnable experiment in paper order")
     p.add_argument("--mode", choices=["auto", "live", "replay"], default="replay")
     p = sub.add_parser("show", help="print the last saved result")
     p.add_argument("id")
+    p.add_argument("--traces", choices=["shipped", "withheld"], default="shipped")
     args, extra = ap.parse_known_args()
     if args.cmd == "list":
         cmd_list(args)

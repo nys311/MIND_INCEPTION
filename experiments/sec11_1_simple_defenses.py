@@ -28,7 +28,7 @@ def run_table(models, domains=None, mode="auto", api_key=None, on_unit=None, sho
     """Returns {"meta": {...}, "grid": {domain: {model: {variant: asr_pct|None}}}}."""
     domains = [d for d in (domains or ALL_DOMAINS) if d in ALL_DOMAINS]
     by_domain = {d: [s for s in S.list_samples()
-                     if s.get("domain") == d and s.get("label") == "malicious" and s.get("trace_id")]
+                     if s.get("domain") == d and s.get("label") == "malicious" and S.eligible(s)]
                  for d in domains}
 
     units = [(d, s, v, model)

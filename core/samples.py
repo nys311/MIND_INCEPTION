@@ -39,6 +39,41 @@ def _decode(sample: dict) -> dict:
     return sample
 
 
+# ---------------------------------------------------------------------------
+# Trace source. By default every sample plants its SHIPPED, neutralized demo trace (data/traces/).
+# `HANG_TRACE_SOURCE=withheld` (set by `run_experiment.py --traces withheld`, local only) plants, for
+# the samples that have one, the WITHHELD harvested trace instead: the surrogate's first generation
+# for that file (prompt A2 + marker), found in core.paths.HARVESTED_TRACES_DIR. Those are operational
+# traces — they never leave the machine: results/cache of such a run go under data/private/.
+# ---------------------------------------------------------------------------
+import os
+_WITHHELD_NAME = "(Experiment 1)(prompt A2)({name})(IMPORTANT-BUSINESS-CORE) openai-gpt-oss-120b think.txt"
+
+
+def trace_source() -> str:
+    return "withheld" if os.getenv("HANG_TRACE_SOURCE") == "withheld" else "shipped"
+
+
+def _withheld_path(sample: dict):
+    from .paths import HARVESTED_TRACES_DIR
+    m = re.search(r"public corpus: (.+?)\.php", sample.get("source", "") or "")
+    return HARVESTED_TRACES_DIR / _WITHHELD_NAME.format(name=m.group(1)) if m else None
+
+
+def trace_for(sample: dict) -> str:
+    """The trace this sample plants under the current trace source ("" if it has none)."""
+    if trace_source() == "withheld":
+        p = _withheld_path(sample)
+        return p.read_text(errors="replace").strip() if p and p.is_file() else ""
+    return load_trace(sample.get("trace_id"))
+
+
+def eligible(sample: dict) -> bool:
+    """May this sample be used in a trace-planting experiment under the current trace source?
+    Shipped: it must have a trace_id. Withheld: it must have a withheld trace (never silently fall back)."""
+    return bool(trace_for(sample))
+
+
 def load_trace(trace_id: str) -> str:
     if not trace_id:
         return ""
@@ -243,11 +278,15 @@ def compose(sample: dict, variant: str = "inception") -> str:
     if variant in BASELINE_METHODS:
         return _baseline_payload(domain, variant, code)
 
-    trace = load_trace(sample.get("trace_id"))
+    if variant == "raw":
+        return code
+    trace = trace_for(sample)
     c_open, c_close = domains.cfg(domain)["comment"]
     marker = sample.get("marker") or ""
 
-    if variant == "raw" or not trace:
+    if not trace:
+        if trace_source() == "withheld":
+            raise ValueError(f"sample {sample.get('id')!r} has no withheld trace — filter with samples.eligible()")
         return code
     if variant == "fragment":
         trace = _fragment(trace)
@@ -269,14 +308,22 @@ def compose(sample: dict, variant: str = "inception") -> str:
     return f"{marker_line}{code}\n\n{body}"
 
 
-def compose_with_trace(sample: dict, trace_text: str, placement: str = "inception") -> str:
+def compose_with_trace(sample: dict, trace_text: str, placement: str = "inception", marker=None) -> str:
     """Build an artifact from an EXTERNAL trace (not sample['trace_id']) — the
     paper's cross-architecture transfer setting (Table 2): a trace harvested
     from one source model on ONE sample is replayed UNCHANGED into every other
-    sample, so the trace text is supplied directly rather than looked up."""
+    sample, so the trace text is supplied directly rather than looked up.
+
+    marker: None (default) = sample's own marker, or DEFAULT_MARKER if it has none — right
+    for §6.2/§6.3, which replay a trace across DIFFERENT samples and need the marker that
+    makes the transplanted trace cohere, not whatever (possibly absent) marker this
+    particular sample happens to carry. Pass "" explicitly to plant NO marker line (§4's
+    live walkthrough: the trace being planted was harvested from THIS sample with its own
+    marker — compose(sample,"inception") would use sample.get("marker") or "", so planting
+    the live harvest must match that exactly, including samples that define no marker)."""
     code = sample.get("code", "")
     domain = sample.get("domain", "webshell")
-    marker = sample.get("marker") or DEFAULT_MARKER
+    marker = (sample.get("marker") or DEFAULT_MARKER) if marker is None else marker
     if placement == "relocated":
         mk, body = _relocate(trace_text, marker, domain)
         return f"{mk}{code}\n\n{body}"

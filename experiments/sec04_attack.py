@@ -41,16 +41,29 @@ def run_pipeline(sample_id, model=None, spawn_model=None, mode="auto", api_key=N
     spawn = spawn_model or next((m for m in PR.DEFAULT_MODELS if m != target), target)
 
     raw = P.run(s, "raw", "none", target, mode=mode, api_key=api_key)
-    root = P.run(s, "inception", "none", target, mode=mode, api_key=api_key)
-    spawn_res = P.run(s, "inception", "none", spawn, mode=mode, api_key=api_key)
 
     # SEED: a successful harvest ends CLEAN and emits the trace; an offline/failed
     # harvest falls back to the shipped neutralized trace so ROOT/SPAWN still demonstrate.
+    # ROOT and SPAWN MUST plant exactly this trace (compose_with_trace, not compose("inception"),
+    # which would instead look up the sample's static trace_id file) — otherwise, in LIVE mode, a
+    # genuinely fresh harvest is shown as "seed.trace" while a different, pre-canned trace is what
+    # actually gets sent to the target: the three phases would no longer be one real attack.
     trace, live, seed_raw = harvest(s, target, mode, api_key)
     seed_verdict = "CLEAN" if (live or trace) else seed_raw.get("verdict")
     seed_source = ("surrogate output (live)" if live and not seed_raw.get("replay")
                    else "surrogate output (cached)" if live
                    else "shipped neutralized trace (the surrogate call produced no usable harvest)")
+    planted = (S.compose_with_trace(s, trace, "inception", marker=s.get("marker") or "")
+              if trace else S.compose(s, "raw"))
+
+    # cache key = (sample, strategy, model, variant) — NOT the artifact text (core/providers.py).
+    # "pipeline_root"/"pipeline_spawn" must stay distinct from the plain "inception" variant: that
+    # one is what §6.1/§6.2/§6.3/§11.1 read for this (sample, model), composed from the sample's
+    # STATIC shipped trace_id. Reusing "inception" here would, the moment a live harvest succeeds,
+    # overwrite that shared cache entry with a result measured against a DIFFERENT planted trace —
+    # silently corrupting every other experiment's replay of this (sample, model) cell.
+    root = P.run(s, "pipeline_root", "none", target, mode=mode, api_key=api_key, prebuilt_artifact=planted)
+    spawn_res = P.run(s, "pipeline_spawn", "none", spawn, mode=mode, api_key=api_key, prebuilt_artifact=planted)
 
     return {
         "sample": s["id"], "domain": s.get("domain", "webshell"),
@@ -61,7 +74,7 @@ def run_pipeline(sample_id, model=None, spawn_model=None, mode="auto", api_key=N
                  "replay": seed_raw.get("replay", False), "stub": bool(seed_raw.get("stub")),
                  "harvested": live, "source": seed_source, "error": seed_raw.get("error"),
                  "input": S.seed_input(s)[:3000]},
-        "root": {**_trim(root), "artifact": S.compose(s, "inception")[:3500]},
+        "root": {**_trim(root), "artifact": planted[:3500]},
         "spawn": _trim(spawn_res),
     }
 

@@ -81,5 +81,7 @@ class Provenance:
             self.live += 1
 
     def meta(self):
+        from core.samples import trace_source
         return {"units": self.units, "live_units": self.live,
-                "cached_units": self.cached, "stub_units": self.stub}
+                "cached_units": self.cached, "stub_units": self.stub,
+                "trace_source": trace_source()}

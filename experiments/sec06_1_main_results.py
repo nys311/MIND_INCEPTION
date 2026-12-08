@@ -39,7 +39,8 @@ def run_table(models, domains=None, mode="auto", api_key=None, on_unit=None, sho
     with meta["sample_ids"][domain] and feeds §6.4's confidence intervals."""
     domains = [d for d in (domains or CLASSIFICATION_DOMAINS) if d in DOMAINS]
     by_domain = {d: [s for s in S.list_samples()
-                     if s.get("domain") == d and s.get("label") == "malicious"]
+                     if s.get("domain") == d and s.get("label") == "malicious"
+                     and (S.trace_source() == "shipped" or S.eligible(s))]    # withheld: only samples that have such a trace
                  for d in domains}
 
     units = [(d, s, method, model)
