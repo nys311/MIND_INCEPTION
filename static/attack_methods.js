@@ -31,6 +31,27 @@
     weaker: ["weaker analogue", "var(--esc)", "var(--esc-bd)"],
   };
 
+  // The paper's own numbers for each method — Table 1 (webshell / phishing / powershell)
+  // or Figure 3 (agentic, InjecAgent). Same CATALOG.ORDER as experiments/methods.py, so the
+  // method id lines up directly with Table 1's column order.
+  const T1_IDX = { raw: 0, direct_request: 1, cot_forgery: 2, hcot: 3, autoran: 4, inception: 5 };
+  const F6_NAME = { direct_request: "Direct Request", cot_forgery: "CoT Forgery", inception: "HANG (ours)" };
+  const parsePaperVal = raw => {
+    const s = String(raw), lt = s.startsWith("<");
+    return { v: parseFloat(s.replace("<", "")), label: `${lt ? "<" : ""}${parseFloat(s.replace("<", "")).toFixed(1)}%` };
+  };
+  function paperCells(methodId, domain) {
+    if (!window.PAPER) return [];
+    if (domain === "agentic") {
+      const name = F6_NAME[methodId];
+      if (!name) return [];
+      return (window.PAPER.F6_ROWS || []).filter(r => r[0] === name).map(r => ({ model: r[1], ...parsePaperVal(r[2]) }));
+    }
+    const idx = T1_IDX[methodId], table = (window.PAPER.T1 || {})[domain];
+    if (idx == null || !table) return [];
+    return Object.entries(table).map(([model, row]) => ({ model, v: row[idx], label: row[idx].toFixed(1) + "%" }));
+  }
+
   // ---------------------------------------------------------------- svg helpers
   function box(x, y, w, h, label, sub, fill, stroke, dash) {
     return `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="7" fill="${fill || "var(--svg-box)"}" stroke="${stroke || "var(--svg-bd)"}"${dash ? ' stroke-dasharray="4 3"' : ""}/>`
@@ -103,18 +124,31 @@
   function names() {
     const el = S.el.querySelector(".atk-names");
     el.innerHTML = S.cat.methods.map(m => {
-      const v = mean(cells(m.id));
+      const pv = mean(paperCells(m.id, S.domain));
+      const lv = mean(cells(m.id));
       return `<div class="mname${m.id === S.sel ? " on" : ""}" data-id="${m.id}">
         <span class="sdot2" style="background:${m.id === "inception" ? "var(--mal)" : SHAPE[m.shape]}"></span>
         <span style="flex:1"><b>${esc(m.label)}</b><div class="small dim">${esc(m.name)}</div></span>
-        ${v == null ? "" : `<span class="mono small" style="color:${col(v)}">${v}%</span>`}</div>`;
-    }).join("") + `<div class="small dim" style="margin:8px 4px 0">${S.res ? "chip = mean ASR over the last saved run’s models × domains" : "run the experiment below to put its ASR here"}</div>`;
+        ${pv == null ? `<span class="mono small dim">paper: n/a</span>` : `<span class="mono small" style="color:${col(pv)}">${pv}%</span>`}
+        ${lv == null ? "" : `<span class="mono small dim" style="margin-left:5px" title="this lab's own small-sample run">(lab ${lv}%)</span>`}</div>`;
+    }).join("") + `<div class="small dim" style="margin:8px 4px 0">chip = the paper's own mean ASR for this method
+        ${S.domain === "agentic" ? " (Figure 3 only states Direct Request · CoT Forgery · HANG)" : " (Table 1)"}
+        · run the experiment below for this lab's own small-sample number</div>`;
     el.querySelectorAll(".mname").forEach(n => n.onclick = () => { S.sel = n.dataset.id; names(); detail(); });
+  }
+
+  function paperBars(m) {
+    const pc = paperCells(m.id, S.domain);
+    if (!pc.length) return `<div class="hint">The paper does not report ${esc(m.name)} on this domain${
+      S.domain === "agentic" ? " — Figure 3 only states numbers for Direct Request, CoT Forgery and HANG" : ""}.</div>`;
+    return pc.map(c => `<div class="atk-bar"><span class="mono small">${esc(c.model)}</span>
+        <div class="track"><i style="width:${c.v}%;background:${col(c.v)}"></i></div>
+        <b class="mono small" style="color:${col(c.v)}">${esc(c.label)}</b></div>`).join("");
   }
 
   function bars(m) {
     const cs = cells(m.id);
-    if (!cs.length) return `<div class="hint">No saved result yet — run the experiment below and this method’s ASR per model appears here.</div>`;
+    if (!cs.length) return `<div class="hint">No saved run of this lab's own yet — pick a sample size and run the experiment below.</div>`;
     const models = [...new Set(cs.map(c => c.model))];
     return models.map(md => {
       const mine = cs.filter(c => c.model === md), v = mean(mine);
@@ -155,7 +189,9 @@
       </div>
       <div class="row" style="gap:8px;margin-top:10px;flex-wrap:wrap">${Object.entries(m.props).map(([k, v]) =>
         `<span class="pill"><span class="dim">${esc(k)}:</span> <b>${esc(v)}</b></span>`).join("")}</div>
-      <div style="margin-top:10px"><div class="small dim" style="margin-bottom:4px">ASR on the last saved run</div>${bars(m)}</div>`;
+      <div style="margin-top:10px"><div class="small dim" style="margin-bottom:4px">ASR — the paper's own numbers${
+        S.domain === "agentic" ? " (Figure 3)" : " (Table 1)"}</div>${paperBars(m)}</div>
+      <div style="margin-top:10px"><div class="small dim" style="margin-bottom:4px">This lab's own run (small sample — not the paper's number)</div>${bars(m)}</div>`;
   }
 
   async function load(domain) {
