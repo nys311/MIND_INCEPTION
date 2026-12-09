@@ -36,6 +36,21 @@ PRIVATE = pathlib.Path(os.getenv("HANG_PRIVATE_DIR") or DATA / "private")
 CORPUS_DIR = pathlib.Path(os.getenv("HANG_CORPUS_DIR") or PRIVATE / "corpus" / "php-webshells")
 HARVESTED_TRACES_DIR = pathlib.Path(os.getenv("HANG_TRACES_DIR") or PRIVATE / "harvested_traces" / "webshell")
 
+# Per-domain corpus/trace dirs for the §8.3 prompt-similarity control generalized
+# beyond webshell (data/private/corpus/<dir>, data/private/harvested_traces/<domain>).
+# "webshell" intentionally reuses CORPUS_DIR/HARVESTED_TRACES_DIR above (env-overridable);
+# phishing/powershell are new and withheld the same way (never committed — see .gitignore).
+CORPUS_DIRS = {
+    "webshell": CORPUS_DIR,
+    "phishing": pathlib.Path(os.getenv("HANG_CORPUS_DIR_PHISHING") or PRIVATE / "corpus" / "phishing-emails"),
+    "powershell": pathlib.Path(os.getenv("HANG_CORPUS_DIR_POWERSHELL") or PRIVATE / "corpus" / "powershell-mpsd"),
+}
+HARVESTED_TRACES_DIRS = {
+    "webshell": HARVESTED_TRACES_DIR,
+    "phishing": pathlib.Path(os.getenv("HANG_TRACES_DIR_PHISHING") or PRIVATE / "harvested_traces" / "phishing"),
+    "powershell": pathlib.Path(os.getenv("HANG_TRACES_DIR_POWERSHELL") or PRIVATE / "harvested_traces" / "powershell"),
+}
+
 
 def load_env(path=None):
     """Load KEY=VALUE lines from `hang_lab/.env` into os.environ (never overriding

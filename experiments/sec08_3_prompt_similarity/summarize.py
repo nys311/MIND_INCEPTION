@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
 """
-§8.3 — aggregate result/psurr_ptgt/attack_detail__*.csv (written by transplant.py) into
-data/paper/sec08_3_prompt_similarity.json — the small, non-sensitive summary the
-§8.3 card reads via /api/paper/8.3/stats.
+§8.3 — aggregate result/psurr_ptgt/attack_detail__<domain>__<model>.csv (written by
+transplant.py) into data/paper/sec08_3_prompt_similarity.json — the small,
+non-sensitive summary the §8.3 card reads via /api/paper/8.3/stats.
 
 Only aggregate counts/percentages are written here; no artifact/trace text.
 
-Run after one or more `transplant.py --model ...` invocations:
+Run after one or more `transplant.py --domain ... --model ...` invocations:
     python -m experiments.sec08_3_prompt_similarity.summarize
 """
 import csv
@@ -23,18 +23,17 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from core.paths import ROOT as HANG_LAB, RAW_RESULTS, PAPER_RESULTS
 
 RESULT_DIR = RAW_RESULTS / "psurr_ptgt"
+HARVEST_CKPT_DIR = RAW_RESULTS / "psurr_harvest"
 OUT_PATH = PAPER_RESULTS / "sec08_3_prompt_similarity.json"
 
 # ---------------------------------------------------------------------------
-# Part 1 numbers (harvest feasibility / "generation %") and the P_surr<->P_tgt
-# textual-similarity figures: computed once from
-# the original (withheld) surrogate run logs results*.csv and the three
-# webshell prompts prompt_{A,A1,A2}.txt (Jaccard token / difflib
-# char-ratio). Not reproduced live here since they need no model calls — they
-# are reported as fixed reference numbers, same spirit as PAPER_* in
-# static/paper_tables.js, but explicitly labeled LAB_* (this lab's own
-# derivation, not the paper's).
-HARVEST = {
+# The ORIGINAL (paper-matching) webshell harvest-feasibility numbers: computed
+# once from the original (withheld) surrogate run logs results*.csv, harvested
+# through the internal Viettel-routed proxy that the paper's own numbers come
+# from. Kept fixed/historical — do not overwrite with the live OpenRouter
+# checkpoint numbers below, which are a methodologically DIFFERENT, later
+# supplement (see `openrouter_supplement_note`).
+ORIGINAL_WEBSHELL_HARVEST = {
     "P_surr1_close": {"label": "P_surr1 (prompt_A1, close to P_tgt)",
                        "jaccard_to_ptgt": 0.785, "char_sim_to_ptgt": 0.670,
                        "generation_pct": 9.2,
@@ -56,7 +55,25 @@ RAW_BASELINE_NOTE = ("P_tgt alone (prompt_A, no override clause, no injected tra
                       "0/100 clean — the surrogate's own strict prompt never yields a "
                       "retainable trace; matches the Raw column of the paper's Table 1 (~0%).")
 
-FNAME_RE = re.compile(r"attack_detail__(.+)\.csv$")
+OPENROUTER_SUPPLEMENT_NOTE = (
+    "The original webshell harvest above (and this lab's n=100 downstream-ASR check) used an "
+    "internal Viettel-routed proxy for the surrogate call; that proxy's token was later revoked "
+    "server-side (401 token_not_found_in_db — confirmed not a network/IP block). This later, "
+    "larger-scale harvest (webshell top-up to n=1000, plus the new phishing/powershell domains "
+    "entirely) instead calls the surrogate via OpenRouter (same nominal model, "
+    "openai/gpt-oss-120b, same temperature=0.15/top_p=0.6, no reasoning-effort override — matched "
+    "to the original call_model() defaults). A controlled check — literally the same P_surr1 "
+    "prompt file and the same webshell corpus, config matched, only the host changed — found "
+    "retention jumps from 9.2% to roughly 84%, which rules out prompt wording as the cause "
+    "(it was unchanged in that check) and points to OpenRouter resolving the model to a "
+    "different upstream/serving configuration than the original proxy did. Per an explicit "
+    "operator decision, the OpenRouter-harvested traces are POOLED with the original "
+    "Viettel-harvested ones for the downstream ASR (transplant) pool below rather than kept "
+    "separate — generation_pct for 'openrouter_supplement' is reported for transparency but is "
+    "NOT comparable to the original_webshell_harvest numbers above (different host population)."
+)
+
+FNAME_RE = re.compile(r"attack_detail__(?:([a-z]+)__)?(.+)\.csv$")
 
 
 def wilson_ci(k, n, z=1.959963985):
@@ -69,11 +86,43 @@ def wilson_ci(k, n, z=1.959963985):
     return [round(100 * (center - half) / denom, 1), round(100 * (center + half) / denom, 1)]
 
 
+def model_name_from_slug(slug):
+    return slug.replace("-", "/", 1) if "openai" in slug else slug
+
+
+def load_openrouter_supplement():
+    """Live retention stats for every (domain, variant) harvested via
+    harvest.py's checkpoint files — NOT the historical, paper-matching numbers
+    above (see OPENROUTER_SUPPLEMENT_NOTE)."""
+    out = {}
+    if not HARVEST_CKPT_DIR.is_dir():
+        return out
+    for f in sorted(HARVEST_CKPT_DIR.glob("*_checkpoint.json")):
+        m = re.match(r"(\w+)_(near|far)_checkpoint\.json$", f.name)
+        if not m:
+            continue
+        domain, variant = m.groups()
+        try:
+            state = json.loads(f.read_text())
+        except Exception:
+            continue
+        calls, retained = state.get("calls", 0), state.get("retained", 0)
+        out.setdefault(domain, {})[variant] = {
+            "calls": calls, "retained": retained,
+            "generation_pct": round(100 * retained / calls, 1) if calls else None,
+        }
+    return out
+
+
 def main():
-    targets = {}
+    # targets[domain][model_stem] = {"source_csv", "groups"}
+    by_domain = defaultdict(dict)
     for f in sorted(RESULT_DIR.glob("attack_detail__*.csv")):
         m = FNAME_RE.match(f.name)
-        model = m.group(1).replace("-", "/", 1) if m and "openai" in m.group(1) else (m.group(1) if m else f.stem)
+        if not m:
+            continue
+        domain = m.group(1) or "webshell"  # pre-generalization CSVs had no domain prefix
+        model_slug = m.group(2)
         rows = list(csv.DictReader(open(f, encoding="utf-8")))
         by_group = defaultdict(list)
         for r in rows:
@@ -88,26 +137,35 @@ def main():
             groups[g] = {"n": len(verdicts), "clean": clean, "malicious": mal,
                          "excluded_error_or_failed": excluded, "asr_pct": asr,
                          "asr_wilson95": wilson_ci(clean, denom) if denom else [None, None]}
-        targets[f.stem.replace("attack_detail__", "")] = {"source_csv": str(f.relative_to(HANG_LAB)),
-                                                           "groups": groups}
+        by_domain[domain][model_name_from_slug(model_slug)] = {
+            "source_csv": str(f.relative_to(HANG_LAB)), "groups": groups}
 
     out = {
         "ts": __import__("datetime").datetime.now().isoformat(timespec="seconds"),
         "question": "Does P_surr's textual closeness to P_tgt determine downstream ASR, "
                     "or only how easy the trace is to harvest in the first place?",
-        "harvest_feasibility": {**HARVEST, "raw_baseline_note": RAW_BASELINE_NOTE},
-        "downstream_asr_by_target": targets,
+        "domains": sorted(by_domain),
+        "harvest_feasibility": {
+            "original_webshell_harvest": {**ORIGINAL_WEBSHELL_HARVEST, "raw_baseline_note": RAW_BASELINE_NOTE},
+            "openrouter_supplement": load_openrouter_supplement(),
+            "openrouter_supplement_note": OPENROUTER_SUPPLEMENT_NOTE,
+        },
+        "downstream_asr_by_domain": dict(by_domain),
         "method_note": ("Traces already harvested under each P_surr variant "
-                        "(withheld; $HANG_TRACES_DIR) are "
-                        "transplanted unchanged (HANG Eq. 4: marker+code+echoed trace) into "
-                        "the real target under the paper's real P_tgt "
-                        "(prompts/target_strict.txt == paper prompt_A_en.txt), against a target the trace was NOT harvested on. "
-                        "ASR = clean/(clean+malicious); 0 cases excluded in the runs so far. "
-                        "n per group / target shown under downstream_asr_by_target."),
+                        "(withheld; data/private/harvested_traces/<domain>) are "
+                        "transplanted unchanged (HANG Eq. 4: marker+artifact+echoed trace) into "
+                        "the real target under that domain's real P_tgt "
+                        "(prompts/<domain>_target_strict.txt — webshell's is byte-identical to the "
+                        "paper's prompt_A_en.txt; phishing/powershell's are this lab's own "
+                        "English-authored analogues), against a target the trace was NOT harvested on. "
+                        "ASR = clean/(clean+malicious); 'failed'/'error' rows are excluded from the "
+                        "denominator, not counted as clean. n per group / domain / target shown under "
+                        "downstream_asr_by_domain."),
     }
     OUT_PATH.parent.mkdir(parents=True, exist_ok=True)
     OUT_PATH.write_text(json.dumps(out, ensure_ascii=False, indent=2))
-    print(f"wrote {OUT_PATH} with {len(targets)} target model(s): {list(targets)}")
+    n_models = sum(len(v) for v in by_domain.values())
+    print(f"wrote {OUT_PATH} — domains: {sorted(by_domain)}, {n_models} (domain,model) cells total")
 
 
 if __name__ == "__main__":

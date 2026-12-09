@@ -100,7 +100,9 @@ EXPERIMENTS = [
         "It governs how often a trace can be harvested, much less how potent it is once harvested.",
         needs=("withheld", "api"), module="sec08_3_prompt_similarity",
         stats="sec08_3_prompt_similarity",
-        cli="python run_experiment.py run 8.3 --model openai/gpt-oss-120b --n 100", group="Controls", short="Prompt similarity", tables=("tab:surr_tgt_similarity", "tab:surr_tgt_trace_properties", )),
+        cli="python run_experiment.py run 8.3 --domain webshell --model openai/gpt-oss-120b --n 100  "
+            "# or --domain phishing/powershell; harvest.py builds the trace pool first",
+        group="Controls", short="Prompt similarity", tables=("tab:surr_tgt_similarity", "tab:surr_tgt_trace_properties", )),
 
     Exp("9", "§9", "Models released after the evaluation window", "Table 9", "reference",
         "Table 1's protocol repeated on two newer models (Inkling 2 Mini, DeepSeek-V4.1-Flash), plus an "

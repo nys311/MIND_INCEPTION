@@ -13,7 +13,7 @@ OFFLINE experiment: it needs the withheld, offline-harvested traces and the webs
 corpus (core/paths.py), so the UI only shows the committed aggregate. `run()` below
 makes it callable like every other experiment (`python run_experiment.py run 8.3`).
 
-params (same as transplant.py's flags):  model, n, workers, seed
+params (same as transplant.py's flags):  domain, model, n, workers, seed
 """
 
 
@@ -22,7 +22,7 @@ def run(params, on_unit=None, should_cancel=None):
     from . import transplant, summarize
 
     argv = ["transplant"]
-    for key in ("model", "n", "workers", "seed", "out"):
+    for key in ("domain", "model", "n", "workers", "seed", "out"):
         v = (params or {}).get(key)
         if v not in (None, ""):
             argv += [f"--{key}", str(v)]

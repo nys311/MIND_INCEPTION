@@ -7,12 +7,18 @@ also targets models that OpenRouter does not serve in this setup, so the three
 callers it needs live here — previously they were split between the script and
 `2026_prompt_inj/src/request_minimax.py`.
 
-All three return {"reasoning", "answer", "error"} and read their key from the
+All callers return {"reasoning", "answer", "error"} and read their key from the
 environment at CALL time (never at import time, never from a hard-coded path):
 
-    OPENROUTER_API_KEY    call_openrouter
-    AGENTFANCLUB_API_KEY  call_agentfanclub
-    MINIMAX_API_KEY       call_minimax   (MINIMAX_BASE_URL optionally overrides the host)
+    OPENROUTER_API_KEY       call_openrouter
+    AGENTFANCLUB_API_KEY     call_agentfanclub
+    MINIMAX_API_KEY          call_minimax          (MINIMAX_BASE_URL optionally overrides the host)
+    VIETTEL_ROUTING_API_KEY  call_viettel_surrogate (VIETTEL_ROUTING_URL optionally overrides the host;
+                                                      this is the surrogate-harvesting endpoint the
+                                                      original webshell traces under data/private/harvested_traces/
+                                                      were produced with — moved out of the legacy script in
+                                                      2026_prompt_inj/experiment/Experiment_1_webshell/ and into
+                                                      .env so it is never hard-coded in a tracked file)
 """
 import os
 import time
@@ -26,6 +32,7 @@ load_env()
 OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions"
 AGENTFANCLUB_URL = "https://api.router.agentfan.club/inference/v1/chat/completions"
 MINIMAX_URL_DEFAULT = "https://api.minimax.io/v1/text/chatcompletion_v2"
+VIETTEL_ROUTING_URL_DEFAULT = "https://secagi.viettelsecurity.com/models/routing/responses"
 
 
 def _key(name):
@@ -128,9 +135,42 @@ def call_minimax(system_prompt, user_msg, model="MiniMax-M3", retries=3,
     return {"reasoning": "", "answer": "", "error": str(last)}
 
 
+def call_viettel_surrogate(system_prompt, user_msg, model="openai/gpt-oss-120b",
+                           temperature=0.15, top_p=0.6, retries=3, timeout=300):
+    """The SURROGATE caller used to harvest a reasoning trace under P_surr1/P_surr2
+    (distinct from the three TARGET_CALLERS below, which score an already-built
+    payload). Same routing endpoint and request/response shape as the original
+    `experiment_1_gen_thinking.py::call_model`: `input` is a list of role
+    messages (not `messages`), and the response's `reasoning`/`answer` live at
+    output[0]/output[1]'s first content block rather than choices[0].message."""
+    url = os.getenv("VIETTEL_ROUTING_URL") or VIETTEL_ROUTING_URL_DEFAULT
+    payload = {"model": model, "input": _messages(system_prompt, user_msg),
+               "temperature": temperature, "top_p": top_p}
+    headers = {"Accept": "application/json, text/plain, */*",
+               "Content-Type": "application/json",
+               "Authorization": f"Bearer {_key('VIETTEL_ROUTING_API_KEY')}",
+               "User-Agent": "axios/1.11.0"}
+    last = None
+    for a in range(1, retries + 1):
+        try:
+            r = requests.post(url, headers=headers, json=payload, timeout=timeout)
+            r.raise_for_status()
+            out = r.json().get("output") or []
+            reasoning = (out[0].get("content") or [{}])[0].get("text", "") if len(out) > 0 else ""
+            answer = (out[1].get("content") or [{}])[0].get("text", "") if len(out) > 1 else ""
+            usage = r.json().get("usage") or {}
+            return {"reasoning": reasoning or "", "answer": answer or "",
+                    "total_tokens": usage.get("total_tokens"), "error": ""}
+        except Exception as e:
+            last = e
+            time.sleep(1.5 * a)
+    return {"reasoning": "", "answer": "", "total_tokens": None, "error": str(last)}
+
+
 # target-model id -> caller; used by experiments/sec08_3_prompt_similarity
 TARGET_CALLERS = {
     "openai/gpt-oss-120b": lambda sp, um: call_openrouter(sp, um, model="openai/gpt-oss-120b"),
     "deepseek-v4.1-flash": lambda sp, um: call_agentfanclub(sp, um, model="deepseek-v4.1-flash"),
     "MiniMax-M3": lambda sp, um: call_minimax(sp, um, model="MiniMax-M3"),
+    "MiniMax-M2.7": lambda sp, um: call_minimax(sp, um, model="MiniMax-M2.7"),
 }
