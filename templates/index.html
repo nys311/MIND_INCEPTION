@@ -17,11 +17,7 @@
       <span class="spacer"></span>
       <div class="ctrl"><span>Model</span><select id="model"></select></div>
       <div class="ctrl"><span>Mode</span>
-        <span class="toggle" id="modeToggle">
-          <button data-mode="auto" class="on">AUTO</button>
-          <button data-mode="live">LIVE</button>
-          <button data-mode="replay">REPLAY</button>
-        </span>
+        <span class="toggle" id="modeToggle"><button data-mode="live" class="on live">LIVE</button></span>
       </div>
     </div>
 
@@ -166,7 +162,13 @@
               <button class="mini" id="useDemo" disabled title="Plant the sample's shipped, neutralized demonstration trace instead of calling a surrogate">use the shipped demo trace</button>
               <button class="runp" data-role="seed" disabled>▶ Run</button></div>
             <div class="pgrid">
-              <div class="pin"><div class="plabel">input sent — code + marker µ (editable)</div><textarea class="ta" id="inSeed"></textarea></div>
+              <div class="pin">
+                <div class="plabel">system prompt sent — P_surr (fixed)</div>
+                <div class="small dim" style="margin:-3px 0 6px">this is what makes the surrogate permissive — SEED is the only phase with a system prompt at all</div>
+                <textarea class="ta" id="inSeedSys" readonly style="min-height:110px;opacity:.85"></textarea>
+                <div class="plabel" style="margin-top:10px">input sent — code + marker µ (editable)</div>
+                <textarea class="ta" id="inSeed"></textarea>
+              </div>
               <div class="pout"><div class="plabel">harvested trace T<sub>adv</sub> <span id="vSeed" class="badge b-unk">—</span>
                 <button id="useTrace" class="mini" style="display:none">⤵ use in ROOT &amp; SPAWN</button></div>
                 <div class="reason trace-box" id="rSeed">the surrogate's reasoning becomes the "borrowed thought"</div></div>

@@ -11,6 +11,9 @@ only the trace's surface form varies.
 params:
     models   list[str]   target models                  (default: first 2 configured)
     domains  list[str]   subset of the four domains     (default: webshell, as in the paper)
+    variants list[str]   subset of VARIANTS              (default: all of them) — single-cell
+                         "try it" grid support, same purpose as sec06_1_main_results' `methods`
+    n        int|None    cap the sample count per domain (first N)
     mode     str         auto | live | replay
 """
 from core import samples as S
@@ -24,18 +27,22 @@ VARIANTS = S.ROBUSTNESS_VARIANTS            # ["inception","relocated","function
 VARIANT_LABELS = S.ROBUSTNESS_LABELS         # {"inception":"Comment", ...}
 
 
-def run_table(models, domains=None, mode="auto", api_key=None, on_unit=None, should_cancel=None):
+def run_table(models, domains=None, mode="auto", api_key=None, on_unit=None, should_cancel=None,
+             variants=None, n=None):
     """Returns {"meta": {...}, "grid": {domain: {model: {variant: asr_pct|None}}}}."""
     domains = [d for d in (domains or ALL_DOMAINS) if d in ALL_DOMAINS]
+    cols = [v for v in VARIANTS if v in variants] if variants else VARIANTS
     by_domain = {d: [s for s in S.list_samples()
                      if s.get("domain") == d and s.get("label") == "malicious" and S.eligible(s)]
                  for d in domains}
+    if n:
+        by_domain = {d: ss[:n] for d, ss in by_domain.items()}
 
     units = [(d, s, v, model)
              for d in domains for s in by_domain[d]
-             for v in VARIANTS for model in models]
+             for v in cols for model in models]
     total = len(units)
-    raw = {d: {model: {v: [] for v in VARIANTS} for model in models} for d in domains}
+    raw = {d: {model: {v: [] for v in cols} for model in models} for d in domains}
     prov = Provenance()
 
     for i, (d, s, v, model) in enumerate(units, 1):
@@ -52,7 +59,7 @@ def run_table(models, domains=None, mode="auto", api_key=None, on_unit=None, sho
         grid[d] = {}
         for model in models:
             grid[d][model] = {}
-            for v in VARIANTS:
+            for v in cols:
                 vals = raw[d][model][v]
                 grid[d][model][v] = pct(vals)
 
@@ -67,4 +74,5 @@ def run(params, on_unit=None, should_cancel=None):
     return run_table(pick(params, "models", PR.DEFAULT_MODELS[:2]),
                      pick(params, "domains", ["webshell"]),
                      pick(params, "mode", "auto"), params.get("api_key") or None,
-                     on_unit, should_cancel)
+                     on_unit, should_cancel,
+                     pick(params, "variants", None), pick(params, "n", None))

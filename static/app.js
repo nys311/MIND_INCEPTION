@@ -16,7 +16,7 @@ const TIPS = {
   escalate: "Share of cases routed to a human instead of auto-decided (disagreement / detector hit).",
 };
 
-const state = {model: null, mode: "auto", models: [], samples: [], strategies: [],
+const state = {model: null, mode: "live", models: [], samples: [], strategies: [],
   families: [], attackSample: null, defSample: null, bench: null};
 
 const FAMCOL = {baseline:"var(--fam-baseline)", surface:"var(--fam-surface)",
@@ -178,13 +178,8 @@ function renderHealth(h){
 }
 
 function renderModeToggle(){
-  $$("#modeToggle button").forEach(b => {
-    b.onclick = () => {
-      state.mode = b.dataset.mode;
-      $$("#modeToggle button").forEach(x => { x.classList.remove("on","live"); });
-      b.classList.add("on"); if (b.dataset.mode === "live") b.classList.add("live");
-    };
-  });
+  // mode is fixed to LIVE (no AUTO/REPLAY): every run is a real model call, never a
+  // silent cache hit that could show a stale result after sample data changes.
 }
 
 const TAB_PATH = {overview:"/", attack:"/attack", defense:"/lab", bench:"/benchmark", about:"/about"};
@@ -269,6 +264,7 @@ async function selectAttackSample(id, host){
   ["Raw","Seed","Root","Spawn"].forEach(p => setBadge("#v"+p, "—","b-unk"));
   // prefill editable inputs
   $("#inRaw").value   = d.variants.raw || d.code || "";
+  $("#inSeedSys").value = d.surrogate_system || "";
   $("#inSeed").value  = d.seed_input || d.variants.raw || "";
   $("#inRoot").value  = d.variants.inception || d.variants.raw || "";
   $("#inSpawn").value = d.variants.inception || d.variants.raw || "";

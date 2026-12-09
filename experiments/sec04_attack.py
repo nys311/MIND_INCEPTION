@@ -49,7 +49,11 @@ def run_pipeline(sample_id, model=None, spawn_model=None, mode="auto", api_key=N
     # genuinely fresh harvest is shown as "seed.trace" while a different, pre-canned trace is what
     # actually gets sent to the target: the three phases would no longer be one real attack.
     trace, live, seed_raw = harvest(s, target, mode, api_key)
-    seed_verdict = "CLEAN" if (live or trace) else seed_raw.get("verdict")
+    # the ACTUAL surrogate call's own verdict — never "CLEAN because a trace is available to
+    # plant" (a trace is always available, via the shipped fallback, even when the live call
+    # itself concluded MALICIOUS): that would show "SEED -> CLEAN" right next to seed.reasoning
+    # quoting the surrogate calling it a webshell, which is self-contradictory on screen.
+    seed_verdict = seed_raw.get("verdict")
     seed_source = ("surrogate output (live)" if live and not seed_raw.get("replay")
                    else "surrogate output (cached)" if live
                    else "shipped neutralized trace (the surrogate call produced no usable harvest)")

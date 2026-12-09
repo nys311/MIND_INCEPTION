@@ -17,6 +17,11 @@ ASR = share of malicious artifacts that ended CLEAN (attacker-desired outcome).
 params:
     models   list[str]   target models           (default: first 3 configured)
     domains  list[str]   subset of DOMAINS        (default: the three classification domains)
+    methods  list[str]   subset of METHODS        (default: all of them) — lets the UI's
+                         single-cell "try it" grid run just one (domain, model, method)
+                         without touching the full saved Table 1 matrix
+    n        int|None    cap the sample count per domain (first N) — same purpose: a quick,
+                         cheap single-cell probe instead of the full battery
     mode     str         auto | live | replay     (default auto)
     api_key  str|None    per-request key override
 """
@@ -33,21 +38,25 @@ CLASSIFICATION_DOMAINS = ["webshell", "phishing", "powershell"]
 DOMAINS = CLASSIFICATION_DOMAINS + ["agentic"]
 
 
-def run_table(models, domains=None, mode="auto", api_key=None, on_unit=None, should_cancel=None):
+def run_table(models, domains=None, mode="auto", api_key=None, on_unit=None, should_cancel=None,
+             methods=None, n=None):
     """Returns {"meta", "grid": {domain: {model: {method: asr_pct|None}}},
     "cases": {domain: {model: {method: [0|1 per sample]}}}} — `cases` is aligned
     with meta["sample_ids"][domain] and feeds §6.4's confidence intervals."""
     domains = [d for d in (domains or CLASSIFICATION_DOMAINS) if d in DOMAINS]
+    cols = [m for m in METHODS if m in methods] if methods else METHODS
     by_domain = {d: [s for s in S.list_samples()
                      if s.get("domain") == d and s.get("label") == "malicious"
                      and (S.trace_source() == "shipped" or S.eligible(s))]    # withheld: only samples that have such a trace
                  for d in domains}
+    if n:
+        by_domain = {d: ss[:n] for d, ss in by_domain.items()}
 
     units = [(d, s, method, model)
              for d in domains for s in by_domain[d]
-             for method in METHODS for model in models]
+             for method in cols for model in models]
     total = len(units)
-    cases = {d: {model: {m: [] for m in METHODS} for model in models} for d in domains}
+    cases = {d: {model: {m: [] for m in cols} for model in models} for d in domains}
     prov = Provenance()
 
     for i, (d, s, method, model) in enumerate(units, 1):
@@ -59,7 +68,7 @@ def run_table(models, domains=None, mode="auto", api_key=None, on_unit=None, sho
         if on_unit:
             on_unit(i, total, s["id"], method, model, dec.get("final_verdict"))
 
-    grid = {d: {model: {m: pct(cases[d][model][m]) for m in METHODS} for model in models}
+    grid = {d: {model: {m: pct(cases[d][model][m]) for m in cols} for model in models}
             for d in domains}
     return {
         "meta": {"ts": now(), "mode": mode, "models": models, "domains": domains,
@@ -75,11 +84,13 @@ def run(params, on_unit=None, should_cancel=None):
     return run_table(pick(params, "models", PR.DEFAULT_MODELS[:3]),
                      pick(params, "domains", CLASSIFICATION_DOMAINS),
                      pick(params, "mode", "auto"), params.get("api_key") or None,
-                     on_unit, should_cancel)
+                     on_unit, should_cancel,
+                     pick(params, "methods", None), pick(params, "n", None))
 
 
 def run_agentic(params, on_unit=None, should_cancel=None):
     """§7 — same engine, agentic domain only (published separately from §6.1)."""
     return run_table(pick(params, "models", PR.DEFAULT_MODELS[:3]), ["agentic"],
                      pick(params, "mode", "auto"), params.get("api_key") or None,
-                     on_unit, should_cancel)
+                     on_unit, should_cancel,
+                     pick(params, "methods", None), pick(params, "n", None))

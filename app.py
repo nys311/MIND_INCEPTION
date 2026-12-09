@@ -283,6 +283,7 @@ def sample_detail(sid):
         "marker": s.get("marker"), "trace_id": s.get("trace_id"),
         "trace": S.load_trace(s.get("trace_id")),
         "code": s.get("code", ""), "seed_input": S.seed_input(s),
+        "surrogate_system": SURROGATE_SYS,  # P_surr — SEED's actual system prompt (fixed, not per-sample)
         "variants": {v: S.compose(s, v) for v in S.VARIANTS},
     })
 

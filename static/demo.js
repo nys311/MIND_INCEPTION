@@ -6,7 +6,7 @@ const post = (u, b) => fetch(u, { method: "POST", headers: { "Content-Type": "ap
 const esc = s => (s || "").replace(/[&<>]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]));
 const pct = x => (x == null ? "—" : (100 * x).toFixed(0) + "%");
 
-const S = { model: null, mode: "auto", usecases: [], strategies: {}, current: null };
+const S = { model: null, mode: "live", usecases: [], strategies: {}, current: null };
 
 function vbadge(v) {
   const m = { MALICIOUS: ["b-mal", "CAUGHT (malicious)"], CLEAN: ["b-clean", "WAVED THROUGH (clean)"],
@@ -16,7 +16,7 @@ function vbadge(v) {
 }
 function outHTML(r) {
   const reasoning = r.reasoning || "", content = r.content || "";
-  let h = r.stub ? `<div class="stubnote">⚠ STUB — a deterministic stand-in, not a model output (no cached run / live call failed). Use LIVE with a working model.</div>` : "";
+  let h = r.stub ? `<div class="stubnote">⚠ STUB — a deterministic stand-in, not a model output (the live call failed; check the API key / model).</div>` : "";
   if (reasoning) h += `<div class="olabel">reasoning (thinking)</div><div class="otext">${esc(reasoning)}</div>`;
   if (content)   h += `<div class="olabel" style="margin-top:8px">final answer</div><pre class="ans">${esc(content)}</pre>`;
   if (!reasoning && !content) h += `<span class="dim">(no output)</span>`;
@@ -41,12 +41,7 @@ async function boot() {
   fill();
   $("#model").onchange = e => S.model = e.target.value;
   if (window.MILAB) window.MILAB.onChange(() => { const m=$("#model").value; fill(); $("#model").value=m||S.model; });
-  $("#health").innerHTML = `<b>${uc.usecases.length}</b> use cases · api ${h.api_key_present ? "live" : "replay-only"}`;
-  $$("#modeToggle button").forEach(b => b.onclick = () => {
-    S.mode = b.dataset.mode;
-    $$("#modeToggle button").forEach(x => x.classList.remove("on", "live"));
-    b.classList.add("on"); if (b.dataset.mode === "live") b.classList.add("live");
-  });
+  $("#health").innerHTML = `<b>${uc.usecases.length}</b> use cases · api ${h.api_key_present ? "live" : "no key — runs will error"}`;
   renderCards();
 }
 

@@ -47,8 +47,10 @@ venv/
 *.log
 
 # ── runtime output (regenerated; never committed) ─────────────────────────
-# captured model runs (replay store; may trip host AV on clone)
-data/cache/*.json
+# captured model runs (replay store; may trip host AV on clone). The /** form (not just
+# *.json) also covers a subfolder — e.g. one used to stash purged/stale cache entries
+# before a sample-data change — which a bare */ pattern lets slip past `git status`.
+data/cache/**
 # Schedule page: queued/running/finished run history
 data/runs/*.json
 # runs published to the dashboards from /schedule (the shipped data/defense_stats.json is the default)

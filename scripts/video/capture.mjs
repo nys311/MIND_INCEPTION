@@ -210,11 +210,6 @@ try {
   log.push({ raw, root, spawn: spawn_ });
   await hl(null);
 
-  // 7 · measured results + defenses + outro
-  await slide("transfer", 10);
-  await slide("bench", 11);
-  await slide("outro", 8);
-
   const list = frames.map(({ f, dur }) => `file '${f}'\nduration ${dur}`).join("\n") + `\nfile '${frames.at(-1).f}'\n`;
   fs.writeFileSync(path.join(OUT, "frames.txt"), list);
   fs.writeFileSync(path.join(OUT, "run.json"), JSON.stringify({ base: BASE, sample: SAMPLE, target: TARGET, spawn: SPAWN_MODEL, ui_run: log, frames: frames.length, seconds: frames.reduce((a, b) => a + b.dur, 0) }, null, 1));

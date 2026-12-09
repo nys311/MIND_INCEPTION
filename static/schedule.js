@@ -6,7 +6,7 @@ const withKey = b => (window.MILAB ? window.MILAB.body(b) : b);
 const post = (url, body) => api(url, { method: "POST", headers: { "Content-Type": "application/json" },
                                       body: JSON.stringify(withKey(body)) });
 
-const state = { presets: {}, mode: "auto" };
+const state = { presets: {}, mode: "live" };
 
 const STATE_COLOR = { queued: "var(--esc)", running: "var(--accent)", done: "var(--clean)",
                        error: "var(--mal)", cancelled: "var(--mut)" };
@@ -18,21 +18,10 @@ function stateBadge(s) {
 }
 
 function wireModeToggle() {
-  $("#modeToggle").querySelectorAll("button").forEach(b => b.onclick = () => {
-    $("#modeToggle").querySelectorAll("button").forEach(x => x.classList.remove("on", "live"));
-    b.classList.add("on");
-    if (b.dataset.mode === "live") b.classList.add("live");
-    state.mode = b.dataset.mode;
-  });
+  // mode is fixed to LIVE (no AUTO/REPLAY): every queued run is a real model call,
+  // never a silent cache hit that could show a stale result after sample data changes.
 }
-function setMode(mode) {
-  $("#modeToggle").querySelectorAll("button").forEach(b => {
-    const on = b.dataset.mode === mode;
-    b.classList.toggle("on", on);
-    b.classList.toggle("live", on && mode === "live");
-  });
-  state.mode = mode;
-}
+function setMode(mode) { /* no-op: LIVE is the only mode */ }
 
 async function loadPresets() {
   const { presets } = await api("/api/presets");

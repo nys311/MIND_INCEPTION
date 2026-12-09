@@ -19,7 +19,7 @@
                                          body: JSON.stringify(withKey(body)) });
   const pct = v => v == null ? "—" : `${v}%`;
 
-  const S = { mode: localStorage.getItem("milab_mode") || "auto", meta: null, exps: {}, health: null, atk: {} };
+  const S = { mode: "live", meta: null, exps: {}, health: null, atk: {} };
 
   // ------------------------------------------------------------------ result renderers
   // A result is "unverified" when it contains stubs, or when it was saved from a REPLAY run before
@@ -253,7 +253,7 @@
         if (!r.saved) throw new Error(r.error || "not saved");
         box.innerHTML = "";
         const stats = await api(`/api/paper/${encodeURIComponent(card.dataset.id)}/stats`);
-        if (stats.available) showResult(card, stats, "Last saved result");
+        if (stats.available) showResult(card, stats, "This lab's saved run (small sample — not the paper's number)");
       } catch (e) { amsg.textContent = "error: " + e.message; applyBtn.disabled = false; }
     };
   }
@@ -311,6 +311,84 @@
     return p;
   }
 
+  // ------------------------------------------------------------------ "try one cell" grid
+  // A second, independent grid next to the saved result: click a (domain, model, method/variant)
+  // cell to run JUST that cell (optionally capped to N samples/domain) and watch its score land —
+  // never writes anywhere (no /apply call exists for it), so exploring it can never disturb the
+  // saved/committed result shown beside it.
+  const CELL_GRID_IDS = ["6.1", "7", "11.1"];
+  const cellColumns = id => id === "11.1"
+    ? [S.meta.robustness_variants, S.meta.robustness_labels]
+    : [S.meta.methods, S.meta.method_labels];
+  const cellDomains = (id, card) => {
+    if (id === "7") return ["agentic"];
+    const p = readForm(card);
+    return (p.domains && p.domains.length) ? p.domains : (S.meta.classification_domains || []);
+  };
+  const cellModels = card => {
+    const p = readForm(card);
+    return (p.models && p.models.length) ? p.models : (S.meta.models || []).slice(0, 2);
+  };
+
+  function renderCellGrid(card, exp) {
+    const el = $("[data-cellgrid]", card);
+    if (!el) return;
+    const [cols, labels] = cellColumns(exp.id);
+    const doms = cellDomains(exp.id, card), models = cellModels(card);
+    const tables = doms.map(d => {
+      const head = `<thead><tr><th>Model</th>${cols.map(c =>
+        `<th style="text-align:center">${esc(labels[c] || c)}</th>`).join("")}</tr></thead>`;
+      const rows = models.map(m => `<tr><td>${esc(short(m))}</td>${cols.map(c =>
+        `<td style="text-align:center"><button class="cellbtn" type="button" data-d="${esc(d)}" data-m="${esc(m)}" data-c="${esc(c)}" title="run just this cell">—</button></td>`).join("")}</tr>`).join("");
+      return `<div class="small dim" style="margin:8px 0 2px">${esc(d)}</div><div class="scroll"><table>${head}<tbody>${rows}</tbody></table></div>`;
+    }).join("");
+    el.innerHTML = `<div class="row" style="gap:8px;align-items:center;flex-wrap:wrap">
+        <b class="small">Try one cell</b>
+        <label class="small dim">samples/domain <input type="number" min="1" data-celln style="width:56px" placeholder="all"></label>
+      </div>
+      <div class="hint" style="margin:4px 0 8px">Click a cell to run just that (domain, model, method) — never updates the saved result above.</div>
+      ${tables}`;
+    $$(".cellbtn", el).forEach(b => b.onclick = () => runCell(card, exp, b));
+  }
+
+  async function runCell(card, exp, btn) {
+    const grid = btn.closest("[data-cellgrid]");
+    const { d: domain, m: model, c: col } = btn.dataset;
+    const nEl = $("[data-celln]", grid);
+    const n = nEl && nEl.value ? parseInt(nEl.value, 10) : null;
+    const prevTitle = btn.title;
+    btn.disabled = true; btn.innerHTML = '<span class="spin"></span>';
+    const payload = { mode: S.mode, models: [model], domains: [domain] };
+    if (exp.id === "11.1") payload.variants = [col]; else payload.methods = [col];
+    if (n) payload.n = n;
+    try {
+      const r = await post(`/api/paper/${encodeURIComponent(exp.id)}/run`, payload);
+      if (r.error) throw new Error(r.error);
+      const result = await new Promise((resolve, reject) => {
+        const tick = async () => {
+          const j = await api(`/api/jobs/${r.job}`);
+          if (j.error) return reject(new Error(j.error));
+          if (j.state === "done") return resolve(j.result || {});
+          setTimeout(tick, 900);
+        };
+        tick();
+      });
+      const meta = result.meta || {};
+      if (meta.error) throw new Error(meta.error);
+      const cell = (((result.grid || {})[domain] || {})[model] || {});
+      const asr = cell[col];
+      const stub = meta.stub_units || 0;
+      btn.textContent = asr == null ? "—" : `${asr}%${stub ? " ⚠" : ""}`;
+      btn.title = `${meta.live_units || 0} live · ${meta.cached_units || 0} cached · ${stub} stub`;
+      btn.style.color = stub ? "var(--esc)" : "";
+    } catch (e) {
+      btn.textContent = "err"; btn.title = e.message;
+    } finally {
+      btn.disabled = false;
+      if (!btn.title) btn.title = prevTitle;
+    }
+  }
+
   async function run(card) {
     const id = card.dataset.id, btn = $("[data-run]", card), msg = $("[data-msg]", card), prog = $("[data-prog]", card);
     const params = readForm(card);
@@ -344,6 +422,15 @@
   }
 
   // ------------------------------------------------------------------ per-kind card bodies
+  // The paper's own table is always shown, right beside whatever this lab produces for the
+  // same card — never below it, never collapsed — so the two are compared at a glance.
+  function paperrefHTML(exp, flex) {
+    return `<div class="paperref" data-id="${esc(exp.id)}" data-tables="${esc((exp.tables || []).join(","))}"
+        style="flex:${flex || "1 1 320px"};min-width:260px">
+      <div class="small dim" style="margin-bottom:6px;font-weight:700">The paper's own numbers (${esc(exp.paper)})</div>
+      <div class="refbody"><div class="hint">loading…</div></div>
+    </div>`;
+  }
   function body(card, exp) {
     const kind = exp.kind, el = $("[data-body]", card);
     if (kind === "live" || kind === "derived") {
@@ -356,27 +443,51 @@
         <div class="row" style="margin-top:12px"><button class="primary" data-run>${RUN_LABEL[exp.id] || "▶ Run"}</button>
           <span class="small dim" data-msg></span></div>
         <div data-prog style="margin-top:8px"></div>
-        <div data-result style="margin-top:8px"></div>
+        <div style="display:flex;flex-wrap:wrap;gap:16px;margin-top:8px;align-items:flex-start">
+          ${paperrefHTML(exp)}
+          <div data-result style="flex:1 1 320px;min-width:260px"></div>
+          ${CELL_GRID_IDS.includes(exp.id) ? `<div data-cellgrid style="flex:1 1 320px;min-width:260px"></div>` : ""}
+        </div>
         <div data-newrun style="margin-top:8px"></div>`;
       $("[data-run]", card).onclick = () => run(card);
       if (atk) S.atk[exp.id] = window.ATTACKS.mount($("[data-methods]", card), { domain: exp.id === "7" ? "agentic" : "webshell" });
+      if (CELL_GRID_IDS.includes(exp.id)) {
+        renderCellGrid(card, exp);
+        $$("[data-f]", card).forEach(elField => elField.addEventListener("change", () => renderCellGrid(card, exp)));
+      }
     } else if (kind === "interactive") {
       el.innerHTML = `<div class="row"><a class="apibtn" href="${esc(exp.page)}">Open the interactive attack ↗</a>
         <span class="small dim">Step through RAW → SEED → ROOT → SPAWN on one artifact.</span></div>
-        <div data-result></div>`;
+        <div style="display:flex;flex-wrap:wrap;gap:16px;margin-top:8px;align-items:flex-start">
+          ${paperrefHTML(exp)}
+          <div data-result style="flex:1 1 320px;min-width:260px"></div>
+        </div>`;
     } else if (kind === "benchmark") {
-      el.innerHTML = `<div class="row"><a class="apibtn" href="${esc(exp.page)}">Open in Schedule ↗</a>
-        <span class="small dim" data-preset></span></div>`;
+      el.innerHTML = `<div style="display:flex;flex-wrap:wrap;gap:16px;align-items:flex-start">
+          ${paperrefHTML(exp)}
+          <div style="flex:1 1 320px;min-width:260px">
+            <div class="row"><a class="apibtn" href="${esc(exp.page)}">Open in Schedule ↗</a>
+              <span class="small dim" data-preset></span></div>
+          </div>
+        </div>`;
     } else if (kind === "offline") {
-      el.innerHTML = `<div class="hint" style="margin-bottom:8px">Needs withheld material, so it runs only from the terminal
-        (<span class="mono">core/paths.py</span> explains where the inputs go). The last committed aggregate:</div>
-        <div data-psurr></div>`;
+      el.innerHTML = `<div style="display:flex;flex-wrap:wrap;gap:16px;align-items:flex-start">
+          ${paperrefHTML(exp)}
+          <div style="flex:1 1 320px;min-width:260px">
+            <div class="hint" style="margin-bottom:8px">Needs withheld material, so it runs only from the terminal
+            (<span class="mono">core/paths.py</span> explains where the inputs go). The last committed aggregate:</div>
+            <div data-psurr></div>
+          </div>
+        </div>`;
       if (window.PSURR) window.PSURR.mount($("[data-psurr]", card));
     } else {   // reference
       const why = (exp.needs || []).includes("gpu")
         ? "White-box analysis (logits, hidden states, attention) — it needs local model weights and a GPU, so it cannot be re-run through a hosted API."
         : "Built from material that is not distributed with the lab, so only the paper's own numbers are shown.";
-      el.innerHTML = `<div class="hint">${why}${exp.page ? ` <a href="${esc(exp.page)}">Open the related page ↗</a>` : ""}</div>`;
+      el.innerHTML = `<div style="display:flex;flex-wrap:wrap;gap:16px;align-items:flex-start">
+          ${paperrefHTML(exp, "1 1 460px")}
+          <div class="hint" style="flex:1 1 220px;min-width:220px">${why}${exp.page ? ` <a href="${esc(exp.page)}">Open the related page ↗</a>` : ""}</div>
+        </div>`;
     }
   }
 
@@ -394,9 +505,14 @@
   async function loadReference() {
     let ref = null;
     try { ref = await api("/api/paper/reference"); } catch (e) { /* offline */ }
-    $$("details.paperref").forEach(d => {
+    $$(".paperref").forEach(d => {
       const box = $(".refbody", d), labels = (d.dataset.tables || "").split(",").filter(Boolean);
-      if (!labels.length) { d.style.display = "none"; return; }
+      const exp = S.exps[d.dataset.id];
+      if (!labels.length) {
+        box.innerHTML = `<div class="hint">The paper presents this as <b>${esc((exp && exp.paper) || "a figure")}</b>, not a table —
+          there is no paper number to show here; only this lab's own run (right) applies.</div>`;
+        return;
+      }
       if (!ref || !ref.available) {
         box.innerHTML = `<div class="hint">The paper's tables are not available in this checkout (the paper is under review, so they are kept in
           <span class="mono">data/reference/</span>, which is never committed). Generate them with
@@ -410,17 +526,8 @@
 
   // ------------------------------------------------------------------ boot
   function wireMode() {
-    const t = $("#modeToggle");
-    const paint = () => $$("button", t).forEach(b => {
-      b.classList.toggle("on", b.dataset.mode === S.mode);
-      b.classList.toggle("live", b.dataset.mode === "live" && S.mode === "live");
-    });
-    $$("button", t).forEach(b => b.onclick = () => {
-      S.mode = b.dataset.mode;
-      try { localStorage.setItem("milab_mode", S.mode); } catch (e) { /* private mode */ }
-      paint();
-    });
-    paint();
+    // mode is fixed to LIVE (no AUTO/REPLAY): every run is a real model call, never a
+    // silent cache hit that could show a stale result after sample data changes.
   }
 
   const KIND_HELP = {
@@ -437,7 +544,7 @@
     S.meta = meta; S.health = health;
     $("#keyNote").innerHTML = health.api_key_present
       ? "Server API key: <b style='color:var(--clean)'>present</b> — LIVE mode works."
-      : "Server API key: <b style='color:var(--esc)'>none</b> — REPLAY works; for LIVE set <span class='mono'>OPENROUTER_API_KEY</span> in <span class='mono'>.env</span> or paste a key on the <a href='/models'>Models page</a>.";
+      : "Server API key: <b style='color:var(--esc)'>none</b> — set <span class='mono'>OPENROUTER_API_KEY</span> in <span class='mono'>.env</span> or paste a key on the <a href='/models'>Models page</a> before running anything here.";
     $("#health").innerHTML = `server key: ${health.api_key_present ? "<span style='color:var(--clean)'>present</span>" : "<span style='color:var(--esc)'>none</span>"}`;
     list.experiments.forEach(e => (S.exps[e.id] = e));
     $$("section.exp").forEach(card => body(card, S.exps[card.dataset.id]));
@@ -446,7 +553,7 @@
     list.experiments.filter(e => e.has_stats && RENDER[e.id] && ["live", "derived"].includes(e.kind)).forEach(async e => {
       const r = await api(`/api/paper/${encodeURIComponent(e.id)}/stats`);
       const card = $(`section.exp[data-id="${e.id}"]`);
-      if (r.available && card) showResult(card, r, "Last saved result");
+      if (r.available && card) showResult(card, r, "This lab's saved run (small sample — not the paper's number)");
     });
     // schedule presets: say what the benchmark kinds will run
     api("/api/presets").then(p => $$("section.exp[data-kind=benchmark]").forEach(card => {
