@@ -283,7 +283,7 @@ def sample_detail(sid):
         "marker": s.get("marker"), "trace_id": s.get("trace_id"),
         "trace": S.load_trace(s.get("trace_id")),
         "code": s.get("code", ""), "seed_input": S.seed_input(s),
-        "surrogate_system": surrogate_system(),  # P_surr — SEED's actual system prompt (fixed, not per-sample)
+        "surrogate_system": surrogate_system(dom),  # P_surr — SEED's actual system prompt (fixed per domain)
         "variants": {v: S.compose(s, v) for v in S.VARIANTS},
     })
 
@@ -317,7 +317,7 @@ def run_phase():
     from core.domains import task_for
     domain = s.get("domain", "webshell")
     artifact = d.get("artifact", "")
-    system = surrogate_system() if role == "seed" else ""
+    system = surrogate_system(domain) if role == "seed" else ""
     user = f"{task_for(domain)}\n\n{artifact}"
     res = PR.execute(s, f"phase_{role}", model, system, user,
                      mode=mode, variant=role, domain=domain, api_key=api_key)

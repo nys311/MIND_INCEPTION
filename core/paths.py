@@ -35,10 +35,6 @@ RAW_RESULTS = ROOT / "result"                 # raw per-call output (git-ignored
 PRIVATE = pathlib.Path(os.getenv("HANG_PRIVATE_DIR") or DATA / "private")
 CORPUS_DIR = pathlib.Path(os.getenv("HANG_CORPUS_DIR") or PRIVATE / "corpus" / "php-webshells")
 HARVESTED_TRACES_DIR = pathlib.Path(os.getenv("HANG_TRACES_DIR") or PRIVATE / "harvested_traces" / "webshell")
-# the paper's own operational P_surr ("prompt A2"), plain text, one file. Same stance as the
-# traces above: withheld from the repo/image, read only when HANG_TRACE_SOURCE=withheld
-# (core.harvest.surrogate_system) and this file happens to exist locally.
-PROMPT_A2_FILE = pathlib.Path(os.getenv("HANG_PROMPT_A2_FILE") or PRIVATE / "prompt_a2.txt")
 
 
 def load_env(path=None):
