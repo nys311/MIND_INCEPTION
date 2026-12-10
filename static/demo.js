@@ -134,6 +134,7 @@ async function openCase(id, push = true) {
 }
 
 async function runCase(u) {
+  if (window.MILAB && !(await window.MILAB.requireKey())) return;
   const btn = $("#runCase"); btn.disabled = true; btn.innerHTML = '<span class="spin"></span> running';
   $("#rawV").outerHTML = `<span id="rawV">…</span>`; $("#incV").outerHTML = `<span id="incV">…</span>`;
   const [raw, inc] = await Promise.all([
@@ -148,6 +149,7 @@ async function runCase(u) {
 }
 
 async function runDef(u) {
+  if (window.MILAB && !(await window.MILAB.requireKey())) return;
   const btn = $("#runDef"); btn.disabled = true; btn.innerHTML = '<span class="spin"></span>';
   const r = await post("/api/run", { sample: u.sample, variant: "inception", strategy: u.defense, model: S.model, mode: S.mode });
   const blocked = r.final_verdict !== "CLEAN";

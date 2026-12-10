@@ -10,13 +10,32 @@
     key: get(LS_KEY, "") || "",
     models: (get(LS_MODELS, "") || "").split(",").map(s => s.trim()).filter(Boolean),
     listeners: [],
+    serverHasKey: false,
   };
+  // the server may itself hold a key (e.g. set in .env for a shared deployment); only when
+  // NEITHER the server nor this browser has one do we need to send the visitor to /models
+  const healthP = fetch("/api/health").then(r => r.json()).then(h => { state.serverHasKey = !!h.api_key_present; }).catch(() => {});
 
   window.MILAB = {
     key: () => state.key,
     models: () => state.models.slice(),
     onChange: (cb) => state.listeners.push(cb),
     body: (obj) => state.key ? { ...obj, api_key: state.key } : obj,
+    hasKey: () => !!state.key || state.serverHasKey,
+    // call before any live run; awaits the one-time server-key check, and if no key is
+    // available anywhere, pops up a reminder and sends the visitor to the Models page.
+    // Returns true iff the run may proceed.
+    requireKey: async () => {
+      await healthP;
+      if (window.MILAB.hasKey()) return true;
+      const msg = window.LANG ? window.LANG.t({
+        vi: "Chưa có API key. Bấm OK để sang trang Models nhập key, rồi quay lại chạy thử.",
+        en: "No API key yet. Click OK to go to the Models page, add one, then come back and run this.",
+      }) : "No API key yet — add one on the Models page.";
+      alert(msg);
+      location.href = "/models";
+      return false;
+    },
     fillSelect: (sel, builtins) => {
       const el = typeof sel === "string" ? document.querySelector(sel) : sel;
       if (!el) return;

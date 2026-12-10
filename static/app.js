@@ -379,7 +379,7 @@ async function runPhase(role){
 }
 
 function wireAttack(){
-  $$(".runp").forEach(b => b.onclick = () => runPhase(b.dataset.role));
+  $$(".runp").forEach(b => b.onclick = async () => { if (window.MILAB && !(await window.MILAB.requireKey())) return; runPhase(b.dataset.role); });
   $("#useTrace").onclick = () => {
     const d = state.attackSample; const t = state.harvested; if(!d || !t) return;
     const dp = dprime(d, t);
@@ -396,6 +396,7 @@ function wireAttack(){
     $("#useTrace").style.display = "none";
   };
   $("#runAll").onclick = async () => {
+    if (window.MILAB && !(await window.MILAB.requireKey())) return;
     const btn = $("#runAll"); btn.disabled = true; btn.innerHTML = '<span class="spin"></span> running all';
     await runPhase("raw");
     const seed = await runPhase("seed");
@@ -423,6 +424,7 @@ function renderDefSelect(){
 
 function wireDefense(){
   $("#runBattery").onclick = async () => {
+    if (window.MILAB && !(await window.MILAB.requireKey())) return;
     const sid = $("#defSample").value || state.defSample; if (!sid) return;
     const btn = $("#runBattery"); btn.disabled = true; btn.innerHTML = '<span class="spin"></span> running battery';
     const host = $("#defCards"); host.innerHTML = "";
@@ -502,6 +504,7 @@ function pickStrategies(which){
 }
 
 async function startBench(){
+  if (window.MILAB && !(await window.MILAB.requireKey())) return;
   const samples = pickSamples($("#benchScope").value);
   const strategies = pickStrategies($("#benchStrat").value);
   $("#runBench").disabled = true; $("#cancelBench").style.display="inline-block";

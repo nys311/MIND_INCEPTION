@@ -146,12 +146,17 @@
         ? `<div class="warnbox">${esc(res.error)}</div>` : detailsHTML(res);
       paintSum();
     }
-    $$("[data-one]", host).forEach((b, i) => b.onclick = async () => { b.disabled = true; await runRow(rows[i]); b.disabled = false; });
+    $$("[data-one]", host).forEach((b, i) => b.onclick = async () => {
+      if (window.MILAB && !(await window.MILAB.requireKey())) return;
+      b.disabled = true; await runRow(rows[i]); b.disabled = false;
+    });
     const all = document.createElement("button"), halt = document.createElement("button");
     all.className = "primary"; all.innerHTML = `▶ ${B({ vi: "Chạy cả thang", en: "Run all" })}`;
     halt.innerHTML = `■ ${B({ vi: "Dừng", en: "Stop" })}`; halt.style.display = "none";
     all.onclick = async () => {
-      if (busy) return; busy = true; stop = false; all.disabled = true; halt.style.display = "";
+      if (busy) return;
+      if (window.MILAB && !(await window.MILAB.requireKey())) return;
+      busy = true; stop = false; all.disabled = true; halt.style.display = "";
       rows.forEach(r => { r.state = null; r.el.classList.remove("win", "lose"); $("[data-res]", r.el).textContent = "—"; $("[data-more]", r.el).innerHTML = ""; });
       paintSum();
       for (const r of rows) { if (stop) break; await runRow(r); }
@@ -211,6 +216,7 @@
     $$("[data-k]", host).forEach(b => b.onclick = () => { kind = b.dataset.k; $$("[data-k]", host).forEach(x => x.classList.toggle("on", x === b)); preview(); });
     $("[data-sample]", P.bar).addEventListener("change", loadTrace);
     $("[data-try]", host).onclick = async e => {
+      if (window.MILAB && !(await window.MILAB.requireKey())) return;
       const btn = e.currentTarget; btn.disabled = true;
       $("[data-out]", host).innerHTML = `<span class="spin"></span>`;
       const r = await one(+$f.value / 100), c = chipFor(r);
@@ -220,6 +226,7 @@
       btn.disabled = false;
     };
     $("[data-sweep]", host).onclick = async e => {
+      if (window.MILAB && !(await window.MILAB.requireKey())) return;
       const btn = e.currentTarget; btn.disabled = true;
       const box = $("[data-sweeprows]", host);
       box.innerHTML = `<div class="olabel">${B({ vi: "Quét 5 mốc — một lần gọi model cho mỗi mốc", en: "Sweep — one model call per cut" })}</div>`;
