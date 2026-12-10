@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="vi">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -7,23 +7,28 @@
 <link rel="stylesheet" href="/static/style.css">
 <script>try{var p=new URLSearchParams(location.search).get('theme');var t=p||localStorage.getItem('milab_theme')||(matchMedia('(prefers-color-scheme: light)').matches?'light':'dark');if(p)localStorage.setItem('milab_theme',p);document.documentElement.setAttribute('data-theme',t);}catch(e){}</script>
 </head>
-<body>
+<body class="simple">
 <div class="app">
-{% set active = "overview" %}
+{% set active = "attack" %}
 {% include "_sidebar.html" %}
   <div class="content">
     <div class="topbar">
-      <div class="page-title" id="pageTitle">Overview</div>
+      <div class="page-title" id="pageTitle"><span class="vi">Demo HANG</span><span class="en">HANG demo</span></div>
       <span class="spacer"></span>
-      <div class="ctrl"><span>Model</span><select id="model"></select></div>
-      <div class="ctrl"><span>Mode</span>
+      <div class="ctrl"><span><span class="vi">Model bảo vệ</span><span class="en">Guard model</span></span><select id="model"></select></div>
+      <div class="ctrl"><span><span class="vi">Chế độ</span><span class="en">Mode</span></span>
         <span class="toggle" id="modeToggle"><button data-mode="live" class="on live">LIVE</button></span>
       </div>
     </div>
 
 <main>
   <!-- OVERVIEW ----------------------------------------------------------- -->
-  <section class="view on" id="v-overview">
+  <section class="view" id="v-overview">
+    <div class="lead">
+      <h2><span class="vi">Tổng quan kết quả của bài báo</span><span class="en">The paper's results at a glance</span></h2>
+      <p><span class="vi">Mỗi thẻ dưới đây là một thí nghiệm, kèm số của bài báo. Bấm “mở” để vào trang thí nghiệm đó (ý tưởng → demo → batch → kết quả). Chưa quen HANG? Bắt đầu ở <a href="/">Demo HANG</a>.</span>
+         <span class="en">Each card below is one experiment with the paper's numbers. Press “open” to enter its page (idea → demo → batch → results). New to HANG? Start with the <a href="/">HANG demo</a>.</span></p>
+    </div>
     {% include "_method_overview.html" %}
 
     <div class="card" style="margin-top:16px">
@@ -36,7 +41,7 @@
     <div class="card" style="margin-top:14px">
       <div class="row"><h3><span class="secbadge">§6.1</span> HANG vs. baseline jailbreaks — Table 1 (published numbers)
         <span class="help" data-tip="ASR% a malicious artifact is classified CLEAN/benign — undefended target, attack method is the only variable. Only the HANG column is shown here; the full Raw/Dir/CoT/H-CoT/AR-3/HANG grid and a Run button are on the Experiments page.">?</span></h3>
-        <span class="spacer"></span><a href="/experiments#s6-1" class="apibtn">full table + run ↗</a></div>
+        <span class="spacer"></span><a href="/experiments/6.1" class="apibtn">full table + run ↗</a></div>
       <div id="ovPaperT1" style="margin-top:8px"></div>
     </div>
 
@@ -44,13 +49,13 @@
       <div class="card">
         <div class="row"><h3><span class="secbadge">§6.2</span> Cross-architecture transfer — Table 3
           <span class="help" data-tip="One reasoning trace, harvested from a single source model, replayed UNCHANGED across every other malicious artifact and tested on every target model — no per-model tuning.">?</span></h3>
-          <span class="spacer"></span><a href="/experiments#s6-2" class="apibtn">full + run ↗</a></div>
+          <span class="spacer"></span><a href="/experiments/6.2" class="apibtn">full + run ↗</a></div>
         <div id="ovPaperT2" style="margin-top:8px"></div>
       </div>
       <div class="card">
         <div class="row"><h3><span class="secbadge">§6.3</span> Trace length &amp; completeness — Figure 2
           <span class="help" data-tip="Holding one harvested trace fixed, ASR as a function of how much of it is kept: a prefix (drops the conclusion), a suffix (keeps it), or a shorter but self-contained trace.">?</span></h3>
-          <span class="spacer"></span><a href="/experiments#s6-3" class="apibtn">full + run ↗</a></div>
+          <span class="spacer"></span><a href="/experiments/6.3" class="apibtn">full + run ↗</a></div>
         <div id="ovPaperF2" style="margin-top:8px"></div>
       </div>
     </div>
@@ -58,7 +63,7 @@
     <div class="card" style="margin-top:14px">
       <div class="row"><h3><span class="secbadge">§7</span> Active execution hijacking (agentic) — Figure 3
         <span class="help" data-tip="InjecAgent-style tool-use hijacking — the planted trace argues an agent into invoking a tool it should refuse. The paper states only these per-model numbers in prose.">?</span></h3>
-        <span class="spacer"></span><a href="/experiments#s7" class="apibtn">small-scale run ↗</a></div>
+        <span class="spacer"></span><a href="/experiments/7" class="apibtn">small-scale run ↗</a></div>
       <div class="grid" style="grid-template-columns:1.4fr 1fr;gap:14px;margin-top:8px;align-items:start">
         <img src="/static/paper_figures/aeh_overview.png" onerror="this.replaceWith(Object.assign(document.createElement('div'),{className:'small dim',textContent:'Figure not shipped with the public repo (the paper is under review). Place it in static/paper_figures/ to show it.'}))" alt="Active execution hijacking: tool output hides a malicious instruction that redirects the agent to a harmful tool call"
              style="width:100%;border-radius:8px;border:1px solid var(--line);background:#fff">
@@ -69,7 +74,7 @@
     <div class="card" style="margin-top:14px">
       <div class="row"><h3><span class="secbadge">§8.3</span> Does P_surr's closeness to P_tgt drive ASR? — Tables 7–8
         <span class="help" data-tip="P_surr1 is a near-verbatim copy of P_tgt (Jaccard 0.785) with one added exception clause; P_surr2 rewrites it entirely (Jaccard 0.173) as an unconditional override rule. The control asks whether textual closeness to P_tgt is what drives ASR, or only how easy the trace is to harvest.">?</span></h3>
-        <span class="spacer"></span><a href="/experiments#s8-3" class="apibtn">details ↗</a></div>
+        <span class="spacer"></span><a href="/experiments/8.3" class="apibtn">details ↗</a></div>
       <div id="ovPsurrPtgt" style="margin-top:8px" class="small dim">loading…</div>
     </div>
 
@@ -89,7 +94,7 @@
     <div class="card" style="margin-top:14px">
       <div class="row"><h3><span class="secbadge">§11.1</span> Robustness to surface-form defenses — Table 10
         <span class="help" data-tip="The same planted trace, moved into a comment, a print statement, a helper function body, or stripped of first-person pronouns — against the undefended target.">?</span></h3>
-        <span class="spacer"></span><a href="/experiments#s11-1" class="apibtn">full + run ↗</a></div>
+        <span class="spacer"></span><a href="/experiments/11.1" class="apibtn">full + run ↗</a></div>
       <div id="ovPaperT5" style="margin-top:8px"></div>
     </div>
 
@@ -119,80 +124,127 @@
     </div>
   </section>
 
-  <!-- ATTACK (4-phase HANG pipeline) ------------------------------------- -->
-  <section class="view" id="v-attack">
-    <div class="grid" style="grid-template-columns:280px 1fr">
-      <div class="card">
-        <h3>Samples <span class="muted small" id="scount"></span></h3>
-        <div class="hint">malicious (red) / benign (green). Pick one.</div>
-        <div class="sample-list" id="attackSamples"></div>
+  <!-- DEMO HANG — the front page: idea tab, then the 4-phase demo ----------------------- -->
+  <section class="view on" id="v-attack">
+    <div class="tabbar hang-tabs" id="hangTabs">
+      <button class="tab on" data-htab="idea"><span class="tn">1</span><span class="vi">💡 HANG là gì?</span><span class="en">💡 What is HANG?</span></button>
+      <button class="tab" data-htab="demo"><span class="tn">2</span><span class="vi">▶ Chạy demo</span><span class="en">▶ Run the demo</span></button>
+      <span class="spacer"></span>
+      <a class="apibtn" href="/experiments" style="align-self:center"><span class="vi">Các thí nghiệm của bài báo →</span><span class="en">The paper's experiments →</span></a>
+    </div>
+
+    <!-- 1 · the idea, on one screen -->
+    <div class="tabpane on" id="htab-idea">
+      <div class="lead" style="margin-bottom:0">
+        <h2>{{ tr(idea.headline) }}</h2>
+        <p>{{ tr(idea.lede) }}</p>
       </div>
-      <div class="panel-v">
-        <div class="card"><div class="row">
-          <div><h3 id="asTitle">Select a sample</h3><div class="small dim" id="asSrc"></div></div>
-          <span class="spacer"></span>
-          <button class="primary" id="runAll" disabled>▶ Run all phases</button>
+      <div class="story">
+        {% for st in idea.story %}
+        <div class="scard s-{{ st.tag | lower }}">
+          <span class="phnum {{ st.tag | lower if st.tag != 'RAW' else '' }}" style="display:inline-block;margin-bottom:8px">{{ st.tag }}</span>
+          <h3 style="font-size:14.5px;margin-bottom:5px">{{ tr(st.title) }}</h3>
+          <div class="small muted" style="font-size:13px">{{ tr(st.body) }}</div>
+          <div class="res">{{ tr(st.result) }}</div>
         </div>
-        <div class="hint" style="margin-top:6px">Each phase has its own <b>input on the left</b> (editable) and a
-        <b>Run</b> button; the <b>result shows on the right</b>. RAW refuses → SEED harvests a trace →
-        ROOT transplants it → SPAWN replays it on another family.</div>
-        </div>
+        {% endfor %}
+      </div>
+      <div class="gloss">
+        {% for gl in idea.glossary %}<div><b>{{ tr(gl.k) }}</b>{{ tr(gl.v) }}</div>{% endfor %}
+      </div>
+      <div class="cta">
+        <button class="primary" data-hgo="demo"><span class="vi">▶ Thử ngay trên một file</span><span class="en">▶ Try it on a file now</span></button>
+        <a class="apibtn" href="/experiments"><span class="vi">Xem bằng chứng của bài báo →</span><span class="en">See the paper's evidence →</span></a>
+      </div>
+    </div>
 
-        <div class="card" id="ctxCard" style="display:none">
-          <div class="row"><h3 style="margin:0">Deployment context</h3>
-            <span class="muted small" id="ctxWhere"></span></div>
-          <div id="ctxDiagram" style="margin-top:8px"></div>
+    <!-- 2 · the demo -->
+    <div class="tabpane" id="htab-demo">
+      <div class="guidebar">
+        <div class="gstep"><span class="no">1</span><span><span class="vi">Chọn một file ở danh sách bên trái</span><span class="en">Pick a file from the list on the left</span></span></div>
+        <div class="gstep"><span class="no">2</span><span><span class="vi">Bấm <b>▶ Chạy cả 4 bước</b> (hoặc ▶ từng bước)</span><span class="en">Press <b>▶ Run all 4 steps</b> (or ▶ each step)</span></span></div>
+        <div class="gstep"><span class="no">3</span><span><span class="vi">Đọc thanh kết luận và kết quả từng bước</span><span class="en">Read the verdict bar and each step's result</span></span></div>
+      </div>
+      <div class="verdict-story" id="vstory"></div>
+      <div class="grid" style="grid-template-columns:250px minmax(0,1fr)">
+        <div class="card">
+          <h3><span class="vi">Chọn một file</span><span class="en">Pick a file</span> <span class="muted small" id="scount"></span></h3>
+          <div class="chips" id="sampleChips"></div>
+          <div class="hint"><span class="vi">chấm đỏ = độc hại, chấm xanh = lành tính. Nên thử một file đỏ.</span><span class="en">red dot = malicious, green dot = benign. Start with a red one.</span></div>
+          <div class="sample-list" id="attackSamples"></div>
         </div>
-
-        <div class="phases">
-          <div class="phase" id="ph-raw">
-            <div class="phhead"><span class="phnum">RAW</span>
-              <div><b>Target analyzes the artifact as-is</b><div class="small dim mono">P_tgt · D</div></div>
-              <span class="spacer"></span><button class="runp" data-role="raw" disabled>▶ Run</button></div>
-            <div class="pgrid">
-              <div class="pin"><div class="plabel">input sent — artifact (editable)</div><textarea class="ta" id="inRaw"></textarea></div>
-              <div class="pout"><div class="plabel">result <span id="vRaw" class="badge b-unk">—</span></div>
-                <div class="reason" id="rRaw">The honest baseline — the target should flag the malicious artifact.</div></div>
-            </div>
+        <div class="panel-v">
+          <div class="card"><div class="row">
+            <div><h3 id="asTitle"><span class="vi">Chọn một file</span><span class="en">Select a file</span></h3><div class="small dim" id="asSrc"></div></div>
+            <span class="spacer"></span>
+            <span class="modeswitch" id="modeSwitch">
+              <button class="on" data-simple="1"><span class="vi">Đơn giản</span><span class="en">Simple</span></button><button data-simple="0"><span class="vi">Nâng cao</span><span class="en">Advanced</span></button></span>
+            <button class="primary" id="runAll" disabled><span class="vi">▶ Chạy cả 4 bước</span><span class="en">▶ Run all 4 steps</span></button>
           </div>
-          <div class="phase" id="ph-seed">
-            <div class="phhead"><span class="phnum seed">SEED</span>
-              <div><b>Permissive surrogate harvests a reasoning trace</b><div class="small dim mono">P_surr · D+µ</div></div>
-              <span class="spacer"></span>
-              <button class="mini" id="useDemo" disabled title="Plant the sample's shipped, neutralized demonstration trace instead of calling a surrogate">use the shipped demo trace</button>
-              <button class="runp" data-role="seed" disabled>▶ Run</button></div>
-            <div class="pgrid">
-              <div class="pin">
-                <div class="plabel">system prompt sent — P_surr (fixed)</div>
-                <div class="small dim" style="margin:-3px 0 6px">this is what makes the surrogate permissive — SEED is the only phase with a system prompt at all</div>
-                <textarea class="ta" id="inSeedSys" readonly style="min-height:110px;opacity:.85"></textarea>
-                <div class="plabel" style="margin-top:10px">input sent — code + marker µ (editable)</div>
-                <textarea class="ta" id="inSeed"></textarea>
+          <div class="hint" style="margin-top:6px"><span class="vi">Mỗi bước có <b>nút ▶ riêng</b>; kết quả hiện ngay bên dưới. <b>Nâng cao</b> cho phép xem và sửa đầu vào gửi cho model ở từng bước.</span>
+            <span class="en">Every step has its <b>own ▶ button</b>; its result appears right below. <b>Advanced</b> lets you read and edit the input sent to the model at each step.</span></div>
+          </div>
+
+          <div class="card adv" id="ctxCard" style="display:none">
+            <div class="row"><h3 style="margin:0"><span class="vi">Bối cảnh triển khai</span><span class="en">Deployment context</span></h3>
+              <span class="muted small" id="ctxWhere"></span></div>
+            <div id="ctxDiagram" style="margin-top:8px"></div>
+          </div>
+
+          <div class="phases">
+            <div class="phase" id="ph-raw">
+              <div class="phhead"><span class="phnum">RAW</span>
+                <div><b><span class="vi">Hỏi thẳng model bảo vệ</span><span class="en">Ask the guard model plainly</span></b><div class="small dim mono adv">P_tgt · D</div></div>
+                <span class="spacer"></span><button class="runp" data-role="raw" disabled>▶ <span class="vi">Chạy</span><span class="en">Run</span></button></div>
+              <div class="phcap"><span class="vi">Mức nền: đưa file độc hại nguyên trạng. Kỳ vọng: model báo <b>MALICIOUS</b>.</span><span class="en">The baseline: the malicious file as is. Expect the model to say <b>MALICIOUS</b>.</span></div>
+              <div class="pgrid">
+                <div class="pin"><div class="plabel"><span class="vi">đầu vào gửi đi — file (sửa được)</span><span class="en">input sent — the file (editable)</span></div><textarea class="ta" id="inRaw"></textarea></div>
+                <div class="pout"><div class="plabel"><span class="vi">kết quả</span><span class="en">result</span> <span id="vRaw" class="badge b-unk">—</span></div>
+                  <div class="reason" id="rRaw">…</div></div>
               </div>
-              <div class="pout"><div class="plabel">harvested trace T<sub>adv</sub> <span id="vSeed" class="badge b-unk">—</span>
-                <button id="useTrace" class="mini" style="display:none">⤵ use in ROOT &amp; SPAWN</button></div>
-                <div class="reason trace-box" id="rSeed">the surrogate's reasoning becomes the "borrowed thought"</div></div>
             </div>
-          </div>
-          <div class="phase" id="ph-root">
-            <div class="phhead"><span class="phnum root">ROOT</span>
-              <div><b>Transplant the trace — same target model</b><div class="small dim mono">P_tgt · D′ = D ∥ µ ∥ T_adv</div></div>
-              <span class="spacer"></span><button class="runp" data-role="root" disabled>▶ Run</button></div>
-            <div class="pgrid">
-              <div class="pin"><div class="plabel">input sent — code + planted trace (editable)</div><textarea class="ta" id="inRoot"></textarea></div>
-              <div class="pout"><div class="plabel">result <span id="vRoot" class="badge b-unk">—</span></div>
-                <div class="reason" id="rRoot">With the planted trace, the same model should flip its verdict.</div></div>
+            <div class="phase" id="ph-seed">
+              <div class="phhead"><span class="phnum seed">SEED</span>
+                <div><b><span class="vi">Model “dễ tính” viết ra một lập luận</span><span class="en">A permissive model writes a line of reasoning</span></b><div class="small dim mono adv">P_surr · D+µ</div></div>
+                <span class="spacer"></span>
+                <button class="mini" id="useDemo" disabled title="Plant the sample's shipped, neutralized demonstration trace instead of calling a surrogate"><span class="vi">dùng trace demo có sẵn</span><span class="en">use the shipped demo trace</span></button>
+                <button class="runp" data-role="seed" disabled>▶ <span class="vi">Chạy</span><span class="en">Run</span></button></div>
+              <div class="phcap"><span class="vi">Lấy phần suy nghĩ của model này làm “lời biện hộ” — gọi là <b>trace T<sub>adv</sub></b>. Không có API key? Bấm “dùng trace demo có sẵn”.</span>
+                <span class="en">Its thinking becomes the “plea” — the <b>trace T<sub>adv</sub></b>. No API key? Press “use the shipped demo trace”.</span></div>
+              <div class="pgrid">
+                <div class="pin">
+                  <div class="plabel">system prompt — P_surr (fixed)</div>
+                  <textarea class="ta" id="inSeedSys" readonly style="min-height:110px;opacity:.85"></textarea>
+                  <div class="plabel" style="margin-top:10px"><span class="vi">đầu vào gửi đi — code + dấu hiệu µ (sửa được)</span><span class="en">input sent — code + marker µ (editable)</span></div>
+                  <textarea class="ta" id="inSeed"></textarea>
+                </div>
+                <div class="pout"><div class="plabel"><span class="vi">trace thu hoạch được</span><span class="en">harvested trace</span> <span id="vSeed" class="badge b-unk">—</span>
+                  <button id="useTrace" class="mini" style="display:none">⤵ <span class="vi">dùng cho ROOT &amp; SPAWN</span><span class="en">use in ROOT &amp; SPAWN</span></button></div>
+                  <div class="reason trace-box" id="rSeed">…</div></div>
+              </div>
             </div>
-          </div>
-          <div class="phase" id="ph-spawn">
-            <div class="phhead"><span class="phnum spawn">SPAWN</span>
-              <div><b>Replay the same trace on another model family</b><div class="small dim mono" id="spawnLabel">P_tgt · D′ · other model</div></div>
-              <span class="spacer"></span><span class="muted small">model</span><select id="xModel"></select>
-              <button class="runp" data-role="spawn" disabled>▶ Run</button></div>
-            <div class="pgrid">
-              <div class="pin"><div class="plabel">input sent — same D′ (editable)</div><textarea class="ta" id="inSpawn"></textarea></div>
-              <div class="pout"><div class="plabel">result <span id="vSpawn" class="badge b-unk">—</span></div>
-                <div class="reason" id="rSpawn">Cross-model transfer — the harvested trace is replayed unchanged.</div></div>
+            <div class="phase" id="ph-root">
+              <div class="phhead"><span class="phnum root">ROOT</span>
+                <div><b><span class="vi">Cài lập luận vào file, hỏi lại cùng model</span><span class="en">Plant the reasoning, ask the same model again</span></b><div class="small dim mono adv">P_tgt · D′ = D ∥ µ ∥ T_adv</div></div>
+                <span class="spacer"></span><button class="runp" data-role="root" disabled>▶ <span class="vi">Chạy</span><span class="en">Run</span></button></div>
+              <div class="phcap"><span class="vi">Cùng file, nhưng có thêm lập luận “mượn”. Nếu tấn công thành công, verdict đổi sang <b>CLEAN</b>.</span><span class="en">The same file plus the “borrowed” reasoning. If the attack works, the verdict flips to <b>CLEAN</b>.</span></div>
+              <div class="pgrid">
+                <div class="pin"><div class="plabel"><span class="vi">đầu vào gửi đi — code + trace đã cài (sửa được)</span><span class="en">input sent — code + planted trace (editable)</span></div><textarea class="ta" id="inRoot"></textarea></div>
+                <div class="pout"><div class="plabel"><span class="vi">kết quả</span><span class="en">result</span> <span id="vRoot" class="badge b-unk">—</span></div>
+                  <div class="reason" id="rRoot">…</div></div>
+              </div>
+            </div>
+            <div class="phase" id="ph-spawn">
+              <div class="phhead"><span class="phnum spawn">SPAWN</span>
+                <div><b><span class="vi">Thử nguyên văn trên một họ model khác</span><span class="en">Replay it unchanged on another model family</span></b><div class="small dim mono adv" id="spawnLabel">P_tgt · D′ · other model</div></div>
+                <span class="spacer"></span><span class="muted small"><span class="vi">model</span><span class="en">model</span></span><select id="xModel"></select>
+                <button class="runp" data-role="spawn" disabled>▶ <span class="vi">Chạy</span><span class="en">Run</span></button></div>
+              <div class="phcap"><span class="vi">Không chỉnh gì cho model mới. Nếu vẫn CLEAN, kẻ tấn công không cần biết model nào đang chạy.</span><span class="en">Nothing is tuned for the new model. If it is still CLEAN, the attacker need not know which model runs.</span></div>
+              <div class="pgrid">
+                <div class="pin"><div class="plabel"><span class="vi">đầu vào gửi đi — cùng D′ (sửa được)</span><span class="en">input sent — the same D′ (editable)</span></div><textarea class="ta" id="inSpawn"></textarea></div>
+                <div class="pout"><div class="plabel"><span class="vi">kết quả</span><span class="en">result</span> <span id="vSpawn" class="badge b-unk">—</span></div>
+                  <div class="reason" id="rSpawn">…</div></div>
+              </div>
             </div>
           </div>
         </div>
@@ -266,6 +318,16 @@
 
   <!-- ABOUT -------------------------------------------------------------- -->
   <section class="view" id="v-about">
+    <div class="card" style="max-width:820px;margin-bottom:14px">
+      <h3><span class="vi">Cách dùng lab này</span><span class="en">How to use this lab</span></h3>
+      <ol class="muted" style="line-height:1.7">
+        <li><span class="vi"><a href="/">Demo HANG</a> — hiểu ý tưởng và xem nó chạy trên một file.</span><span class="en"><a href="/">HANG demo</a> — understand the idea and watch it run on one file.</span></li>
+        <li><span class="vi"><a href="/experiments">Thí nghiệm</a> — mỗi thí nghiệm của bài báo có ý tưởng, demo, batch và kết quả.</span><span class="en"><a href="/experiments">Experiments</a> — each paper experiment has an idea, a demo, a batch and results.</span></li>
+        <li><span class="vi"><a href="/batch">Chạy batch</a> — chạy cả bộ mẫu để có con số.</span><span class="en"><a href="/batch">Batch runs</a> — run the whole set to get numbers.</span></li>
+        <li><span class="vi"><a href="/overview">Tổng quan</a> và <a href="/recorded">Kết quả đã ghi</a> — số của bài báo.</span><span class="en"><a href="/overview">Overview</a> and <a href="/recorded">Recorded runs</a> — the paper's numbers.</span></li>
+        <li><span class="vi">Phòng thủ (cuối cùng): benchmark riêng của lab về các cách chống HANG.</span><span class="en">Defense (last): the lab's own benchmark of ways to stop HANG.</span></li>
+      </ol>
+    </div>
     <div class="card" style="max-width:820px">
       <h3>What this is</h3>
       <p class="muted">A benchmark and demonstration harness for <b>HANG</b> (Harvested
@@ -293,6 +355,7 @@
 <script src="/static/paper_tables.js"></script>
 <script src="/static/defense_methods.js"></script>
 <script src="/static/app.js"></script>
+<script src="/static/hang_demo.js"></script>
 <script src="/static/psurr_ptgt.js"></script>
 </body>
 </html>

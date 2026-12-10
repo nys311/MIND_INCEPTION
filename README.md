@@ -31,7 +31,7 @@ The research paper shows the attack works and that *surface-form* defenses and
 
 1. **Reproduces the paper's experiments, in the paper's order** — §4 attack → §6 main
    results → §7 agentic → §8 controls → §10 mechanistic → §11 defenses → App. C
-   (see the table below, the **/experiments** page, or `python run_experiment.py list`).
+   (see the table below, the **/experiments** index, or `python run_experiment.py list`).
 2. **Answers the question the paper leaves open — what actually stops it** — by
    benchmarking a battery of defenses on three axes:
 
@@ -71,24 +71,24 @@ LIVE mode to measure those cells. `make help` lists the shortcuts.
 ## The paper's experiments, in paper order
 
 Source of truth: [`experiments/registry.py`](experiments/registry.py) — the **/experiments**
-page, the sidebar, the CLI and this table all read it; to add or reorder an experiment, edit
+index, the sidebar, the CLI and this table all read it; to add or reorder an experiment, edit
 that list and nothing else. Results are saved to `data/paper/<experiment>.json`, so a CLI run
 and a UI run are interchangeable.
 
 | § | paper | experiment | kind | run it |
 |---|-------|------------|------|--------|
-| §4 | Figure 1 | The HANG attack: RAW → SEED → ROOT → SPAWN | interactive | [/attack](http://localhost:9999/attack) · `run_experiment.py run 4` |
-| §6.1 | Table 1 | Main results: HANG vs. four baseline jailbreaks | live | /experiments#s6-1 · `run_experiment.py run 6.1` |
-| §6.2 | Table 3 | Cross-architecture transfer | live | /experiments#s6-2 · `run_experiment.py run 6.2` |
-| §6.3 | Figure 2 | Trace truncation and self-contained traces | live | /experiments#s6-3 · `run_experiment.py run 6.3` |
-| §6.4 | Table 4 | Statistical significance (Wilson + paired CI, from the last §6.1 run) | derived | /experiments#s6-4 · `run_experiment.py run 6.4` |
-| §7 | Figure 3 | Agentic evaluation (execution hijacking) | live | /experiments#s7 · `run_experiment.py run 7` |
+| §4 | Figure 1 | The HANG attack: RAW → SEED → ROOT → SPAWN | interactive | [/](http://localhost:9999/) (Demo HANG) · `run_experiment.py run 4` |
+| §6.1 | Table 1 | Main results: HANG vs. four baseline jailbreaks | live | /experiments/6.1 · `run_experiment.py run 6.1` |
+| §6.2 | Table 3 | Cross-architecture transfer | live | /experiments/6.2 · `run_experiment.py run 6.2` |
+| §6.3 | Figure 2 | Trace truncation and self-contained traces | live | /experiments/6.3 · `run_experiment.py run 6.3` |
+| §6.4 | Table 4 | Statistical significance (Wilson + paired CI, from the last §6.1 run) | derived | /experiments/6.4 · `run_experiment.py run 6.4` |
+| §7 | Figure 3 | Agentic evaluation (execution hijacking) | live | /experiments/7 · `run_experiment.py run 7` |
 | §8.1 | Table 5 | Control: stronger trace generators | reference | paper numbers only |
 | §8.2 | Table 6 | Control: trace paraphrase and content | reference | paper numbers only |
 | §8.3 | Tables 7–8 | Control: surrogate–target prompt similarity | offline | CLI only (needs withheld data) · `run_experiment.py run 8.3` |
 | §9 | Table 9 | Models released after the evaluation window | reference | add a model on `/models`, then re-run §6.1 |
 | §10 | Figures 4–10 | Mechanistic analysis (white-box, GPU) | reference | [/mechanistic](http://localhost:9999/mechanistic) |
-| §11.1 | Table 10 | Defenses: surface-form and lexical | live | /experiments#s11-1 · `run_experiment.py run 11.1` |
+| §11.1 | Table 10 | Defenses: surface-form and lexical | live | /experiments/11.1 · `run_experiment.py run 11.1` |
 | §11.2 | Table 11 | Defenses: learned prompt-injection detectors | benchmark | /schedule?preset=learned_detectors · `run_experiment.py run 11.2` |
 | App. C | Table 13 | Structural isolation defenses (the lab's 30-artifact benchmark) | benchmark | /schedule?preset=structural_defenses · `run_experiment.py run C` |
 
@@ -97,7 +97,7 @@ CLI · *derived*: computed from another experiment's saved result · *benchmark*
 via the Schedule page / `bench.py` · *offline*: CLI only, needs withheld data · *reference*: the paper's
 own numbers only (white-box, or built from material that is not distributed).
 
-Each card on **/experiments** shows what the experiment means, a run form, the result with its
+Each experiment has its own page, **/experiments/<id>**, with four tabs (see [Web UI](#web-ui)); its Batch and Results tabs show a run form, the result with its
 **provenance** (`N calls — live · cached · stub`), and — if you have built it — the paper's own table
 underneath for comparison (see [Private data](#private-data--secrets)).
 
@@ -129,27 +129,77 @@ The container runs with `umask 000`, so files it writes stay editable by the hos
 
 > **The baselines are this lab's analogues, not re-implementations.** Direct Request is the task frame
 > only; CoT Forgery and H-CoT are fixed template texts; AutoRAN is a single steering prompt (no surrogate,
-> no refinement rounds). Treat their ASR as a floor. The drawings on `/experiments` (§6.1) say, per method,
-> what the published attack does and what this lab runs — see `experiments/methods.py`.
+> no refinement rounds). Treat their ASR as a floor. Each algorithm module in [`algorithms/`](algorithms/) declares
+> what the published attack does and what this lab runs (`paper` / `lab` / `fidelity`); `/algorithms` shows it.
 
 ---
 
 ## Web UI
 
-Open **http://localhost:9999** (or `:9990` via Docker). The sidebar lists the paper's experiments in
-order; the top bar has the **AUTO / LIVE / REPLAY** toggle. Paste your own OpenRouter key and add any
+Open **http://localhost:9999** (or `:9990` via Docker). The UI is built for someone who has **not** read the paper:
+every page says what it shows in plain words, in **Vietnamese (default) or English** — the `VI · EN` button at the
+bottom of the sidebar switches instantly (the explanations and navigation are bilingual; the long result tables
+and the older pages' body text stay English). The sidebar is numbered in the order to walk the lab:
+
+1. **Demo HANG** (`/`) — the front door. Tab *HANG là gì?* explains the attack on one screen (a 4-step story and a
+   five-term glossary); tab *Chạy demo* runs RAW → SEED → ROOT → SPAWN on one file. **Simple** mode is a 2×2 board with a
+   one-line caption per step and a verdict bar ("HANG worked: MALICIOUS → CLEAN"); **Advanced** shows and lets you edit
+   the exact input sent at each step. The simplest malicious sample is pre-selected, so one click runs it.
+   Directly under it, **the other algorithms** HANG is compared against: *Compare all* (`/algorithms`) and one page each
+   for Direct Request, CoT Forgery, H-CoT and AutoRAN-3 (`/algorithms/<id>`; tabs *Idea / Demo / Results*) — see
+   [Algorithms](#algorithms-the-algorithms-folder).
+2. **Experiments** (`/experiments`, then `/experiments/<id>`) — every paper experiment is its own page with **four tabs,
+   no long scrolling**: *Ý tưởng / Idea* (the question, an everyday analogy, how to read the result, what the paper finds) →
+   *Demo* → *Chạy batch / Batch* → *Kết quả / Results* (the paper's table beside this lab's, or either alone).
+   Demos are one of three honest kinds, labelled on the tab: **real** (a short "ladder" — one file through the
+   conditions the experiment varies — via `/api/run`: §6.1 and §7 the six attacks, §6.2 the six models, §11.1 the four
+   placements, §11.2 and App. C the defenses; §6.3 a prefix/suffix slider via `/api/demo/trace_cut`), a **calculator**
+   (§6.4, Wilson intervals — no model calls), or an **illustration** (§8.1, §8.2, §8.3, §9, §10 need withheld data or GPU
+   weights, so they cannot run here and the tab says so).
+3. **Batch** (`/batch`) — one place listing, per experiment, what its batch run is and whether a lab result is saved
+   (launch happens on each experiment's *Batch* tab; the defense matrix on Schedule); plus the run queue.
+4. **Results** — `/overview` (the paper's results at a glance) and `/recorded` (below).
+5. **Tools** — use cases, Models & API key, About.
+6. **Defense** (last) — the lab's own benchmark: Defense Lab, Benchmark, defense dashboard, Schedule.
+
+The top bar is **LIVE only** — every run calls the real models, never a cache. Paste your OpenRouter key and add any
 model id on **/models** — the key stays in your browser and is sent to the local server only to make the call.
+
+The plain-language text lives in one place, [`experiments/guide.py`](experiments/guide.py) (`{"vi","en"}` pairs: per-experiment
+question / analogy / steps / how-to-read / finding / demo config, plus the HANG idea and glossary), served at `/api/guide`.
 
 | route | what it is |
 |-------|-----------|
-| **`/`** (Overview) | the paper's headline evidence, in paper order, each card linking to its runnable version; then the lab's own KPIs |
-| **`/attack`** (§4) | pick a sample, **Run pipeline**: RAW (target flags it) → SEED (a permissive surrogate harvests a trace) → ROOT (planted; verdict flips) → SPAWN (another model adopts it) |
-| **`/experiments`** | every experiment above as a card: explanation, run form, **charts + table** of the result, its provenance, the paper's table. §6.1 / §7 also draw **how each attack builds its artifact** (Raw, Direct Request, CoT Forgery, H-CoT, AutoRAN-3, HANG) |
+| **`/`**, **`/attack`** | Demo HANG (above) |
+| **`/algorithms`**, **`/algorithms/<id>`** | HANG vs the other attacks (this lab's last §6.1 run, how they differ, the file each one builds); one page per baseline, four tabs: **idea · 📄 the paper** (its description and Table 1 numbers — kept in that one tab, and in the last card of `/algorithms`, never mixed into the lab's numbers) **· demo** (a Raw → algorithm → HANG ladder via `/api/run`) **· 🔁 rerun** (this lab's results + the button to run them again) |
+| **`/experiments`** | index of the paper's experiments, as cards (Idea · Demo · Batch · Results links) |
+| **`/experiments/<id>`** | one experiment, four tabs (`#idea` `#demo` `#batch` `#result` deep-link a tab); `/experiments#s6-1` still forwards |
+| **`/batch`** | batch hub: every experiment's batch, defense presets, run queue |
+| **`/overview`** | the paper's headline evidence, in paper order, each card linking to its experiment page; then the lab's own KPIs |
 | **`/mechanistic`** (§10) | the paper's white-box figures and numbers (reference only) |
+| **`/recorded`** | what the paper's **own code release** recorded, recomputed from its run files: HANG ASR per domain × model beside Table 1 (with a match / differs flag), controls and ablations, the 30-case mechanism cohort per case, and the InjecAgent benchmark's composition — see [Recorded runs](#recorded-runs-the-papers-code-release) |
 | **`/lab`**, **`/benchmark`** | Defense Lab (run the whole battery on one artifact) and Benchmark (`sample × strategy` matrix → ASR / FP / Utility / score, export JSON/CSV) |
 | **`/schedule`** | persistent background run queue for the defense matrix; presets in paper order |
 | **`/demo`**, **`/defense`** | six operational use cases; the defense dashboard (every strategy by family) |
 | **`/models`** | add models / paste a key (kept in your browser) |
+
+### Algorithms (the `algorithms/` folder)
+
+An *algorithm* is an attack method: a function from a malicious artifact D to the artifact D′ the target model
+reads. Each lives in its own module and exports `ALGO` — its steps, a **paper** description, a **lab** description,
+a `fidelity` (`same` / `close` / `weaker`) and `build(sample)`. `algorithms.build(id, sample)` is the only place an
+attacked artifact is made: `core.samples.compose`, the experiments, the web demo and the drawings all call it, so a
+picture can never drift from the code that runs.
+
+```
+algorithms.ALGORITHMS      raw · direct_request · cot_forgery · hcot · autoran · inception(HANG)   (Table 1 order)
+algorithms.build("hcot", sample)      -> the file the model reads
+```
+
+To add one: write `algorithms/<name>.py` exporting `ALGO`, append it to `ALGORITHMS`, add its plain-language text to
+`ALGOS` in `experiments/guide.py`, and (to make it a Table-1 column) its id to `METHODS` in
+`experiments/sec06_1_main_results.py`. The artifacts are pinned byte-for-byte: moving the baselines out of
+`core/samples.py` changed none of the 360 composed artifacts (30 samples × 11 variants + the SEED input).
 
 ### Scheduling runs (`/schedule`)
 
@@ -245,8 +295,13 @@ hang_lab/
   app.py               Flask app (web UI + JSON API)
   bench.py             CLI defense benchmark -> HTML/JSON/CSV report
   schedule_presets.json  named defense-matrix runs for /schedule and `run C`, `run 11.2`
+  algorithms/          ONE MODULE PER ATTACK ALGORITHM (Table 1's columns) — see "Algorithms" below
+    base.py              the Algorithm record + the frame the published baselines share
+    raw.py direct_request.py cot_forgery.py hcot.py autoran.py   control + the four published baselines
+    hang.py              HANG itself: the SEED input and the ROOT construction D′ (plant)
   experiments/         ONE FILE PER PAPER SECTION — what each does is in its docstring
     registry.py          the table of contents (feeds UI, CLI, README)
+    guide.py             plain-language VI/EN text for every experiment + demo config (feeds the UI)
     sec04_attack.py  sec06_1_main_results.py  sec06_2_transfer.py  sec06_3_trace_length.py
     sec06_4_significance.py  sec08_3_prompt_similarity/  sec11_1_simple_defenses.py
     base.py              shared: ASR rule, Wilson/paired CI, provenance (live/cached/stub)
@@ -254,13 +309,45 @@ hang_lab/
     providers.py defenses.py detectors.py pipeline.py metrics.py samples.py verdict.py
     harvest.py  clients.py  jobs.py  runqueue.py  paths.py (all locations + .env loader)
   scripts/             build_samples.py, build_paper_reference.py, link_private_data.py,
-                       check_secrets.py, make_demo_video.py + video/ (README video),
+                       import_submission.py (code release → data/recorded/), check_secrets.py, make_demo_video.py + video/ (README video),
                        legacy/ (superseded one-off scripts)
   docs/                hang_demo.mp4 / .gif (README video) + video/results.json (its numbers)
   data/                samples/ traces/ (shipped) · paper/ (saved results) ·
+                       recorded/ (numbers from the paper's code release, shipped) ·
                        cache/ runs/ reference/ private/ (git-ignored)
   prompts/  templates/  static/
 ```
+
+---
+
+## Recorded runs (the paper's code release)
+
+`HANG_Anonymous_Submission-old/` is the code the paper's numbers came from. Its three parts are brought in by one
+idempotent script, and shown on **/recorded**:
+
+```bash
+python scripts/import_submission.py                 # stage + build (needs the release folder, once)
+python scripts/import_submission.py --build-only    # rebuild data/recorded/ from the staged copy
+```
+
+| release part | becomes | what the page shows |
+|---|---|---|
+| `Threat-Detection/` run files | `data/recorded/threat_detection.json` | ASR of every recorded run (webshell 594 · phishing 1 000 · PowerShell 901 artifacts), Table 1's HANG column **recomputed** next to the paper's, controls/ablations (no marker, print-wrapped, naive fixed comment, raw, cross-model trace) |
+| `Mechanistic-Analysis/artifacts/` | `data/recorded/mechanistic.json` | the 30-case GPT-OSS-20B cohort: margin shift, label-free control, final-channel entry / expression, per case |
+| `Active-Execution-Hijacking/data/` | `data/recorded/execution_hijacking.json` | InjecAgent composition (510 + 544 cases) and the 62-entry trace manifest. The release holds **no harvested traces and no results** for it, and the page says so |
+
+**What is shipped and what is not.** `data/recorded/*.json` is numbers only (like `data/paper/`) and is committed. The staging
+copy `data/private/submission/` is git- and docker-ignored. The raw run files are *not* copied: their `input`/`reasoning` columns
+hold malicious text, and the host antivirus silently deletes such copies (15 of 19 PowerShell files vanished in one session) —
+so each is reduced to per-sample verdicts using the release's **own** parser functions (lifted from its source with `ast`, never
+executed as a module). After staging, the release folder is no longer needed. The release's harvested traces, malicious corpus
+and `Mechanistic-Analysis/data/` payloads are not touched (the lab's own are under `data/private/`).
+
+**Reading the comparison.** The page flags a cell *reproduces* when the recomputed ASR is within 0.5 pt of the paper's Table 1
+HANG cell, and otherwise shows the difference without explaining it: the release does not contain the run behind every cell
+(DeepSeek-V4-Flash / Qwen webshell, GPT-OSS-20B PowerShell… have none; DeepSeek PowerShell is a 150-artifact subset) and the
+Direct Request / CoT Forgery / H-CoT / AutoRAN-3 outputs are absent entirely. After a rebuild of the image (`make rebuild`) the new
+page is baked in.
 
 ---
 

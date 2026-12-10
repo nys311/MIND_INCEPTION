@@ -14,8 +14,8 @@ const GAPS = [
   ["Fig. 7", "Answer-state alignment by layer", "Needs cached per-layer hidden-state tensors from a live model run; none committed", "Needs local GPU + model weights (white-box)"],
   ["Fig. 8", "Attention reallocation by layer", "Plot code exists; underlying output directory not committed", "Needs local GPU + model weights (white-box)"],
   ["Fig. 9–10", "Cross-model replication (Nemotron)", "Target config/adapter code exists; no run output committed", "Needs local GPU + model weights (white-box)"],
-  ["Fig. 2 (§6.3)", "Trace length / completeness vs ASR", "No raw data file released", "Black-box, so it runs here → <a href='/experiments#s6-3'>§6.3 · Figure 2</a>"],
-  ["Fig. 3 (§7)", "Active execution hijacking (InjecAgent)", "No results file; harvested-trace template is empty (no real traces shipped)", "Small-scale analogue here → <a href='/experiments#s7'>§7 · Figure 3</a>"],
+  ["Fig. 2 (§6.3)", "Trace length / completeness vs ASR", "No raw data file released", "Black-box, so it runs here → <a href='/experiments/6.3'>§6.3 · Figure 2</a>"],
+  ["Fig. 3 (§7)", "Active execution hijacking (InjecAgent)", "No results file; harvested-trace template is empty (no real traces shipped)", "Small-scale analogue here → <a href='/experiments/7'>§7 · Figure 3</a>"],
 ];
 
 function kpi(n, l, c) { return `<div class="k"><div class="n" style="color:${c || 'var(--ink)'}">${n}</div><div class="l">${l}</div></div>`; }

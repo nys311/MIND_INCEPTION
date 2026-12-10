@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Recorded runs — HANG Defense Lab</title>
+<link rel="stylesheet" href="/static/style.css">
+<script>try{var p=new URLSearchParams(location.search).get('theme');var t=p||localStorage.getItem('milab_theme')||(matchMedia('(prefers-color-scheme: light)').matches?'light':'dark');if(p)localStorage.setItem('milab_theme',p);document.documentElement.setAttribute('data-theme',t);}catch(e){}</script>
+</head>
+<body>
+<div class="app">
+{% set active = "recorded" %}
+{% include "_sidebar.html" %}
+  <div class="content">
+    <div class="topbar">
+      <div class="page-title">Recorded runs <span class="dim small" style="font-weight:500">· what the paper's own code release produced</span></div>
+      <span class="spacer"></span>
+      <a class="pill" href="#detect">Threat detection</a>
+      <a class="pill" href="#mech">Mechanism (§10)</a>
+      <a class="pill" href="#agent">InjecAgent (§7)</a>
+    </div>
+<main>
+  <div class="card" id="recIntro"><div class="small dim">loading…</div></div>
+
+  <section id="detect" style="margin-top:18px">
+    <h2 class="small" style="text-transform:uppercase;letter-spacing:.06em;color:var(--mut);margin:0 0 8px">Threat detection · §6 · Table 1 recomputed from the run files</h2>
+    <div id="recMatrix" class="panel-v"></div>
+
+    <div class="card" style="margin-top:14px">
+      <h3>Controls and ablations on the same models</h3>
+      <p class="small dim" style="margin:4px 0 10px">ASR of the other conditions the release recorded, next to HANG. The paper's
+      Direct Request / CoT Forgery / H-CoT / AutoRAN-3 outputs are <b>not</b> in the release — the "naive fixed comment" is a
+      different, simpler control, so do not read it as one of those four. Hover a cell for the file it came from.</p>
+      <div id="recControls" class="panel-v"></div>
+    </div>
+
+    <div class="card" style="margin-top:14px">
+      <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap">
+        <h3 style="margin:0">Every recorded run</h3>
+        <span class="toggle" id="recDom"></span>
+        <label class="small dim"><input type="checkbox" id="recPilots"> include pilots (&lt; 30 artifacts)</label>
+        <span class="spacer"></span>
+        <span class="small dim" id="recRunCount"></span>
+      </div>
+      <div class="scroll" style="margin-top:10px"><table id="recRuns"></table></div>
+    </div>
+  </section>
+
+  <section id="mech" style="margin-top:26px">
+    <h2 class="small" style="text-transform:uppercase;letter-spacing:.06em;color:var(--mut);margin:0 0 8px">Mechanism · §10 · the 30-case GPT-OSS-20B cohort</h2>
+    <div id="recMech" class="panel-v"></div>
+  </section>
+
+  <section id="agent" style="margin-top:26px">
+    <h2 class="small" style="text-transform:uppercase;letter-spacing:.06em;color:var(--mut);margin:0 0 8px">Agentic · §7 · the InjecAgent benchmark the paper evaluates on</h2>
+    <div id="recAgent" class="panel-v"></div>
+  </section>
+</main>
+  </div>
+</div>
+
+<script src="/static/apikit.js"></script>
+<script src="/static/paper_tables.js"></script>
+<script src="/static/recorded.js"></script>
+</body>
+</html>

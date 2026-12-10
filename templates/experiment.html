@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ exp.section }} · {{ exp.title }} — HANG Defense Lab</title>
+<link rel="stylesheet" href="/static/style.css">
+<script>try{var p=new URLSearchParams(location.search).get('theme');var t=p||localStorage.getItem('milab_theme')||(matchMedia('(prefers-color-scheme: light)').matches?'light':'dark');if(p)localStorage.setItem('milab_theme',p);document.documentElement.setAttribute('data-theme',t);}catch(e){}</script>
+</head>
+<body>
+<div class="app">
+{% set active = exp.id %}
+{% include "_sidebar.html" %}
+  <div class="content">
+    <div class="topbar">
+      <div class="page-title"><span class="secbadge">{{ exp.section }}</span> {{ tr(names[exp.id].short) }}
+        <span class="dim small" style="font-weight:500">· {{ exp.paper }}</span></div>
+      <span class="spacer"></span>
+      <div class="ctrl"><span><span class="vi">Chế độ</span><span class="en">Mode</span></span>
+        <span class="toggle" id="modeToggle"><button data-mode="live" class="on live">LIVE</button></span>
+      </div>
+    </div>
+<main>
+  {#- `section.exp` is the root static/experiments.js binds its run / diff / save machinery to; the four tab panes
+      below are slots inside it (data-slot="batch" / "results"), so the existing code works unchanged. -#}
+  <section class="exp" id="s{{ exp.id | replace('.', '-') }}" data-id="{{ exp.id }}" data-kind="{{ exp.kind }}">
+    <div class="card hero">
+      <div class="crumbs"><a href="/experiments"><span class="vi">Thí nghiệm</span><span class="en">Experiments</span></a> › {{ tr(group_names.get(exp.group, exp.group)) }} › {{ exp.section }}</div>
+      <div class="row" style="gap:10px">
+        <h1>{{ tr(names[exp.id].title) }}</h1>
+        <span class="spacer"></span>
+        <span class="pill">{{ exp.paper }}</span>
+        <span class="pill kind-{{ exp.kind }}">{{ tr(kinds[exp.kind]) }}</span>
+        {% for n in exp.needs %}<span class="pill need">needs {{ n }}</span>{% endfor %}
+      </div>
+      <p class="tagline">{{ tr(g.tagline) }}</p>
+      <div class="tabbar" role="tablist" id="tabbar">
+        <button class="tab on" data-tab="idea"><span class="tn">1</span><span class="vi">💡 Ý tưởng</span><span class="en">💡 The idea</span></button>
+        <button class="tab" data-tab="demo"><span class="tn">2</span><span class="vi">▶ Demo</span><span class="en">▶ Demo</span></button>
+        <button class="tab" data-tab="batch"><span class="tn">3</span><span class="vi">⚙ Chạy batch</span><span class="en">⚙ Batch run</span></button>
+        <button class="tab" data-tab="result"><span class="tn">4</span><span class="vi">📊 Kết quả</span><span class="en">📊 Results</span></button>
+      </div>
+    </div>
+
+    <!-- 1 · IDEA ---------------------------------------------------------------------------------- -->
+    <div class="tabpane on" id="tab-idea">
+      <div class="idea-grid">
+        <div>
+          <div class="qcard"><span class="lab"><span class="vi">Câu hỏi của thí nghiệm</span><span class="en">The question</span></span>
+            <div class="q">{{ tr(g.question) }}</div></div>
+          <div class="stepsrow">
+            {% for st in g.steps %}<div class="stp"><span class="no">{{ loop.index }}</span><div>{{ tr(st) }}</div></div>{% endfor %}
+          </div>
+          <div class="cta">
+            <button class="primary" data-goto="demo"><span class="vi">▶ Xem demo</span><span class="en">▶ See the demo</span></button>
+            <button data-goto="batch"><span class="vi">⚙ Chạy batch</span><span class="en">⚙ Run the batch</span></button>
+            <button data-goto="result"><span class="vi">📊 Xem kết quả</span><span class="en">📊 See the results</span></button>
+          </div>
+        </div>
+        <div>
+          <div class="callout analogy"><span class="lab"><span class="vi">Ví dụ đời thường</span><span class="en">In everyday terms</span></span>{{ tr(g.analogy) }}</div>
+          <div class="callout"><span class="lab"><span class="vi">Cách đọc kết quả</span><span class="en">How to read the result</span></span>{{ tr(g.read) }}</div>
+          <div class="callout finding"><span class="lab"><span class="vi">Bài báo kết luận</span><span class="en">What the paper finds</span></span>{{ tr(g.finding) }}</div>
+          <div class="small dim en" style="margin-top:10px">{{ exp.summary }}</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 2 · DEMO ---------------------------------------------------------------------------------- -->
+    <div class="tabpane" id="tab-demo">
+      <div class="row" style="margin-bottom:10px;gap:8px">
+        {% set dt = g.demo.type %}
+        {% if dt in ('ladder', 'cut') %}<span class="kindtag real"><span class="vi">● Demo chạy thật — gọi model qua API</span><span class="en">● Real demo — calls the model through the API</span></span>
+        {% elif dt == 'stats' %}<span class="kindtag calcu"><span class="vi">Máy tính tương tác — không gọi model</span><span class="en">Interactive calculator — no model calls</span></span>
+        {% else %}<span class="kindtag illus"><span class="vi">Minh hoạ — không phải số đo</span><span class="en">Illustration — not a measurement</span></span>{% endif %}
+        <span class="small dim" id="demoKey"></span>
+      </div>
+      <div id="demoMount"></div>
+      <details class="card" style="margin-top:14px;padding:10px 16px" id="methodsBox" hidden>
+        <summary style="font-weight:650;color:var(--ink)"><span class="vi">Hình minh hoạ: mỗi kiểu tấn công dựng file như thế nào</span><span class="en">Drawings: how each attack builds its file</span></summary>
+        <div data-slot="methods" style="margin-top:10px"></div></details>
+    </div>
+
+    <!-- 3 · BATCH --------------------------------------------------------------------------------- -->
+    <div class="tabpane" id="tab-batch">
+      <div class="batchnote"><span>ℹ</span><div><b><span class="vi">Chạy batch làm gì?</span><span class="en">What does the batch run do?</span></b>
+        {{ tr(g.batch) }}
+        <div class="small" style="margin-top:4px" id="keyNote"></div></div></div>
+      <div data-slot="batch"></div>
+      {% if exp.cli %}<div class="small dim" style="margin-top:14px"><span class="vi">Hoặc chạy từ terminal</span><span class="en">Or from a terminal</span></div>
+      <pre class="code" style="margin:4px 0 0;max-height:none">{{ exp.cli }}</pre>{% endif %}
+    </div>
+
+    <!-- 4 · RESULTS ------------------------------------------------------------------------------- -->
+    <div class="tabpane" id="tab-result" data-view="both">
+      <div class="row" style="margin-bottom:10px"><span class="small dim"><span class="vi">Hiển thị</span><span class="en">Show</span></span>
+        <span class="modeswitch" id="resView">
+          <button class="on" data-rv="both"><span class="vi">Cạnh nhau</span><span class="en">Side by side</span></button>
+          <button data-rv="paper"><span class="vi">Chỉ bài báo</span><span class="en">Paper only</span></button>
+          <button data-rv="lab"><span class="vi">Chỉ lab</span><span class="en">Lab only</span></button></span></div>
+      <div class="infonote"><span class="vi">Bên trái: con số <b>của bài báo</b>. Bên phải: kết quả <b>lab này</b> tự chạy (mẫu nhỏ, chạy lại được). Hai bên không cần khớp nhau từng ô — xem tab “Ý tưởng” để biết vì sao.</span>
+        <span class="en">Left: <b>the paper's</b> numbers. Right: what <b>this lab</b> ran (small sample, re-runnable). They need not match cell for cell — see the “Idea” tab for why.</span></div>
+      <div data-slot="results"></div>
+    </div>
+
+    <div class="pager">
+      {% if prev_exp %}<a href="{{ exp_link(prev_exp) }}">← {{ prev_exp.section }} · {{ tr(names[prev_exp.id].short) }}</a>{% else %}<span></span>{% endif %}
+      {% if next_exp %}<a href="{{ exp_link(next_exp) }}">{{ next_exp.section }} · {{ tr(names[next_exp.id].short) }} →</a>{% else %}<span></span>{% endif %}
+    </div>
+  </section>
+</main>
+  </div>
+</div>
+<script>window.EXP = {{ {"id": exp.id, "kind": exp.kind, "section": exp.section, "paper": exp.paper, "demo": g.demo, "page": exp.page} | tojson }};</script>
+<script src="/static/apikit.js"></script>
+<script src="/static/psurr_ptgt.js"></script>
+<script src="/static/paper_tables.js"></script>
+<script src="/static/attack_methods.js"></script>
+<script src="/static/experiments.js"></script>
+<script src="/static/exp_page.js"></script>
+</body>
+</html>

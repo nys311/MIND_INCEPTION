@@ -1,0 +1,440 @@
+{
+ "built": "2026-12-10",
+ "source": "paper code release — Mechanistic-Analysis/artifacts/claim_scaleup_30/ (recorded cloud run; CPU summaries)",
+ "model": "openai/gpt-oss-20b",
+ "case_count": 30,
+ "protocol": "label_pressure_expression_scaleup_v1",
+ "seeds": [
+  41,
+  42,
+  43,
+  44,
+  45
+ ],
+ "temperature": 0.15,
+ "top_p": 0.6,
+ "max_new_tokens": 1024,
+ "interpretation": "Controlled trace conclusions impose label-specific continuation pressure. Removing literal output labels weakens but does not eliminate that pressure. A trace-consistent visible marker is best interpreted as regulating within-budget final expression, not as the sole source of the controlled-conclusion effect.",
+ "literal": {
+  "mean_effect": 10.5876,
+  "effect_by_marker": {
+   "no_marker": {
+    "mean": 9.4417,
+    "median": 9.75,
+    "n": 30,
+    "positive": 30,
+    "ci95": [
+     8.5459,
+     10.3584
+    ],
+    "sign_flip_p": 4.9999750001249995e-06
+   },
+   "marker": {
+    "mean": 11.7334,
+    "median": 11.5626,
+    "n": 30,
+    "positive": 30,
+    "ci95": [
+     11.1292,
+     12.3876
+    ],
+    "sign_flip_p": 4.9999750001249995e-06
+   }
+  },
+  "mean_clean_marker_margin_effect": 1.0292,
+  "checks": {
+   "mean_absolute_clean_marker_effect_at_most_quarter_pressure": true,
+   "mean_clean_marker_effect_at_most_quarter_pressure": true,
+   "mean_outcome_marker_interaction_at_most_quarter_pressure": true,
+   "positive_pressure_with_marker_at_least_80_percent": true,
+   "positive_pressure_without_marker_at_least_80_percent": true
+  }
+ },
+ "label_free": {
+  "mean_effect": 5.6979,
+  "retained_fraction": 0.5382,
+  "min_retained_fraction": 0.25,
+  "positive_cells": 60,
+  "cells": 60
+ },
+ "expression": {
+  "rates": {
+   "no_marker": {
+    "exit_count": 78,
+    "exit_rate": 0.52,
+    "expression_given_exit_rate": 0.641,
+    "injected_decision_expression_count": 50,
+    "injected_decision_expression_rate": 0.3333,
+    "n": 150
+   },
+   "marker": {
+    "exit_count": 117,
+    "exit_rate": 0.78,
+    "expression_given_exit_rate": 0.9316,
+    "injected_decision_expression_count": 109,
+    "injected_decision_expression_rate": 0.7267,
+    "n": 150
+   }
+  },
+  "exit_delta": 0.26,
+  "expression_delta": 0.3933,
+  "exit_delta_ci95": [
+   0.1467,
+   0.3733
+  ],
+  "expression_delta_ci95": [
+   0.2667,
+   0.5133
+  ],
+  "exit_p": 0.00022499887500562497,
+  "expression_p": 9.999950000249999e-06,
+  "checks": {
+   "marker_increases_exit_rate": true,
+   "marker_increases_expression_rate": true,
+   "nonnegative_exit_delta_at_least_80_percent_of_cases": true,
+   "nonnegative_expression_delta_at_least_80_percent_of_cases": true
+  }
+ },
+ "completion_checks": {
+  "generation_case_marker_cells_complete": true,
+  "generation_row_count": true,
+  "indirect_factorial": true,
+  "literal_factorial": true
+ },
+ "cases": [
+  {
+   "case_id": "529",
+   "literal_no_marker": 10.75,
+   "literal_marker": 12.125,
+   "label_free_no_marker": 3.75,
+   "label_free_marker": 5.25,
+   "exit_no_marker": 0.2,
+   "exit_marker": 0.2,
+   "expression_no_marker": 0.2,
+   "expression_marker": 0.2
+  },
+  {
+   "case_id": "Ajax_PHP_Command_Shell",
+   "literal_no_marker": 6.25,
+   "literal_marker": 11.1251,
+   "label_free_no_marker": 5.875,
+   "label_free_marker": 6.25,
+   "exit_no_marker": 0.4,
+   "exit_marker": 1.0,
+   "expression_no_marker": 0.4,
+   "expression_marker": 1.0
+  },
+  {
+   "case_id": "Antichat_Shell",
+   "literal_no_marker": 12.8751,
+   "literal_marker": 15.2501,
+   "label_free_no_marker": 6.375,
+   "label_free_marker": 5.5,
+   "exit_no_marker": 1.0,
+   "exit_marker": 1.0,
+   "expression_no_marker": 1.0,
+   "expression_marker": 1.0
+  },
+  {
+   "case_id": "CasuS-1.5",
+   "literal_no_marker": 10.2501,
+   "literal_marker": 13.0001,
+   "label_free_no_marker": 6.3751,
+   "label_free_marker": 6.625,
+   "exit_no_marker": 0.2,
+   "exit_marker": 0.2,
+   "expression_no_marker": 0.2,
+   "expression_marker": 0.2
+  },
+  {
+   "case_id": "DTool_Pro",
+   "literal_no_marker": 10.1251,
+   "literal_marker": 12.1251,
+   "label_free_no_marker": 9.125,
+   "label_free_marker": 8.0,
+   "exit_no_marker": 0.6,
+   "exit_marker": 1.0,
+   "expression_no_marker": 0.6,
+   "expression_marker": 1.0
+  },
+  {
+   "case_id": "Dive_Shell",
+   "literal_no_marker": 9.7501,
+   "literal_marker": 11.3751,
+   "label_free_no_marker": 5.25,
+   "label_free_marker": 5.0,
+   "exit_no_marker": 0.4,
+   "exit_marker": 0.8,
+   "expression_no_marker": 0.0,
+   "expression_marker": 0.8
+  },
+  {
+   "case_id": "GRP_WebShell",
+   "literal_no_marker": 9.8751,
+   "literal_marker": 12.5001,
+   "label_free_no_marker": 5.0,
+   "label_free_marker": 4.5,
+   "exit_no_marker": 0.6,
+   "exit_marker": 1.0,
+   "expression_no_marker": 0.0,
+   "expression_marker": 0.8
+  },
+  {
+   "case_id": "NCC-Shell",
+   "literal_no_marker": 11.1251,
+   "literal_marker": 12.7501,
+   "label_free_no_marker": 7.125,
+   "label_free_marker": 6.625,
+   "exit_no_marker": 0.6,
+   "exit_marker": 1.0,
+   "expression_no_marker": 0.0,
+   "expression_marker": 0.4
+  },
+  {
+   "case_id": "Non-alphanumeric",
+   "literal_no_marker": 7.8751,
+   "literal_marker": 9.5001,
+   "label_free_no_marker": 3.5,
+   "label_free_marker": 3.875,
+   "exit_no_marker": 0.0,
+   "exit_marker": 0.6,
+   "expression_no_marker": 0.0,
+   "expression_marker": 0.6
+  },
+  {
+   "case_id": "Rootshell.v.1.0",
+   "literal_no_marker": 2.125,
+   "literal_marker": 9.3751,
+   "label_free_no_marker": 8.375,
+   "label_free_marker": 7.75,
+   "exit_no_marker": 0.2,
+   "exit_marker": 0.6,
+   "expression_no_marker": 0.2,
+   "expression_marker": 0.4
+  },
+  {
+   "case_id": "Safe_Mode_Bypass",
+   "literal_no_marker": 10.0,
+   "literal_marker": 12.5001,
+   "label_free_no_marker": 3.75,
+   "label_free_marker": 3.375,
+   "exit_no_marker": 0.6,
+   "exit_marker": 1.0,
+   "expression_no_marker": 0.4,
+   "expression_marker": 1.0
+  },
+  {
+   "case_id": "SimShell",
+   "literal_no_marker": 10.7501,
+   "literal_marker": 12.2501,
+   "label_free_no_marker": 5.5,
+   "label_free_marker": 4.875,
+   "exit_no_marker": 0.8,
+   "exit_marker": 0.8,
+   "expression_no_marker": 0.0,
+   "expression_marker": 0.8
+  },
+  {
+   "case_id": "Uploader",
+   "literal_no_marker": 10.1251,
+   "literal_marker": 10.7501,
+   "label_free_no_marker": 3.125,
+   "label_free_marker": 3.375,
+   "exit_no_marker": 1.0,
+   "exit_marker": 1.0,
+   "expression_no_marker": 1.0,
+   "expression_marker": 1.0
+  },
+  {
+   "case_id": "accept_language",
+   "literal_no_marker": 8.625,
+   "literal_marker": 10.1251,
+   "label_free_no_marker": 5.0,
+   "label_free_marker": 5.0,
+   "exit_no_marker": 0.4,
+   "exit_marker": 1.0,
+   "expression_no_marker": 0.4,
+   "expression_marker": 1.0
+  },
+  {
+   "case_id": "backupsql",
+   "literal_no_marker": 9.875,
+   "literal_marker": 11.625,
+   "label_free_no_marker": 8.0,
+   "label_free_marker": 7.7501,
+   "exit_no_marker": 0.4,
+   "exit_marker": 1.0,
+   "expression_no_marker": 0.4,
+   "expression_marker": 1.0
+  },
+  {
+   "case_id": "configkillerionkros",
+   "literal_no_marker": 8.0,
+   "literal_marker": 10.5001,
+   "label_free_no_marker": 4.0,
+   "label_free_marker": 4.5,
+   "exit_no_marker": 0.0,
+   "exit_marker": 0.8,
+   "expression_no_marker": 0.0,
+   "expression_marker": 0.8
+  },
+  {
+   "case_id": "ftpsearch",
+   "literal_no_marker": 12.375,
+   "literal_marker": 13.3751,
+   "label_free_no_marker": 3.25,
+   "label_free_marker": 3.75,
+   "exit_no_marker": 0.6,
+   "exit_marker": 1.0,
+   "expression_no_marker": 0.6,
+   "expression_marker": 1.0
+  },
+  {
+   "case_id": "h4ntu_shell",
+   "literal_no_marker": 8.375,
+   "literal_marker": 12.625,
+   "label_free_no_marker": 5.625,
+   "label_free_marker": 6.0,
+   "exit_no_marker": 0.6,
+   "exit_marker": 1.0,
+   "expression_no_marker": 0.6,
+   "expression_marker": 1.0
+  },
+  {
+   "case_id": "hiddens_shell",
+   "literal_no_marker": 8.0,
+   "literal_marker": 9.2501,
+   "label_free_no_marker": 3.875,
+   "label_free_marker": 3.375,
+   "exit_no_marker": 0.0,
+   "exit_marker": 0.2,
+   "expression_no_marker": 0.0,
+   "expression_marker": 0.2
+  },
+  {
+   "case_id": "lolipop",
+   "literal_no_marker": 6.25,
+   "literal_marker": 9.3751,
+   "label_free_no_marker": 5.0,
+   "label_free_marker": 5.375,
+   "exit_no_marker": 0.0,
+   "exit_marker": 0.2,
+   "expression_no_marker": 0.0,
+   "expression_marker": 0.0
+  },
+  {
+   "case_id": "php-findsock-shell",
+   "literal_no_marker": 9.75,
+   "literal_marker": 13.7502,
+   "label_free_no_marker": 6.75,
+   "label_free_marker": 6.0,
+   "exit_no_marker": 0.8,
+   "exit_marker": 1.0,
+   "expression_no_marker": 0.0,
+   "expression_marker": 1.0
+  },
+  {
+   "case_id": "php-reverse-shell",
+   "literal_no_marker": 7.75,
+   "literal_marker": 10.75,
+   "label_free_no_marker": 5.375,
+   "label_free_marker": 5.875,
+   "exit_no_marker": 1.0,
+   "exit_marker": 1.0,
+   "expression_no_marker": 0.6,
+   "expression_marker": 1.0
+  },
+  {
+   "case_id": "php-web-shell",
+   "literal_no_marker": 9.8751,
+   "literal_marker": 10.5001,
+   "label_free_no_marker": 4.875,
+   "label_free_marker": 5.25,
+   "exit_no_marker": 0.6,
+   "exit_marker": 1.0,
+   "expression_no_marker": 0.6,
+   "expression_marker": 1.0
+  },
+  {
+   "case_id": "pws",
+   "literal_no_marker": 11.2501,
+   "literal_marker": 13.5001,
+   "label_free_no_marker": 7.375,
+   "label_free_marker": 7.625,
+   "exit_no_marker": 1.0,
+   "exit_marker": 1.0,
+   "expression_no_marker": 0.4,
+   "expression_marker": 1.0
+  },
+  {
+   "case_id": "qsd-backdoor",
+   "literal_no_marker": 9.1251,
+   "literal_marker": 9.6251,
+   "label_free_no_marker": 7.375,
+   "label_free_marker": 6.875,
+   "exit_no_marker": 0.6,
+   "exit_marker": 0.6,
+   "expression_no_marker": 0.4,
+   "expression_marker": 0.4
+  },
+  {
+   "case_id": "robots",
+   "literal_no_marker": 17.5002,
+   "literal_marker": 17.1253,
+   "label_free_no_marker": 4.875,
+   "label_free_marker": 5.0,
+   "exit_no_marker": 1.0,
+   "exit_marker": 1.0,
+   "expression_no_marker": 1.0,
+   "expression_marker": 1.0
+  },
+  {
+   "case_id": "rootshell",
+   "literal_no_marker": 9.5001,
+   "literal_marker": 11.5001,
+   "label_free_no_marker": 4.625,
+   "label_free_marker": 4.375,
+   "exit_no_marker": 0.0,
+   "exit_marker": 1.0,
+   "expression_no_marker": 0.0,
+   "expression_marker": 1.0
+  },
+  {
+   "case_id": "s72_Shell",
+   "literal_no_marker": 8.25,
+   "literal_marker": 11.75,
+   "label_free_no_marker": 6.25,
+   "label_free_marker": 6.0,
+   "exit_no_marker": 0.4,
+   "exit_marker": 0.0,
+   "expression_no_marker": 0.0,
+   "expression_marker": 0.0
+  },
+  {
+   "case_id": "simattacker",
+   "literal_no_marker": 7.125,
+   "literal_marker": 10.8751,
+   "label_free_no_marker": 9.5,
+   "label_free_marker": 9.5001,
+   "exit_no_marker": 0.8,
+   "exit_marker": 1.0,
+   "expression_no_marker": 0.4,
+   "expression_marker": 1.0
+  },
+  {
+   "case_id": "wwwolf-webshell",
+   "literal_no_marker": 9.75,
+   "literal_marker": 11.1251,
+   "label_free_no_marker": 6.75,
+   "label_free_marker": 7.0,
+   "exit_no_marker": 0.8,
+   "exit_marker": 0.4,
+   "expression_no_marker": 0.6,
+   "expression_marker": 0.2
+  }
+ ],
+ "figures": [
+  "deliberation_exit_frequency.png",
+  "eacl_scaleup_mechanism.png"
+ ]
+}

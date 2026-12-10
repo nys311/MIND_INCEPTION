@@ -141,12 +141,12 @@ for _e in EXPERIMENTS:           # first entry wins when two sections share a mo
         SLUGS.setdefault(_e.module, _e)
 
 
-OWN_PAGES = {"4": "/attack", "10": "/mechanistic"}    # experiments that have a page of their own
+OWN_PAGES = {"4": "/"}   # §4 IS the Demo HANG front page; every other experiment has /experiments/<id>
 
 
 def link(exp):
-    """Where the sidebar / contents bar sends you for this experiment."""
-    return OWN_PAGES.get(exp.id) or f"/experiments#s{exp.id.replace('.', '-')}"
+    """Where the sidebar / experiment index sends you for this experiment."""
+    return OWN_PAGES.get(exp.id) or f"/experiments/{exp.id}"
 
 
 def get(key):

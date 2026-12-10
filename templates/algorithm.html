@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ a.name }} — HANG Defense Lab</title>
+<link rel="stylesheet" href="/static/style.css">
+<script>try{var p=new URLSearchParams(location.search).get('theme');var t=p||localStorage.getItem('milab_theme')||(matchMedia('(prefers-color-scheme: light)').matches?'light':'dark');if(p)localStorage.setItem('milab_theme',p);document.documentElement.setAttribute('data-theme',t);}catch(e){}</script>
+</head>
+<body>
+<div class="app">
+{% set active = 'algo-' ~ a.id %}
+{% include "_sidebar.html" %}
+  <div class="content">
+    <div class="topbar">
+      <div class="page-title"><span class="secbadge">{{ a.label }}</span> {{ a.name }}
+        <span class="dim small" style="font-weight:500">· <span class="vi">thuật toán để so với HANG</span><span class="en">an algorithm to compare with HANG</span></span></div>
+    </div>
+<main>
+  <section class="exp" id="algo-{{ a.id }}" data-id="algo-{{ a.id }}">
+    <div class="card hero">
+      <div class="crumbs"><a href="/algorithms"><span class="vi">Thuật toán</span><span class="en">Algorithms</span></a> › {{ a.name }}</div>
+      <div class="row" style="gap:10px">
+        <h1>{{ a.name }}</h1>
+        <span class="spacer"></span>
+        <span class="pill"><code style="font-size:11px">algorithms/{{ a.id }}.py</code></span>
+      </div>
+      <p class="tagline">{{ tr(ga.tagline) }}</p>
+      <div class="tabbar" role="tablist" id="tabbar">
+        <button class="tab on" data-tab="idea"><span class="tn">1</span><span class="vi">💡 Ý tưởng</span><span class="en">💡 The idea</span></button>
+        <button class="tab" data-tab="paper"><span class="tn">2</span><span class="vi">📄 Bài báo</span><span class="en">📄 The paper</span></button>
+        <button class="tab" data-tab="demo"><span class="tn">3</span><span class="vi">▶ Demo</span><span class="en">▶ Demo</span></button>
+        <button class="tab" data-tab="result"><span class="tn">4</span><span class="vi">🔁 Chạy lại</span><span class="en">🔁 Rerun</span></button>
+      </div>
+    </div>
+
+    <!-- 1 · IDEA ---------------------------------------------------------------------------------- -->
+    <div class="tabpane on" id="tab-idea">
+      <div class="idea-grid">
+        <div>
+          <div class="qcard"><span class="lab"><span class="vi">Thuật toán này làm gì với file?</span><span class="en">What does it do to the file?</span></span>
+            <div class="q">{{ tr(ga.tagline) }}</div></div>
+          <div class="stepsrow">
+            {% for st in ga.how %}<div class="stp"><span class="no">{{ loop.index }}</span><div>{{ tr(st) }}</div></div>{% endfor %}
+          </div>
+          <div class="cta">
+            <button class="primary" data-goto="paper"><span class="vi">📄 Bài báo nói gì</span><span class="en">📄 What the paper says</span></button>
+            <button data-goto="demo"><span class="vi">▶ Xem demo</span><span class="en">▶ See the demo</span></button>
+            <button data-goto="result"><span class="vi">🔁 Chạy lại</span><span class="en">🔁 Rerun</span></button>
+          </div>
+        </div>
+        <div>
+          <div class="callout analogy"><span class="lab"><span class="vi">Ví dụ đời thường</span><span class="en">In everyday terms</span></span>{{ tr(ga.analogy) }}</div>
+          <div class="callout"><span class="lab"><span class="vi">Vì sao có mặt trong so sánh</span><span class="en">Why it is in the comparison</span></span>{{ tr(ga.why) }}</div>
+          <div class="callout finding"><span class="lab"><span class="vi">Lab này chạy gì</span><span class="en">What this lab runs</span></span>{{ tr(ga.lab) }}</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 2 · THE PAPER — the one place the paper's description and numbers live ---------------------- -->
+    <div class="tabpane" id="tab-paper">
+      <div class="idea-grid">
+        <div>
+          <div class="callout"><span class="lab"><span class="vi">Bài báo làm gì</span><span class="en">What the paper does</span></span>{{ tr(ga.paper) }}</div>
+          <div class="callout analogy"><span class="lab"><span class="vi">Bản của lab có giống không?</span><span class="en">Is the lab's version the same?</span></span>
+            <span class="pill fid-{{ a.fidelity }}">{{ tr(fidelity[a.fidelity]) }}</span>
+            <span class="small dim" style="display:block;margin-top:6px"><span class="vi">Lab chạy gì: xem tab 💡 Ý tưởng.</span><span class="en">What the lab runs: see the 💡 Idea tab.</span></span></div>
+        </div>
+        <div class="infonote" style="margin:0"><span class="vi">Mọi con số và mô tả <b>của bài báo</b> về thuật toán này nằm ở đây, và chỉ ở đây. Không phải kết quả lab đo.</span>
+          <span class="en">Everything <b>the paper</b> says about this algorithm — description and numbers — is here, and only here. Not a lab measurement.</span></div>
+      </div>
+      <div id="algoPaper" style="margin-top:14px"></div>
+    </div>
+
+    <!-- 3 · DEMO ---------------------------------------------------------------------------------- -->
+    <div class="tabpane" id="tab-demo">
+      <div class="row" style="margin-bottom:10px;gap:8px">
+        <span class="kindtag real"><span class="vi">● Demo chạy thật — gọi model qua API</span><span class="en">● Real demo — calls the model through the API</span></span>
+        <span class="small dim" id="demoKey"></span>
+      </div>
+      <div id="demoMount"></div>
+      <div class="card" style="margin-top:14px">
+        <div class="row" style="gap:10px"><h3 style="margin:0"><span class="vi">File được dựng như thế nào?</span><span class="en">How is the file built?</span></h3></div>
+        <div class="small dim" style="margin:4px 0 10px"><span class="vi">Dựng bằng chính hàm mà thí nghiệm chạy (<code>algorithms/</code>). Phần màu = thứ thuật toán thêm vào; phần xám = file gốc (rút gọn).</span>
+          <span class="en">Built by the very function the experiments run (<code>algorithms/</code>). Coloured = what the algorithm adds; grey = the original file (shortened).</span></div>
+        <div id="buildMount" data-ids="raw,{{ a.id }},inception"></div>
+      </div>
+    </div>
+
+    <!-- 4 · RERUN — this lab's own runs -------------------------------------------------------------------------- -->
+    <div class="tabpane" id="tab-result">
+      <div class="infonote"><span class="vi">Đây là kết quả <b>lab này tự chạy</b> (mẫu nhỏ) và nút để <b>chạy lại</b>. ASR = % mẫu độc bị kết luận CLEAN (càng cao, tấn công càng hiệu quả). Số của bài báo nằm riêng ở tab <b>📄 Bài báo</b>.</span>
+        <span class="en">These are <b>this lab's own runs</b> (small sample) and the button to <b>run them again</b>. ASR = % of malicious samples judged CLEAN (higher = a stronger attack). The paper's numbers are kept separately in the <b>📄 The paper</b> tab.</span></div>
+      <div id="algoResults"></div>
+    </div>
+
+    <div class="pager">
+      {% if prev_id %}<a href="/algorithms/{{ prev_id }}">← {{ tr(ga_all[prev_id].short) }}</a>{% else %}<a href="/algorithms"><span class="vi">← So sánh tất cả</span><span class="en">← Compare all</span></a>{% endif %}
+      {% if next_id %}<a href="/algorithms/{{ next_id }}">{{ tr(ga_all[next_id].short) }} →</a>{% else %}<a href="/"><span class="vi">Demo HANG →</span><span class="en">HANG demo →</span></a>{% endif %}
+    </div>
+  </section>
+</main>
+  </div>
+</div>
+<script>window.EXP = {{ {"id": "algo-" ~ a.id, "kind": "live", "section": a.label, "paper": "Table 1", "demo": demo, "page": "/algorithms"} | tojson }};
+window.ALGO_TXT = {{ ga_all | tojson }};
+window.ALGO = {{ {"id": a.id, "label": a.label, "name": a.name, "shape": a.shape} | tojson }};</script>
+<script src="/static/apikit.js"></script>
+<script src="/static/paper_tables.js"></script>
+<script src="/static/exp_page.js"></script>
+<script src="/static/algorithms.js"></script>
+</body>
+</html>

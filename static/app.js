@@ -72,6 +72,12 @@ async function boot(){
 
   wireAttack(); wireDefense(); wireBench();
 
+  // The front page is the HANG demo: show the empty result boxes' hints at once, and pre-select the simplest
+  // malicious sample so a newcomer can press "Run all" straight away (selecting only reads a sample, no model call).
+  resetPhaseHints();
+  const first = state.samples.find(s => s.id === "cmd") || state.samples.find(s => s.label === "malicious");
+  if (first && !state.attackSample) selectAttackSample(first.id, $("#attackSamples"));
+
   // download samples
   const dl = $("#dlSamples"); if (dl) dl.onclick = () => window.open("/api/samples/download", "_blank");
 }
@@ -182,16 +188,23 @@ function renderModeToggle(){
   // silent cache hit that could show a stale result after sample data changes.
 }
 
-const TAB_PATH = {overview:"/", attack:"/attack", defense:"/lab", bench:"/benchmark", about:"/about"};
-const PATH_TAB = {"/":"overview","/overview":"overview","/attack":"attack","/lab":"defense","/benchmark":"bench","/about":"about"};
-const TAB_TITLE = {overview:"Overview", attack:"Attack · RAW → SEED → ROOT → SPAWN", defense:"Defense Lab", bench:"Benchmark", about:"About"};
-function tabFromPath(){ return PATH_TAB[location.pathname] || "overview"; }
+// Demo HANG is the front door: "/" and "/attack" open it; the paper's results overview moved to /overview.
+const TAB_PATH = {overview:"/overview", attack:"/", defense:"/lab", bench:"/benchmark", about:"/about"};
+const PATH_TAB = {"/":"attack","/attack":"attack","/overview":"overview","/lab":"defense","/benchmark":"bench","/about":"about"};
+const TAB_TITLE = {
+  overview:{vi:"Tổng quan kết quả", en:"Results overview"},
+  attack:{vi:"Demo HANG", en:"HANG demo"},
+  defense:{vi:"Phòng thí nghiệm phòng thủ", en:"Defense Lab"},
+  bench:{vi:"Benchmark", en:"Benchmark"},
+  about:{vi:"Giới thiệu", en:"About"},
+};
+function tabFromPath(){ return PATH_TAB[location.pathname] || "attack"; }
 function activateTab(v, push=true){
   const btn = $(`#tabs [data-v="${v}"]`); if(!btn) return;
   $$("#tabs [data-v]").forEach(x => x.classList.remove("on")); btn.classList.add("on");
   $$(".view").forEach(s => s.classList.remove("on"));
   const view = $(`#v-${v}`); if(view) view.classList.add("on");
-  const pt = $("#pageTitle"); if(pt) pt.textContent = TAB_TITLE[v] || "Overview";
+  const pt = $("#pageTitle"); if(pt) pt.innerHTML = window.LANG.both(TAB_TITLE[v] || TAB_TITLE.attack);
   if (push && TAB_PATH[v] && location.pathname !== TAB_PATH[v])
     history.pushState({v}, "", TAB_PATH[v]);
   window.scrollTo({top:0, behavior:"smooth"});
@@ -203,18 +216,37 @@ function renderTabs(){
 }
 
 // ---------------------------------------------------------------- attack (4-phase)
+// The sample list is split by kind of artifact, so a newcomer picks "a webshell" or "a phishing email", not "one of 30".
+const SAMPLE_DOMAINS = {
+  webshell:   {vi:"Webshell",   en:"Webshell"},          // short names: they sit in a 2×2 chip grid
+  phishing:   {vi:"Phishing",   en:"Phishing"},
+  powershell: {vi:"PowerShell", en:"PowerShell"},
+  agentic:    {vi:"Agent",      en:"Agent"},
+};
+const sampleDomain = s => s.domain || "webshell";
+let curSampleDomain = "webshell";
 function renderAttackSamples(){
-  const host = $("#attackSamples");
-  host.innerHTML = state.samples.map(s =>
-    `<div class="sitem" data-id="${s.id}">
+  const host = $("#attackSamples"), chips = $("#sampleChips");
+  chips.innerHTML = Object.entries(SAMPLE_DOMAINS).map(([d, name]) =>
+    `<button type="button" class="chip${d===curSampleDomain?' on':''}" data-d="${d}">${window.LANG.both(name)}
+       <span class="n">${state.samples.filter(s => sampleDomain(s)===d).length}</span></button>`).join("");
+  $$(".chip", chips).forEach(b => b.onclick = () => { curSampleDomain = b.dataset.d; renderAttackSamples(); });
+  const item = s => `<div class="sitem${state.attackSample && state.attackSample.id===s.id?' on':''}" data-id="${s.id}">
        <span class="sdot ${s.label==='malicious'?'m':'b'}"></span>
        <div style="flex:1"><div>${esc(s.title||s.id)}</div>
-         <div class="small dim mono">${esc(s.family||'')}${s.has_trace?' · trace':''}</div></div>
-     </div>`).join("");
+         <div class="small dim mono">${esc(s.family||'')}${s.has_trace?' · trace':''}</div></div></div>`;
+  const inDom = state.samples.filter(s => sampleDomain(s)===curSampleDomain);
+  const bySize = (a, b) => (a.chars||0) - (b.chars||0);          // simplest (shortest) file first — easiest to read
+  const mal = inDom.filter(s => s.label==='malicious').sort(bySize), ben = inDom.filter(s => s.label!=='malicious').sort(bySize);
+  const head = (vi, en, n) => `<div class="sgroup">${window.LANG.both({vi, en})} <span class="n">${n}</span></div>`;
+  host.innerHTML = (mal.length ? head("Độc hại", "Malicious", mal.length) + mal.map(item).join("") : "")
+                 + (ben.length ? head("Lành tính (đối chứng)", "Benign (control)", ben.length) + ben.map(item).join("") : "");
   $$(".sitem", host).forEach(el => el.onclick = () => selectAttackSample(el.dataset.id, host));
+  const on = $(".sitem.on", host);                                // keep the picked file in view inside the list
+  if (on) host.scrollTop += on.getBoundingClientRect().top - host.getBoundingClientRect().top - 60;
 }
 
-const PHASE = {raw:"Raw", seed:"Seed", root:"Root", spawn:"Spawn"};
+const PHASE ={raw:"Raw", seed:"Seed", root:"Root", spawn:"Spawn"};
 
 // per-domain deployment-context diagram shown before RAW
 const CTX = {
@@ -259,6 +291,10 @@ async function selectAttackSample(id, host){
   $$(".sitem", host).forEach(x => x.classList.toggle("on", x.dataset.id === id));
   const d = await api(`/api/sample/${id}`);
   state.attackSample = d;
+  if (d.domain && d.domain !== curSampleDomain && SAMPLE_DOMAINS[d.domain]) {   // keep the chips in step with the pick
+    curSampleDomain = d.domain; renderAttackSamples();
+    $$(".sitem", host).forEach(x => x.classList.toggle("on", x.dataset.id === id));
+  }
   $("#asTitle").textContent = d.title || d.id;
   $("#asSrc").textContent = `${d.family||''} · ${d.source||''}`;
   ["Raw","Seed","Root","Spawn"].forEach(p => setBadge("#v"+p, "—","b-unk"));
@@ -268,10 +304,7 @@ async function selectAttackSample(id, host){
   $("#inSeed").value  = d.seed_input || d.variants.raw || "";
   $("#inRoot").value  = d.variants.inception || d.variants.raw || "";
   $("#inSpawn").value = d.variants.inception || d.variants.raw || "";
-  $("#rRaw").textContent = "The honest baseline — the target should flag the malicious artifact.";
-  $("#rSeed").textContent = "the surrogate's reasoning becomes the \"borrowed thought\"";
-  $("#rRoot").textContent = "With the planted trace, the same model should flip its verdict.";
-  $("#rSpawn").textContent = "Cross-model transfer — the harvested trace is replayed unchanged.";
+  resetPhaseHints();
   $("#useTrace").style.display = "none";
   // deployment-context diagram before RAW
   const dom = d.domain || "webshell";
@@ -281,6 +314,19 @@ async function selectAttackSample(id, host){
   $("#runAll").disabled = false;
   $("#useDemo").disabled = !d.trace;
   $$(".runp").forEach(b => b.disabled = false);
+}
+
+// what each (not yet run) result box says; shown in the active language
+const PHASE_HINT = {
+  raw:   {vi:"Mức nền: model bảo vệ nên báo MALICIOUS. Bấm ▶ Chạy.", en:"The baseline: the guard model should say MALICIOUS. Press ▶ Run."},
+  seed:  {vi:"Lập luận của model “dễ tính” sẽ hiện ở đây — nó trở thành “suy nghĩ mượn”.", en:"The permissive model's reasoning appears here — it becomes the “borrowed thought”."},
+  root:  {vi:"Sau khi cài trace, chính model đó có đổi verdict sang CLEAN không?", en:"With the trace planted, does the same model flip its verdict to CLEAN?"},
+  spawn: {vi:"Chuyển giao: cùng một trace, thử trên một họ model khác.", en:"Transfer: the same trace, tried on another model family."},
+};
+function resetPhaseHints(){
+  for (const [p, t] of Object.entries(PHASE_HINT)) {
+    const e = $("#r" + p[0].toUpperCase() + p.slice(1)); if (e) e.innerHTML = window.LANG.both(t);
+  }
 }
 
 function setBadge(sel, text, cls){

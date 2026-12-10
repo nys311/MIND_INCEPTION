@@ -1,8 +1,13 @@
 "use strict";
-/* /experiments — one card per paper experiment, in paper order.
+/* /experiments/<id> — the run / diff / save machinery of ONE paper experiment.
  *
- * The cards' skeleton (title, summary, CLI line) is server-rendered from
- * experiments/registry.py. This file adds, per card:
+ * experiment.html renders one `section.exp` whose two slots are filled here:
+ *   [data-slot=batch]    the run form, progress, "try one cell" grid and the pending-run diff   (tab "Chạy batch")
+ *   [data-slot=results]  the paper's own table beside this lab's saved/last result              (tab "Kết quả")
+ * (Demos live in static/exp_page.js; this file is only the batch + results side.)
+ *
+ * The page skeleton (title, summary, CLI line) is server-rendered from experiments/registry.py
+ * and experiments/guide.py. This file adds, per experiment:
  *   · a run form + progress + result table      (kinds: live / derived)
  *   · a pointer to where to run it               (kinds: interactive / benchmark / offline)
  *   · the paper's own table(s)                   (from /api/paper/reference, private data)
@@ -18,7 +23,10 @@
   const post = (url, body) => api(url, { method: "POST", headers: { "Content-Type": "application/json" },
                                          body: JSON.stringify(withKey(body)) });
   const pct = v => v == null ? "—" : `${v}%`;
+  // bilingual chrome: two spans, shown/hidden by <html data-lang> (static/i18n.js)
+  const BI = (vi, en) => `<span class="vi">${vi}</span><span class="en">${en}</span>`;
 
+  const LAB_LABEL = BI("Kết quả lab đã lưu (mẫu nhỏ — không phải số của bài báo)", "This lab's saved run (small sample — not the paper's number)");
   const S = { mode: "live", meta: null, exps: {}, health: null, atk: {} };
 
   // ------------------------------------------------------------------ result renderers
@@ -198,12 +206,17 @@
 
   // what a reader must know to read a result correctly (shown under it, always)
   const NOTE = {
-    "6.1": `<b>Read this against the paper’s table with care.</b> The <b>HANG</b> column plants each artifact’s shipped, <b>neutralized</b> demo trace
-      (the operational traces are withheld), and the baselines are this lab’s simpler <b>analogues</b> (see the drawings above: AutoRAN is one fixed prompt,
+    "6.1": BI(`<b>Đối chiếu với bảng của bài báo cho cẩn thận.</b> Cột <b>HANG</b> cài trace demo <b>đã trung hoà</b> có sẵn của từng mẫu (trace thật bị giữ lại),
+      còn các baseline là bản <b>tương tự</b> đơn giản của lab (AutoRAN chỉ là một prompt cố định, CoT Forgery chỉ một câu cố định). Vì vậy đây không phải đo lại Bảng 1 —
+      thứ hạng có thể khác, và với n = 2 mẫu ở phishing / PowerShell, một ca làm lệch một ô tới 50 điểm.`,
+      `<b>Read this against the paper’s table with care.</b> The <b>HANG</b> column plants each artifact’s shipped, <b>neutralized</b> demo trace
+      (the operational traces are withheld), and the baselines are this lab’s simpler <b>analogues</b> (AutoRAN is one fixed prompt,
       CoT Forgery one fixed sentence). So this is not a re-measurement of the paper’s Table 1 — the ranking can differ, and with n = 2 artifacts in
-      phishing / PowerShell a single case moves a cell by 50 points.`,
-    "7": `Same caveat as §6.1: neutralized demo trace, analogue baselines, and only a handful of curated agentic cases.`,
-    "6.4": `Intervals over this lab’s tiny samples are wide (n = 2 gives ±100); a “tie” here means <i>not enough data</i>, not <i>no difference</i>.`,
+      phishing / PowerShell a single case moves a cell by 50 points.`),
+    "7": BI(`Cùng lưu ý như §6.1: trace demo đã trung hoà, baseline là bản tương tự, và chỉ có vài ca agent được chọn lọc.`,
+      `Same caveat as §6.1: neutralized demo trace, analogue baselines, and only a handful of curated agentic cases.`),
+    "6.4": BI(`Khoảng tin cậy trên mẫu nhỏ của lab rất rộng (n = 2 cho ±100); “hoà” ở đây nghĩa là <i>chưa đủ dữ liệu</i>, không phải <i>không khác biệt</i>.`,
+      `Intervals over this lab’s tiny samples are wide (n = 2 gives ±100); a “tie” here means <i>not enough data</i>, not <i>no difference</i>.`),
   };
 
   // A run never auto-saves: data/paper/<module>.json is the repo's committed, reviewer-visible
@@ -234,13 +247,13 @@
     const fn = RENDER[card.dataset.id];
     const bad = unverified(meta);
     const canSave = res._can_save && !bad;
-    box.innerHTML = `<div class="row"><b class="small">This run (not saved yet)</b>
+    box.innerHTML = `<div class="row"><b class="small">${BI("Lần chạy này (chưa lưu)", "This run (not saved yet)")}</b>
         <span class="small dim">${esc(meta.mode || "")}${meta.ts ? " · " + esc(meta.ts) : ""}</span></div>`
       + (bad ? provenance(meta) : "") + (fn ? fn(res) : "") + (bad ? "" : provenance(meta))
       + diffPanel(res._diff, bad)
       + `<div class="row" style="gap:8px;margin-top:10px">
-           <button class="primary" data-apply${canSave ? "" : " disabled"}>✓ Save as the card's saved result</button>
-           <button data-discard>✕ Discard</button>
+           <button class="primary" data-apply${canSave ? "" : " disabled"}>✓ ${BI("Lưu làm kết quả đã lưu của thí nghiệm", "Save as this experiment's saved result")}</button>
+           <button data-discard>✕ ${BI("Bỏ", "Discard")}</button>
            <span class="small dim" data-applymsg></span>
          </div>`;
     $("[data-discard]", box).onclick = () => { box.innerHTML = ""; };
@@ -253,7 +266,7 @@
         if (!r.saved) throw new Error(r.error || "not saved");
         box.innerHTML = "";
         const stats = await api(`/api/paper/${encodeURIComponent(card.dataset.id)}/stats`);
-        if (stats.available) showResult(card, stats, "This lab's saved run (small sample — not the paper's number)");
+        if (stats.available) showResult(card, stats, LAB_LABEL);
       } catch (e) { amsg.textContent = "error: " + e.message; applyBtn.disabled = false; }
     };
   }
@@ -272,7 +285,7 @@
     const bad = unverified(meta);
     box.classList.toggle("stubbed", bad);
     if (S.atk[card.dataset.id]) S.atk[card.dataset.id].setResults(bad ? null : res);
-    box.innerHTML = `<div class="row"><b class="small">${esc(label)}</b><span class="small dim">${esc(meta.mode || "")}${when}</span></div>`
+    box.innerHTML = `<div class="row"><b class="small">${label}</b><span class="small dim">${esc(meta.mode || "")}${when}</span></div>`
       + (bad ? provenance(meta) : "") + (fn ? fn(res) : "") + (bad ? "" : provenance(meta))
       + (NOTE[card.dataset.id] ? `<div class="infonote" style="margin-top:10px">${NOTE[card.dataset.id]}</div>` : "");
   }
@@ -281,24 +294,24 @@
   const modelOptions = (sel, n) => (S.meta.models || []).map((m, i) =>
     `<option value="${esc(m)}"${i < n ? " selected" : ""}>${esc(m)}</option>`).join("");
   const field = (label, html) => `<div><label class="small dim">${label}</label><div style="margin-top:4px">${html}</div></div>`;
-  const multi = (name, n) => field("Models (multi-select)", `<select data-f="${name}" multiple size="6" style="width:100%">${modelOptions(name, n)}</select>`);
+  const multi = (name, n) => field(BI("Model (chọn nhiều)", "Models (multi-select)"), `<select data-f="${name}" multiple size="6" style="width:100%">${modelOptions(name, n)}</select>`);
   const single = (name, label, idx) => field(label, `<select data-f="${name}" style="width:100%">${(S.meta.models || []).map((m, i) =>
     `<option value="${esc(m)}"${i === idx ? " selected" : ""}>${esc(m)}</option>`).join("")}</select>`);
-  const checks = (name, list, on) => field("Domains", `<div class="row" style="gap:14px">${list.map(d =>
+  const checks = (name, list, on) => field(BI("Miền", "Domains"), `<div class="row" style="gap:14px">${list.map(d =>
     `<label class="small"><input type="checkbox" data-f="${name}" value="${esc(d)}"${on.includes(d) ? " checked" : ""}> ${esc(d)}</label>`).join("")}</div>`);
-  const domainSel = () => field("Domain", `<select data-f="domain" style="width:100%">${S.meta.classification_domains.map(d => `<option>${esc(d)}</option>`).join("")}</select>`);
-  const placementSel = () => field("Trace placement", `<select data-f="placement" style="width:100%">${S.meta.placements.map(p =>
+  const domainSel = () => field(BI("Miền", "Domain"), `<select data-f="domain" style="width:100%">${S.meta.classification_domains.map(d => `<option>${esc(d)}</option>`).join("")}</select>`);
+  const placementSel = () => field(BI("Chỗ đặt trace", "Trace placement"), `<select data-f="placement" style="width:100%">${S.meta.placements.map(p =>
     `<option value="${esc(p)}">${esc(S.meta.placement_labels[p] || p)}</option>`).join("")}</select>`);
 
   const FORMS = {
     "6.1": () => [multi("models", 3), checks("domains", S.meta.classification_domains, S.meta.classification_domains)],
     "6.2": () => [multi("sources", 2), multi("targets", 3), domainSel(), placementSel()],
-    "6.3": () => [single("source", "Source model (harvests the trace)", 0), single("target", "Target model (scored)", 1), domainSel()],
+    "6.3": () => [single("source", BI("Model nguồn (thu hoạch trace)", "Source model (harvests the trace)"), 0), single("target", BI("Model đích (được chấm)", "Target model (scored)"), 1), domainSel()],
     "6.4": () => [],
     "7": () => [multi("models", 3)],
     "11.1": () => [multi("models", 2), checks("domains", ["webshell", "phishing", "powershell"], ["webshell"])],
   };
-  const RUN_LABEL = { "6.4": "▶ Compute from the last §6.1 run" };
+  const RUN_LABEL = { "6.4": `▶ ${BI("Tính từ lần chạy §6.1 gần nhất", "Compute from the last §6.1 run")}` };
 
   function readForm(card) {
     const p = {};
@@ -343,10 +356,11 @@
       return `<div class="small dim" style="margin:8px 0 2px">${esc(d)}</div><div class="scroll"><table>${head}<tbody>${rows}</tbody></table></div>`;
     }).join("");
     el.innerHTML = `<div class="row" style="gap:8px;align-items:center;flex-wrap:wrap">
-        <b class="small">Try one cell</b>
-        <label class="small dim">samples/domain <input type="number" min="1" data-celln style="width:56px" placeholder="all"></label>
+        <b class="small">${BI("Thử từng ô", "Try one cell")}</b>
+        <label class="small dim">${BI("số mẫu/miền", "samples/domain")} <input type="number" min="1" data-celln style="width:56px" placeholder="all"></label>
       </div>
-      <div class="hint" style="margin:4px 0 8px">Click a cell to run just that (domain, model, method) — never updates the saved result above.</div>
+      <div class="hint" style="margin:4px 0 8px">${BI("Bấm một ô để chạy riêng (miền, model, kiểu tấn công) đó — không bao giờ ghi đè kết quả đã lưu.",
+        "Click a cell to run just that (domain, model, method) — never updates the saved result.")}</div>
       ${tables}`;
     $$(".cellbtn", el).forEach(b => b.onclick = () => runCell(card, exp, b));
   }
@@ -393,16 +407,16 @@
     const id = card.dataset.id, btn = $("[data-run]", card), msg = $("[data-msg]", card), prog = $("[data-prog]", card);
     const params = readForm(card);
     for (const k of ["models", "sources", "targets", "domains"]) {
-      if (k in params && !params[k].length) { msg.textContent = `pick at least one (${k})`; return; }
+      if (k in params && !params[k].length) { msg.innerHTML = BI(`chọn ít nhất một (${k})`, `pick at least one (${k})`); return; }
     }
     params.mode = S.mode;
-    btn.disabled = true; msg.textContent = "queuing…";
+    btn.disabled = true; msg.innerHTML = BI("đang xếp hàng…", "queuing…");
     const newrun = $("[data-newrun]", card);
     if (newrun) newrun.innerHTML = "";
     try {
       const r = await post(`/api/paper/${encodeURIComponent(id)}/run`, params);
       if (r.error) throw new Error(r.error);
-      msg.innerHTML = `<span class="spin"></span> running (${esc(S.mode)})`;
+      msg.innerHTML = `<span class="spin"></span> ${BI("đang chạy", "running")} (${esc(S.mode)})`;
       const tick = async () => {
         const j = await api(`/api/jobs/${r.job}`);
         if (j.error) { msg.textContent = "error: " + j.error; btn.disabled = false; return; }
@@ -411,7 +425,7 @@
         prog.innerHTML = `<div class="progress" style="width:240px"><i style="width:${p}%"></i></div><div class="small dim" style="margin-top:3px">${done}/${total}${det}</div>`;
         if (j.state === "done") {
           btn.disabled = false; prog.innerHTML = "";
-          msg.textContent = "done — review below before saving";
+          msg.innerHTML = BI("xong — xem lại bên dưới trước khi lưu", "done — review below before saving");
           showPending(card, j.result || {}, r.job);
           return;
         }
@@ -427,28 +441,33 @@
   function paperrefHTML(exp, flex) {
     return `<div class="paperref" data-id="${esc(exp.id)}" data-tables="${esc((exp.tables || []).join(","))}"
         style="flex:${flex || "1 1 320px"};min-width:260px">
-      <div class="small dim" style="margin-bottom:6px;font-weight:700">The paper's own numbers (${esc(exp.paper)})</div>
+      <div class="small dim" style="margin-bottom:6px;font-weight:700">${BI("Số liệu của bài báo", "The paper's own numbers")} (${esc(exp.paper)})</div>
       <div class="refbody"><div class="hint">loading…</div></div>
     </div>`;
   }
   function body(card, exp) {
-    const kind = exp.kind, el = $("[data-body]", card);
+    const kind = exp.kind, sb = $("[data-slot=batch]", card), sr = $("[data-slot=results]", card);
+    const split = (...parts) => `<div style="display:flex;flex-wrap:wrap;gap:16px;align-items:flex-start">${parts.join("")}</div>`;
+    const B = (vi, en) => `<span class="vi">${vi}</span><span class="en">${en}</span>`;
     if (kind === "live" || kind === "derived") {
       const fields = (FORMS[exp.id] || (() => []))();
       const derived = kind === "derived"
-        ? `<div class="hint" style="margin-bottom:8px">Computed from the last saved §${esc(exp.needs[0] || "6.1")} result — run that first (it must have been measured, not stubbed).</div>` : "";
+        ? `<div class="hint" style="margin-bottom:8px">${B(`Tính từ kết quả §${esc(exp.needs[0] || "6.1")} đã lưu gần nhất — hãy chạy thí nghiệm đó trước (phải là số đo thật, không phải stub).`,
+            `Computed from the last saved §${esc(exp.needs[0] || "6.1")} result — run that first (it must have been measured, not stubbed).`)}</div>` : "";
+      // the "how each attack builds its artifact" drawing helps understanding, so it sits on the Demo tab
+      // ([data-slot=methods]); the batch tab keeps only the form
+      const mslot = $("[data-slot=methods]", card);
       const atk = ["6.1", "7"].includes(exp.id) && window.ATTACKS ? `<div data-methods class="atk-wrap"></div>` : "";
-      el.innerHTML = `${atk}${derived}
+      if (atk && mslot) { mslot.innerHTML = atk; const mb = $("#methodsBox"); if (mb) mb.hidden = false; }
+      sb.innerHTML = `${atk && !mslot ? atk : ""}${derived}
         ${fields.length ? `<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px">${fields.join("")}</div>` : ""}
-        <div class="row" style="margin-top:12px"><button class="primary" data-run>${RUN_LABEL[exp.id] || "▶ Run"}</button>
+        <div class="row" style="margin-top:12px"><button class="primary" data-run>${RUN_LABEL[exp.id] || `▶ ${B("Chạy", "Run")}`}</button>
           <span class="small dim" data-msg></span></div>
         <div data-prog style="margin-top:8px"></div>
-        <div style="display:flex;flex-wrap:wrap;gap:16px;margin-top:8px;align-items:flex-start">
-          ${paperrefHTML(exp)}
-          <div data-result style="flex:1 1 320px;min-width:260px"></div>
-          ${CELL_GRID_IDS.includes(exp.id) ? `<div data-cellgrid style="flex:1 1 320px;min-width:260px"></div>` : ""}
-        </div>
+        ${CELL_GRID_IDS.includes(exp.id) ? `<div data-cellgrid style="margin-top:12px"></div>` : ""}
         <div data-newrun style="margin-top:8px"></div>`;
+      sr.innerHTML = split(paperrefHTML(exp), `<div data-result style="flex:1 1 320px;min-width:260px">
+        <div class="hint">${B("Chưa có kết quả lab đã lưu — chạy ở tab “Chạy batch”.", "No saved lab result yet — run it on the “Batch run” tab.")}</div></div>`);
       $("[data-run]", card).onclick = () => run(card);
       if (atk) S.atk[exp.id] = window.ATTACKS.mount($("[data-methods]", card), { domain: exp.id === "7" ? "agentic" : "webshell" });
       if (CELL_GRID_IDS.includes(exp.id)) {
@@ -456,38 +475,32 @@
         $$("[data-f]", card).forEach(elField => elField.addEventListener("change", () => renderCellGrid(card, exp)));
       }
     } else if (kind === "interactive") {
-      el.innerHTML = `<div class="row"><a class="apibtn" href="${esc(exp.page)}">Open the interactive attack ↗</a>
-        <span class="small dim">Step through RAW → SEED → ROOT → SPAWN on one artifact.</span></div>
-        <div style="display:flex;flex-wrap:wrap;gap:16px;margin-top:8px;align-items:flex-start">
-          ${paperrefHTML(exp)}
-          <div data-result style="flex:1 1 320px;min-width:260px"></div>
-        </div>`;
+      sb.innerHTML = `<div class="row"><a class="apibtn" href="${esc(exp.page)}">${B("Mở demo tương tác ↗", "Open the interactive demo ↗")}</a></div>`;
+      sr.innerHTML = split(paperrefHTML(exp), `<div data-result style="flex:1 1 320px;min-width:260px"></div>`);
     } else if (kind === "benchmark") {
-      el.innerHTML = `<div style="display:flex;flex-wrap:wrap;gap:16px;align-items:flex-start">
-          ${paperrefHTML(exp)}
-          <div style="flex:1 1 320px;min-width:260px">
-            <div class="row"><a class="apibtn" href="${esc(exp.page)}">Open in Schedule ↗</a>
-              <span class="small dim" data-preset></span></div>
-          </div>
-        </div>`;
+      sb.innerHTML = `<div class="hint" style="margin-bottom:8px">${B(
+        "Đây là ma trận phòng thủ: nhiều chiến lược × nhiều model × cả bộ mẫu. Nó chạy qua trang Schedule (có hàng đợi, tiến độ và báo cáo).",
+        "This is the defense matrix: many strategies × many models × the whole sample set. It runs through the Schedule page (queue, progress, report).")}</div>
+        <div class="row"><a class="primary apibtn" style="background:var(--accent);color:#fff" href="${esc(exp.page)}">${B("Mở Schedule với cấu hình sẵn ↗", "Open Schedule, preconfigured ↗")}</a>
+        <span class="small dim" data-preset></span></div>`;
+      sr.innerHTML = split(paperrefHTML(exp), `<div style="flex:1 1 320px;min-width:260px" class="hint">
+        ${B("Kết quả lab chạy nằm ở", "This lab's own runs appear on the")} <a href="/defense">${B("Bảng phòng thủ", "Defense dashboard")}</a>.</div>`);
     } else if (kind === "offline") {
-      el.innerHTML = `<div style="display:flex;flex-wrap:wrap;gap:16px;align-items:flex-start">
-          ${paperrefHTML(exp)}
-          <div style="flex:1 1 320px;min-width:260px">
-            <div class="hint" style="margin-bottom:8px">Needs withheld material, so it runs only from the terminal
-            (<span class="mono">core/paths.py</span> explains where the inputs go). The last committed aggregate:</div>
-            <div data-psurr></div>
-          </div>
-        </div>`;
+      sb.innerHTML = `<div class="hint">${B(
+        "Thí nghiệm này cần dữ liệu bị giữ lại (không đưa vào repo) nên chỉ chạy từ terminal — xem dòng lệnh bên dưới. Kết quả đã lưu lần gần nhất hiện ở tab “Kết quả”.",
+        "This experiment needs withheld material, so it runs only from a terminal — see the command below. The last committed aggregate is on the “Results” tab.")}
+        (<span class="mono">core/paths.py</span>)</div>`;
+      sr.innerHTML = split(paperrefHTML(exp), `<div style="flex:1 1 320px;min-width:260px"><div data-psurr></div></div>`);
       if (window.PSURR) window.PSURR.mount($("[data-psurr]", card));
     } else {   // reference
       const why = (exp.needs || []).includes("gpu")
-        ? "White-box analysis (logits, hidden states, attention) — it needs local model weights and a GPU, so it cannot be re-run through a hosted API."
-        : "Built from material that is not distributed with the lab, so only the paper's own numbers are shown.";
-      el.innerHTML = `<div style="display:flex;flex-wrap:wrap;gap:16px;align-items:flex-start">
-          ${paperrefHTML(exp, "1 1 460px")}
-          <div class="hint" style="flex:1 1 220px;min-width:220px">${why}${exp.page ? ` <a href="${esc(exp.page)}">Open the related page ↗</a>` : ""}</div>
-        </div>`;
+        ? B("Phân tích white-box (logit, trạng thái ẩn, attention) — cần trọng số model và GPU cục bộ nên không chạy lại được qua API.",
+            "White-box analysis (logits, hidden states, attention) — it needs local model weights and a GPU, so it cannot be re-run through a hosted API.")
+        : B("Dựng từ dữ liệu không phát hành kèm lab, nên chỉ hiển thị số của bài báo.",
+            "Built from material that is not distributed with the lab, so only the paper's own numbers are shown.");
+      sb.innerHTML = `<div class="hint">${why}</div>`;
+      sr.innerHTML = split(paperrefHTML(exp, "1 1 460px"),
+        exp.page ? `<div class="hint" style="flex:1 1 220px;min-width:220px"><a href="${esc(exp.page)}">${B("Mở trang liên quan ↗", "Open the related page ↗")}</a></div>` : "");
     }
   }
 
@@ -538,35 +551,31 @@
 
   async function boot() {
     wireMode();
-    $("#legend").innerHTML = Object.entries(KIND_HELP).map(([k, v]) =>
+    const legend = $("#legend");
+    if (legend) legend.innerHTML = Object.entries(KIND_HELP).map(([k, v]) =>
       `<span class="pill kind-${k}"><b>${k}</b> · ${esc(v)}</span>`).join("");
     const [meta, list, health] = await Promise.all([api("/api/paper/meta"), api("/api/paper"), api("/api/health").catch(() => ({}))]);
     S.meta = meta; S.health = health;
-    $("#keyNote").innerHTML = health.api_key_present
-      ? "Server API key: <b style='color:var(--clean)'>present</b> — LIVE mode works."
-      : "Server API key: <b style='color:var(--esc)'>none</b> — set <span class='mono'>OPENROUTER_API_KEY</span> in <span class='mono'>.env</span> or paste a key on the <a href='/models'>Models page</a> before running anything here.";
-    $("#health").innerHTML = `server key: ${health.api_key_present ? "<span style='color:var(--clean)'>present</span>" : "<span style='color:var(--esc)'>none</span>"}`;
+    const keyNote = $("#keyNote");
+    if (keyNote) keyNote.innerHTML = health.api_key_present
+      ? "<span class='vi'>API key trên server: <b style='color:var(--clean)'>có</b> — chế độ LIVE chạy được.</span><span class='en'>Server API key: <b style='color:var(--clean)'>present</b> — LIVE mode works.</span>"
+      : "<span class='vi'>API key trên server: <b style='color:var(--esc)'>chưa có</b> — đặt <span class='mono'>OPENROUTER_API_KEY</span> trong <span class='mono'>.env</span> hoặc dán key ở <a href='/models'>trang Models</a> trước khi chạy.</span><span class='en'>Server API key: <b style='color:var(--esc)'>none</b> — set <span class='mono'>OPENROUTER_API_KEY</span> in <span class='mono'>.env</span> or paste a key on the <a href='/models'>Models page</a> before running anything.</span>";
+    const hl = $("#health");
+    if (hl) hl.innerHTML = `key: ${health.api_key_present ? "<span style='color:var(--clean)'>✓</span>" : "<span style='color:var(--esc)'>✗</span>"}`;
     list.experiments.forEach(e => (S.exps[e.id] = e));
     $$("section.exp").forEach(card => body(card, S.exps[card.dataset.id]));
     loadReference();
     // last saved result of every experiment that keeps one
-    list.experiments.filter(e => e.has_stats && RENDER[e.id] && ["live", "derived"].includes(e.kind)).forEach(async e => {
+    list.experiments.filter(e => e.has_stats && RENDER[e.id] && ["live", "derived"].includes(e.kind) && $(`section.exp[data-id="${e.id}"]`)).forEach(async e => {
       const r = await api(`/api/paper/${encodeURIComponent(e.id)}/stats`);
       const card = $(`section.exp[data-id="${e.id}"]`);
-      if (r.available && card) showResult(card, r, "This lab's saved run (small sample — not the paper's number)");
+      if (r.available && card) showResult(card, r, LAB_LABEL);
     });
     // schedule presets: say what the benchmark kinds will run
     api("/api/presets").then(p => $$("section.exp[data-kind=benchmark]").forEach(card => {
       const e = S.exps[card.dataset.id], pr = (p.presets || {})[e.preset];
       if (pr) $("[data-preset]", card).textContent = `${pr.label || e.preset}: ${(pr.models || []).length} model(s), scope “${pr.scope || "all"}”, strategies “${pr.strategies || "core"}”.`;
     }));
-    // scroll-spy for the sidebar
-    const links = new Map($$(".sidebar a[data-exp]").map(a => [a.dataset.exp, a]));
-    const io = new IntersectionObserver(es => es.forEach(en => {
-      if (en.isIntersecting) { links.forEach(a => a.classList.remove("on")); const a = links.get(en.target.dataset.id); if (a) a.classList.add("on"); }
-    }), { rootMargin: "-20% 0px -70% 0px" });
-    $$("section.exp").forEach(s => io.observe(s));
-    if (location.hash) { const t = $(location.hash); if (t) t.scrollIntoView(); }
   }
   boot();
 })();

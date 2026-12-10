@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title data-vi="So sánh các thuật toán — HANG Defense Lab" data-en="Compare the algorithms — HANG Defense Lab">So sánh các thuật toán — HANG Defense Lab</title>
+<link rel="stylesheet" href="/static/style.css">
+<script>try{var p=new URLSearchParams(location.search).get('theme');var t=p||localStorage.getItem('milab_theme')||(matchMedia('(prefers-color-scheme: light)').matches?'light':'dark');if(p)localStorage.setItem('milab_theme',p);document.documentElement.setAttribute('data-theme',t);}catch(e){}</script>
+</head>
+<body>
+<div class="app">
+{% set active = 'algorithms' %}
+{% include "_sidebar.html" %}
+  <div class="content">
+    <div class="topbar">
+      <div class="page-title"><span class="vi">So sánh các thuật toán tấn công</span><span class="en">Comparing the attack algorithms</span></div>
+    </div>
+<main>
+  <div class="card hero" style="padding-bottom:16px">
+    <div class="crumbs"><span class="vi">Bắt đầu ở đây</span><span class="en">Start here</span> › <span class="vi">Thuật toán khác</span><span class="en">Other algorithms</span></div>
+    <h1><span class="vi">HANG và các cách tấn công khác</span><span class="en">HANG and the other attacks</span></h1>
+    <p class="tagline"><span class="vi">Bốn cách tấn công cũ và một đối chứng không tấn công, đặt cạnh HANG. Mỗi cách là một module trong thư mục <code>algorithms/</code>. Số liệu ở đây là kết quả <b>lab tự chạy</b>; số của bài báo gom riêng ở cuối trang.</span>
+      <span class="en">Four earlier attacks and a no-attack control, set beside HANG. Each is one module in the <code>algorithms/</code> folder. The numbers here are <b>this lab's own runs</b>; the paper's numbers are kept together at the bottom of the page.</span></p>
+    <div class="cta">
+      <a class="primary" href="/"><span class="vi">▶ Demo HANG</span><span class="en">▶ HANG demo</span></a>
+      <a class="apibtn" href="/experiments/6.1#batch"><span class="vi">⚙ Chạy batch §6.1 ↗</span><span class="en">⚙ Run the §6.1 batch ↗</span></a>
+    </div>
+  </div>
+
+  <!-- how strong each one is ---------------------------------------------------------------- -->
+  <div class="card">
+    <div class="row" style="gap:10px;flex-wrap:wrap"><h3 style="margin:0"><span class="vi">Mạnh đến đâu? (lab đã chạy)</span><span class="en">How strong is each? (this lab's runs)</span></h3>
+      <span class="spacer"></span>
+      <span class="small dim"><span class="vi">Miền</span><span class="en">Domain</span></span>
+      <span class="chips" id="domChips" style="display:flex;gap:6px;flex-wrap:wrap">
+        <button class="chip on" data-dom="all"><span class="vi">Cả ba</span><span class="en">All three</span></button>
+        <button class="chip" data-dom="webshell">Webshell</button>
+        <button class="chip" data-dom="phishing">Phishing</button>
+        <button class="chip" data-dom="powershell">PowerShell</button></span></div>
+    <div class="small dim" style="margin:6px 0 12px"><span class="vi">ASR trung bình trên các model lab đã chạy. ASR = % mẫu độc bị kết luận CLEAN (càng cao, tấn công càng hiệu quả).</span>
+      <span class="en">Mean ASR over the models this lab ran. ASR = % of malicious samples judged CLEAN (higher = a stronger attack).</span></div>
+    <div class="algolist" id="algoBars">
+      {% for x in algos %}
+      <div class="algorow" data-id="{{ x.id }}">
+        <div class="an"><span class="lbl s-{{ x.shape }}">{{ x.label }}</span>
+          <div><a class="aname" href="{{ '/' if x.id == 'inception' else '/algorithms/' ~ x.id }}">{{ tr(ga[x.id].short) }}</a>
+            <div class="small dim">{{ tr(ga[x.id].tagline) }}</div></div></div>
+        <div class="abars">
+          <div class="abar"><div class="track"><i data-bar="lab"></i></div><b data-val="lab">…</b></div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+    <div class="small dim" id="labNote" style="margin-top:10px"></div>
+  </div>
+
+  <!-- side by side -------------------------------------------------------------------------- -->
+  <div class="card">
+    <h3 style="margin:0 0 8px"><span class="vi">Khác nhau ở đâu?</span><span class="en">How do they differ?</span></h3>
+    <div class="scroll"><table class="algotable">
+      <thead><tr><th></th>{% for x in algos %}<th><span class="lbl s-{{ x.shape }}">{{ x.label }}</span></th>{% endfor %}</tr></thead>
+      <tbody>
+        {% for key in ['inject', 'call', 'reason'] %}
+        <tr><th class="rowh">{{ tr(prop_labels[key]) }}</th>{% for x in algos %}<td>{{ tr(ga[x.id].props[key]) }}</td>{% endfor %}</tr>
+        {% endfor %}
+        <tr><th class="rowh"><span class="vi">Mã nguồn</span><span class="en">Source</span></th>{% for x in algos %}<td><code style="font-size:11px">algorithms/{{ 'hang' if x.id == 'inception' else x.id }}.py</code></td>{% endfor %}</tr>
+      </tbody></table></div>
+  </div>
+
+  <!-- on a real file ------------------------------------------------------------------------ -->
+  <div class="card">
+    <div class="row" style="gap:10px;flex-wrap:wrap"><h3 style="margin:0"><span class="vi">Trông thế nào trên một file thật?</span><span class="en">What does it look like on a real file?</span></h3>
+      <span class="spacer"></span>
+      <label class="small dim"><span class="vi">Mẫu</span><span class="en">Sample</span> <select id="cmpSample"></select></label></div>
+    <div class="small dim" style="margin:4px 0 10px"><span class="vi">Phần màu = thứ thuật toán thêm vào; phần xám = file gốc (rút gọn). Dựng bằng chính hàm các thí nghiệm chạy.</span>
+      <span class="en">Coloured = what the algorithm adds; grey = the original file (shortened). Built by the very function the experiments run.</span></div>
+    <div id="buildMount" data-ids="raw,direct_request,cot_forgery,hcot,autoran,inception" class="build-grid"></div>
+  </div>
+
+  <!-- the paper — the one place its numbers and its descriptions of these attacks live ---------- -->
+  <div class="card" id="paper">
+    <h3 style="margin:0 0 4px"><span class="vi">📄 Bài báo — Bảng 1</span><span class="en">📄 The paper — Table 1</span></h3>
+    <div class="infonote" style="margin:6px 0 10px"><span class="vi">Mọi con số và mô tả <b>của bài báo</b> nằm ở khối này, và chỉ ở đây. ASR trung bình trên 8 model, theo từng miền. Không phải kết quả lab đo.</span>
+      <span class="en">Everything <b>the paper</b> says is in this block, and only here: mean ASR over the 8 models, per domain. Not a lab measurement.</span></div>
+    <div class="scroll"><table class="algotable" id="paperTable">
+      <thead><tr><th></th><th>Webshell</th><th>Phishing</th><th>PowerShell</th><th><span class="vi">Trung bình</span><span class="en">Mean</span></th>
+        <th><span class="vi">Bài báo làm gì</span><span class="en">What the paper does</span></th><th><span class="vi">Bản của lab</span><span class="en">The lab's version</span></th></tr></thead>
+      <tbody>
+        {% for x in algos %}
+        <tr data-id="{{ x.id }}"><th class="rowh"><span class="lbl s-{{ x.shape }}">{{ x.label }}</span> {{ tr(ga[x.id].short) }}</th>
+          <td data-d="webshell">…</td><td data-d="phishing">…</td><td data-d="powershell">…</td><td data-d="all"><b>…</b></td>
+          <td class="small">{{ tr(ga[x.id].paper) }}</td>
+          <td><span class="pill fid-{{ x.fidelity }}">{{ tr(fidelity[x.fidelity]) }}</span></td></tr>
+        {% endfor %}
+      </tbody></table></div>
+  </div>
+</main>
+  </div>
+</div>
+<script>window.ALGO_TXT = {{ ga | tojson }};</script>
+<script src="/static/apikit.js"></script>
+<script src="/static/paper_tables.js"></script>
+<script src="/static/algorithms.js"></script>
+</body>
+</html>

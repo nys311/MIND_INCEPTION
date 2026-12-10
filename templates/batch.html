@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title data-vi="Chạy batch — HANG Defense Lab" data-en="Batch runs — HANG Defense Lab">Batch runs — HANG Defense Lab</title>
+<link rel="stylesheet" href="/static/style.css">
+<script>try{var p=new URLSearchParams(location.search).get('theme');var t=p||localStorage.getItem('milab_theme')||(matchMedia('(prefers-color-scheme: light)').matches?'light':'dark');if(p)localStorage.setItem('milab_theme',p);document.documentElement.setAttribute('data-theme',t);}catch(e){}</script>
+</head>
+<body>
+<div class="app">
+{% set active = "batch" %}
+{% include "_sidebar.html" %}
+  <div class="content">
+    <div class="topbar">
+      <div class="page-title"><span class="vi">Chạy batch</span><span class="en">Batch runs</span></div>
+      <span class="spacer"></span>
+      <div class="ctrl"><span><span class="vi">Chế độ</span><span class="en">Mode</span></span>
+        <span class="toggle"><button class="on live">LIVE</button></span></div>
+    </div>
+<main>
+  <div class="lead">
+    <h2><span class="vi">Demo cho thấy ý tưởng; batch cho ra con số</span><span class="en">A demo shows the idea; a batch produces the numbers</span></h2>
+    <p><span class="vi">Demo chạy <b>một file</b> để bạn hiểu. Batch chạy <b>cả bộ mẫu × nhiều model</b> để có tỉ lệ ASR đáng tin. Batch gọi model thật nên tốn thời gian và token — hãy thử demo trước, rồi thu nhỏ batch (ít model, ít mẫu) cho lần chạy đầu.</span>
+       <span class="en">A demo runs <b>one file</b> so you understand it. A batch runs <b>the whole sample set × several models</b> to get a trustworthy ASR. Batches call real models, so they cost time and tokens — try the demo first and shrink the first batch (few models, few samples).</span></p>
+    <div class="small" id="bKey" style="margin-top:6px"></div>
+  </div>
+
+  <div class="tabbar" id="bTabs">
+    <button class="tab on" data-tab="exp"><span class="tn">1</span><span class="vi">Thí nghiệm của bài báo</span><span class="en">The paper's experiments</span></button>
+    <button class="tab" data-tab="def"><span class="tn">2</span><span class="vi">Ma trận phòng thủ</span><span class="en">Defense matrix</span></button>
+    <button class="tab" data-tab="queue"><span class="tn">3</span><span class="vi">Hàng đợi &amp; lịch sử</span><span class="en">Queue &amp; history</span></button>
+  </div>
+
+  <div class="tabpane on" id="tab-exp">
+    <div class="card" style="padding:0;overflow:hidden">
+      <table class="btable" id="bExp"><thead><tr>
+        <th>§</th><th><span class="vi">Thí nghiệm</span><span class="en">Experiment</span></th><th><span class="vi">Batch chạy gì</span><span class="en">What the batch runs</span></th>
+        <th><span class="vi">Kết quả lab đã lưu</span><span class="en">Saved lab result</span></th><th></th></tr></thead>
+        <tbody><tr><td colspan="5" class="hint">…</td></tr></tbody></table>
+    </div>
+  </div>
+
+  <div class="tabpane" id="tab-def">
+    <div class="batchnote"><span>ℹ</span><div><span class="vi">Ma trận phòng thủ chạy <b>nhiều chiến lược phòng thủ × nhiều model × cả 30 mẫu</b>. Nó có hàng đợi, tiến độ và báo cáo riêng ở trang Schedule. Chọn một cấu hình có sẵn:</span>
+      <span class="en">The defense matrix runs <b>many defense strategies × many models × all 30 samples</b>. It has its own queue, progress and report on the Schedule page. Pick a preset:</span></div></div>
+    <div class="xgrid" id="bPresets"></div>
+    <div class="cta"><a class="apibtn" href="/benchmark"><span class="vi">📊 Chạy nhanh một model ngay tại đây ↗</span><span class="en">📊 Quick single-model run here ↗</span></a>
+      <a class="apibtn" href="/schedule"><span class="vi">🕓 Mở Schedule ↗</span><span class="en">🕓 Open Schedule ↗</span></a></div>
+  </div>
+
+  <div class="tabpane" id="tab-queue">
+    <div class="card" style="padding:0;overflow:hidden">
+      <table class="btable" id="bQueue"><thead><tr><th><span class="vi">Cấu hình</span><span class="en">Run</span></th><th><span class="vi">Trạng thái</span><span class="en">State</span></th>
+        <th><span class="vi">Tiến độ</span><span class="en">Progress</span></th><th><span class="vi">Tạo lúc</span><span class="en">Created</span></th></tr></thead>
+        <tbody><tr><td colspan="4" class="hint">…</td></tr></tbody></table>
+    </div>
+    <div class="small dim" style="margin-top:8px"><span class="vi">Quản lý (thêm, huỷ, công bố) ở trang <a href="/schedule">Schedule</a>.</span><span class="en">Manage (add, cancel, publish) on the <a href="/schedule">Schedule</a> page.</span></div>
+  </div>
+</main>
+  </div>
+</div>
+<script src="/static/apikit.js"></script>
+<script src="/static/batch.js"></script>
+</body>
+</html>

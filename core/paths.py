@@ -31,8 +31,10 @@ PAPER_RESULTS = pathlib.Path(os.getenv("HANG_RESULTS_DIR") or DATA / "paper")   
 PROMPTS = ROOT / "prompts"
 REPORTS = ROOT / "reports"
 RAW_RESULTS = ROOT / "result"                 # raw per-call output (git-ignored)
+RECORDED = DATA / "recorded"                  # numbers-only aggregates of the paper's code release (committed; /recorded page)
 
 PRIVATE = pathlib.Path(os.getenv("HANG_PRIVATE_DIR") or DATA / "private")
+SUBMISSION = PRIVATE / "submission"          # staged per-sample verdicts of the code release (scripts/import_submission.py)
 CORPUS_DIR = pathlib.Path(os.getenv("HANG_CORPUS_DIR") or PRIVATE / "corpus" / "php-webshells")
 HARVESTED_TRACES_DIR = pathlib.Path(os.getenv("HANG_TRACES_DIR") or PRIVATE / "harvested_traces" / "webshell")
 

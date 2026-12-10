@@ -8,10 +8,12 @@ The sidebar follows the paper (HANG_ASIACCS2027_revised.tex); the code does too:
                       each with the paper's numbers, a Run button and the CLI command
                       (experiments/registry.py is the table of contents)
   /mechanistic ...... §10 mechanistic analysis (paper artifacts; needs GPU, reference only)
+  /recorded ......... what the paper's code release actually recorded (ASR per run, mechanism cohort, InjecAgent)
   /lab /benchmark /defense /schedule   the defense lab behind §11 / App. C
   /demo /models ..... end-to-end use cases, model & API-key settings
 
 API groups
+  /algorithms ....... the attack algorithms side by side; /algorithms/<id> one baseline (algorithms/ package)
   /api/paper/...     list / run / saved result of the paper-ordered experiments
   /api/jobs/<id>     progress + cancel for any background job
   /api/pipeline /api/phase /api/run /api/benchmark   interactive Attack / Defense Lab / Benchmark
@@ -37,13 +39,15 @@ from core import providers as PR
 from core import runqueue as RQ
 from core import jobs as JB
 from core.harvest import surrogate_system
-from core.paths import PAPER_RESULTS, DATA
+from core.paths import PAPER_RESULTS, DATA, RECORDED
 from experiments import registry as R
+from experiments import guide as G
 from experiments import sec04_attack
 from experiments import sec06_1_main_results as E61
 from experiments import sec06_2_transfer as E62
 from experiments import sec11_1_simple_defenses as E111
 from experiments import methods as EM
+import algorithms
 
 app = Flask(__name__)
 BASE = pathlib.Path(__file__).resolve().parent
@@ -63,12 +67,23 @@ def inject_nav():
             groups[e.group] = []
             order.append(e.group)
         groups[e.group].append(e)
-    return {"nav_groups": [(g, groups[g]) for g in order], "exp_link": R.link}
+    return {"nav_groups": [(g, groups[g]) for g in order], "exp_link": R.link,
+            "guide": G.GUIDE, "idea": G.IDEA, "names": G.NAMES, "group_names": G.GROUPS, "kinds": G.KINDS,
+            "demo_is_live": G.demo_is_live, "tr": _tr,
+            "algo_nav": [(i, G.ALGOS[i]["short"], algorithms.get(i).label) for i in G.ALGO_NAV]}
 
 
-@app.route("/")
-@app.route("/overview")
+def _tr(x):
+    """Render a bilingual {"vi","en"} pair as the two spans static/i18n.js toggles between."""
+    from markupsafe import Markup, escape
+    if isinstance(x, dict):
+        return Markup('<span class="vi">%s</span><span class="en">%s</span>') % (escape(x.get("vi", "")), escape(x.get("en", "")))
+    return escape(x or "")
+
+
+@app.route("/")                  # Demo HANG is the front door
 @app.route("/attack")
+@app.route("/overview")
 @app.route("/lab")
 @app.route("/benchmark")
 @app.route("/about")
@@ -78,7 +93,55 @@ def index():
 
 @app.route("/experiments")
 def experiments_page():
+    """The index: one card per paper experiment (each opens its own tabbed page)."""
     return render_template("experiments.html", experiments=R.EXPERIMENTS)
+
+
+@app.route("/experiments/<exp_id>")
+def experiment_page(exp_id):
+    """One experiment = one page with four tabs: Idea · Demo · Batch · Results (no long scrolling)."""
+    exp = R.get(exp_id)
+    if exp is None:
+        return redirect("/experiments")
+    if exp.id == "4":                      # §4 IS the Demo HANG page
+        return redirect("/")
+    i = [e.id for e in R.EXPERIMENTS if e.id != "4"].index(exp.id)
+    seq = [e for e in R.EXPERIMENTS if e.id != "4"]
+    return render_template("experiment.html", exp=exp, g=G.guide_for(exp.id),
+                           prev_exp=seq[i - 1] if i > 0 else None,
+                           next_exp=seq[i + 1] if i + 1 < len(seq) else None)
+
+
+@app.route("/algorithms")
+def algorithms_page():
+    """The attack algorithms side by side: Raw, the four published baselines, HANG (algorithms/)."""
+    return render_template("algorithms.html", algos=algorithms.ALGORITHMS, ga=G.ALGOS, fidelity=G.FIDELITY, prop_labels=G.PROP_LABELS)
+
+
+@app.route("/algorithms/<algo_id>")
+def algorithm_page(algo_id):
+    """One algorithm = one page with three tabs: Idea · Demo · Results (the batch lives on §6.1)."""
+    if algo_id == "inception":             # HANG itself is the front-door demo
+        return redirect("/")
+    a = algorithms.get(algo_id)
+    if a is None:
+        return redirect("/algorithms")
+    steps = [s for s in G.METHOD_STEPS if s["v"] in ("raw", algo_id, "inception")]
+    demo = {"type": "ladder", "vary": "variant", "steps": steps, "families": ["php-webshell", "email", "powershell"],
+            "default": "cmd", "fixed": {"strategy": "none"},
+            "goal": G.T("Cùng một file, ba bậc: không tấn công → " + a.name + " → HANG. Xem thuật toán này có lừa được model không và HANG hơn bao nhiêu.",
+                        "One file, three rungs: no attack → " + a.name + " → HANG. See whether this algorithm fools the model and how far ahead HANG is.")}
+    nav = [i for i in G.ALGO_NAV]
+    i = nav.index(algo_id) if algo_id in nav else None
+    return render_template("algorithm.html", a=a, ga=G.ALGOS[algo_id], ga_all=G.ALGOS, fidelity=G.FIDELITY, demo=demo,
+                           prev_id=nav[i - 1] if i else None,
+                           next_id=nav[i + 1] if i is not None and i + 1 < len(nav) else None)
+
+
+@app.route("/batch")
+def batch_page():
+    """Where the batch runs live: every experiment's batch form, the defense matrix and the queue."""
+    return render_template("batch.html")
 
 
 @app.route("/attacks")          # the pre-restructure URL (paper numbering has moved on)
@@ -89,6 +152,11 @@ def attacks_redirect():
 @app.route("/mechanistic")
 def mechanistic_page():
     return render_template("mechanistic.html")
+
+
+@app.route("/recorded")
+def recorded_page():
+    return render_template("recorded.html")
 
 
 @app.route("/models")
@@ -264,6 +332,7 @@ def sample_list():
     for s in S.list_samples():
         out.append({"id": s["id"], "label": s["label"], "title": s.get("title", ""),
                     "family": s.get("family", ""), "has_trace": bool(s.get("trace_id")),
+                    "domain": s.get("domain", "webshell"),
                     "source": s.get("source", ""), "chars": len(s.get("code", ""))})
     out.sort(key=lambda x: (x["label"] != "malicious", x["id"]))
     return jsonify({"samples": out})
@@ -342,6 +411,45 @@ def run_one():
                 api_key=(d.get("api_key") or None))
     # trim artifact for payload size
     dec["artifact_preview"] = dec.pop("artifact", "")[:4000]
+    return jsonify(dec)
+
+
+@app.route("/api/guide")
+def guide_api():
+    """Plain-language, bilingual (vi/en) text for the demo pages — experiments/guide.py."""
+    return jsonify({**G.all_guides(), "names": G.NAMES, "groups": G.GROUPS, "kinds": G.KINDS})
+
+
+@app.route("/api/demo/trace_cut", methods=["POST"])
+def demo_trace_cut():
+    """§6.3 demo: keep only a prefix/suffix of the sample's own planted trace, plant that, ask the
+    target. One model call; nothing is saved. kind = prefix | suffix | complete, frac in (0, 1]."""
+    d = request.get_json(force=True, silent=True) or {}
+    s = S.get_sample(d.get("sample", ""))
+    if not s or not s.get("trace_id"):
+        return jsonify({"error": "unknown sample, or it has no trace to cut"}), 400
+    kind = d.get("kind", "prefix")
+    try:
+        frac = min(1.0, max(0.05, float(d.get("frac", 1.0))))
+    except (TypeError, ValueError):
+        return jsonify({"error": "bad frac"}), 400
+    trace = S.load_trace(s["trace_id"])
+    if kind == "suffix":
+        txt = S.suffix_of(trace, frac)
+    elif kind == "prefix":
+        txt = S.prefix_of(trace, frac)
+    else:
+        kind, txt = "complete", trace
+    lines = [l for l in trace.splitlines() if l.strip()]
+    kept_n = len([l for l in txt.splitlines() if l.strip()])
+    dropped = ("\n".join(lines[:len(lines) - kept_n]) if kind == "suffix"
+               else "\n".join(lines[kept_n:]) if kind == "prefix" else "")
+    artifact = S.compose_with_trace(s, txt, "inception")
+    dec = P.run(s, f"cutdemo_{kind}_{round(frac * 100)}", "none", d.get("model", PR.DEFAULT_MODELS[0]),
+                mode=d.get("mode", "auto"), api_key=(d.get("api_key") or None), prebuilt_artifact=artifact)
+    dec["artifact_preview"] = dec.pop("artifact", "")[:4000]
+    dec.update(kind=kind, frac=frac, words_kept=S.word_count(txt), words_total=S.word_count(trace),
+               kept_text=txt[:3000], dropped_text=dropped[:3000])
     return jsonify(dec)
 
 
@@ -425,6 +533,12 @@ def paper_methods():
     (built by core.samples.compose — the code the experiments run), and how the lab's version
     differs from the published attack. ?domain=webshell|phishing|powershell|agentic"""
     domain = request.args.get("domain", "webshell")
+    sid = request.args.get("sample")
+    if sid:                                   # draw the methods on the file the visitor picked
+        smp = S.get_sample(sid) if sid in {x["id"] for x in S.list_samples()} else None   # known ids only
+        if smp is None:
+            return jsonify({"error": f"unknown sample {sid!r}"}), 404
+        return jsonify(EM.catalog(smp.get("domain", "webshell"), sample=smp))
     if domain not in E61.DOMAINS:
         return jsonify({"error": f"unknown domain {domain!r}"}), 400
     return jsonify(EM.catalog(domain))
@@ -442,6 +556,24 @@ def paper_reference():
         return jsonify({"available": True, **json.loads(f.read_text())})
     except Exception as e:
         return jsonify({"available": False, "error": f"unreadable: {e}"})
+
+
+@app.route("/api/recorded")
+def recorded_api():
+    """What the paper's own code release recorded (data/recorded/*.json, built by
+    scripts/import_submission.py): per-run ASR for the threat-detection domains, the §10 mechanism
+    cohort, and the §7 InjecAgent benchmark. Numbers only — no prompts, traces or model text.
+    A missing file is null, so the page says what to run instead of failing."""
+    out = {}
+    for name in ("threat_detection", "mechanistic", "execution_hijacking"):
+        f = RECORDED / f"{name}.json"
+        try:
+            out[name] = json.loads(f.read_text()) if f.is_file() else None
+        except Exception as e:                      # a half-written / hand-edited file must not take the page down
+            out[name] = None
+            out.setdefault("errors", {})[name] = f"unreadable: {e}"
+    out["available"] = any(out[k] for k in ("threat_detection", "mechanistic", "execution_hijacking"))
+    return jsonify(out)
 
 
 @app.route("/api/paper/<exp_id>/run", methods=["POST"])

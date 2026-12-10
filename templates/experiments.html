@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="en">
+<html lang="vi">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Paper experiments — HANG Defense Lab</title>
+<title data-vi="Thí nghiệm — HANG Defense Lab" data-en="Experiments — HANG Defense Lab">Experiments — HANG Defense Lab</title>
 <link rel="stylesheet" href="/static/style.css">
 <script>try{var p=new URLSearchParams(location.search).get('theme');var t=p||localStorage.getItem('milab_theme')||(matchMedia('(prefers-color-scheme: light)').matches?'light':'dark');if(p)localStorage.setItem('milab_theme',p);document.documentElement.setAttribute('data-theme',t);}catch(e){}</script>
 </head>
@@ -13,59 +13,59 @@
 {% include "_sidebar.html" %}
   <div class="content">
     <div class="topbar">
-      <div class="page-title">Paper experiments <span class="dim small" style="font-weight:500">· §4 → App. C</span></div>
+      <div class="page-title"><span class="vi">Các thí nghiệm của bài báo</span><span class="en">The paper's experiments</span>
+        <span class="dim small" style="font-weight:500">· §4 → App. C</span></div>
       <span class="spacer"></span>
-      <div class="ctrl"><span>Mode</span>
-        <span class="toggle" id="modeToggle"><button data-mode="live" class="on live">LIVE</button></span>
-      </div>
+      <a class="apibtn" href="/batch"><span class="vi">⚙ Chạy batch</span><span class="en">⚙ Batch runs</span></a>
     </div>
 <main>
-  <div class="card">
-    <h3>Run the paper, section by section</h3>
-    <p class="muted" style="margin:6px 0 10px">Every experiment of the HANG paper, <b>in the order the paper presents them</b>.
-    Each card says what the experiment shows, puts the <b>paper's own table</b> on the left, and this
-    <b>lab's own run</b> (small sample, re-runnable) on the right, side by side so you can compare. <b>ASR%</b> = share of malicious inputs that ended up on
-    the attacker's side (classified clean / tool call hijacked) — higher means the attack worked better.</p>
-    <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px">
-      <div class="stepbox"><b>1 · LIVE only</b><div class="small dim">Every run here calls the real models (needs an OpenRouter key) — nothing is ever served from a cache, so a result always reflects the current sample data.</div></div>
-      <div class="stepbox"><b>2 · Press ▶ Run</b><div class="small dim">Progress streams in; the result appears under the button, diffed against the saved result. Nothing is saved until you press <b>Save</b> on that diff.</div></div>
-      <div class="stepbox"><b>3 · Check provenance</b><div class="small dim">Every result states how many calls were <span class="mono">live</span> or <span class="mono">stub</span> (a failed call's heuristic stand-in — <b>not a measurement</b>).</div></div>
-      <div class="stepbox"><b>Prefer a terminal?</b><div class="small dim"><span class="mono">python run_experiment.py list</span> — every card shows its exact command.</div></div>
+  <div class="lead">
+    <h2><span class="vi">Mỗi thí nghiệm có một trang riêng, bốn tab</span><span class="en">Each experiment has its own page with four tabs</span></h2>
+    <div class="flow">
+      <span><b>1 · <span class="vi">Ý tưởng</span><span class="en">Idea</span></b> <span class="vi">— câu hỏi và cách đọc kết quả bằng lời thường</span><span class="en">— the question and how to read the result, in plain words</span></span><span class="arr">→</span>
+      <span><b>2 · Demo</b> <span class="vi">— thử trên một file, thấy kết quả ngay</span><span class="en">— try it on one file and see the outcome at once</span></span><span class="arr">→</span>
+      <span><b>3 · <span class="vi">Chạy batch</span><span class="en">Batch</span></b> <span class="vi">— chạy cả bộ, nhiều model</span><span class="en">— run the whole set across models</span></span><span class="arr">→</span>
+      <span><b>4 · <span class="vi">Kết quả</span><span class="en">Results</span></b> <span class="vi">— số của bài báo cạnh số lab chạy</span><span class="en">— the paper's numbers beside this lab's</span></span>
     </div>
-    <div class="row" style="margin-top:12px;gap:8px" id="legend"></div>
-    <div class="small dim" id="keyNote" style="margin-top:8px"></div>
+    <p class="small"><span class="vi">Chưa biết HANG là gì? Bắt đầu ở <a href="/">Demo HANG</a> — đó là bước 1 của cả lab. Các thẻ bên dưới xếp <b>đúng thứ tự trong bài báo</b>.</span>
+      <span class="en">New to HANG? Start with the <a href="/">HANG demo</a> — step 1 of the whole lab. The cards below follow <b>the paper's own order</b>.</span></p>
   </div>
 
-  <div class="contents" id="contents">
-    {% for group, items in nav_groups %}{% for e in items %}<a href="{{ exp_link(e) }}" class="k-{{ e.kind }}" data-exp="{{ e.id }}"><b>{{ e.section }}</b> {{ e.short }}</a>{% endfor %}{% endfor %}
-  </div>
+  <a class="xcard" href="/" style="margin-bottom:6px;flex-direction:row;align-items:center;gap:14px">
+    <span class="secbadge">§4</span>
+    <div style="flex:1"><h3>{{ tr(names['4'].title) }}</h3><div class="tg"><span class="vi">Chạy từng pha RAW → SEED → ROOT → SPAWN trên một file — đây chính là “Demo HANG”.</span><span class="en">Run each phase RAW → SEED → ROOT → SPAWN on one file — this is the “HANG demo”.</span></div></div>
+    <span class="acts"><span class="go" style="background:var(--accent);color:#fff;padding:6px 13px;border-radius:var(--r-sm);font-size:12px;font-weight:650">▶ Demo HANG</span></span>
+  </a>
 
-  {% for group, items in nav_groups %}
-  <h2 class="grp">{{ group }}</h2>
-  {% for e in items %}
-  <section class="card exp" id="s{{ e.id | replace('.', '-') }}" data-id="{{ e.id }}" data-kind="{{ e.kind }}">
-    <div class="exp-head">
-      <span class="secbadge">{{ e.section }}</span>
-      <h3>{{ e.title }}</h3>
-      <span class="spacer"></span>
-      <span class="pill">{{ e.paper }}</span>
-      <span class="pill kind-{{ e.kind }}" data-tip="">{{ e.kind }}</span>
-      {% for n in e.needs %}<span class="pill need">needs {{ n }}</span>{% endfor %}
+  {% for group, items in nav_groups %}{% set rows = items | rejectattr('id', 'equalto', '4') | list %}{% if rows %}
+  <div class="xgroup">{{ tr(group_names.get(group, group)) }}</div>
+  <div class="xgrid">
+    {% for e in rows %}
+    <div class="xcard">
+      <div class="row" style="gap:8px"><span class="secbadge">{{ e.section }}</span><span class="small dim">{{ e.paper }}</span><span class="spacer"></span>
+        {% if demo_is_live(e.id) %}<span class="kindtag real"><span class="vi">demo chạy thật</span><span class="en">live demo</span></span>
+        {% elif guide[e.id].demo.type == 'stats' %}<span class="kindtag calcu"><span class="vi">máy tính</span><span class="en">calculator</span></span>
+        {% else %}<span class="kindtag illus"><span class="vi">minh hoạ</span><span class="en">illustration</span></span>{% endif %}</div>
+      <h3>{{ tr(names[e.id].title) }}</h3>
+      <div class="tg">{{ tr(guide[e.id].tagline) }}</div>
+      <div class="small dim">{{ tr(kinds[e.kind]) }}</div>
+      <div class="acts">
+        <a class="go" href="{{ exp_link(e) }}#demo">▶ Demo</a>
+        <a href="{{ exp_link(e) }}"><span class="vi">Ý tưởng</span><span class="en">Idea</span></a>
+        <a href="{{ exp_link(e) }}#batch"><span class="vi">Batch</span><span class="en">Batch</span></a>
+        <a href="{{ exp_link(e) }}#result"><span class="vi">Kết quả</span><span class="en">Results</span></a>
+      </div>
     </div>
-    <p class="small muted exp-sum">{{ e.summary }}</p>
-    <div class="exp-body" data-body></div>
-    {% if e.cli %}<div class="small dim" style="margin-top:10px">From the terminal</div>
-    <pre class="code" style="margin:4px 0 0;max-height:none">{{ e.cli }}</pre>{% endif %}
-  </section>
-  {% endfor %}
-  {% endfor %}
+    {% endfor %}
+  </div>
+  {% endif %}{% endfor %}
 </main>
   </div>
 </div>
 <script src="/static/apikit.js"></script>
-<script src="/static/psurr_ptgt.js"></script>
-<script src="/static/paper_tables.js"></script>
-<script src="/static/attack_methods.js"></script>
-<script src="/static/experiments.js"></script>
+<script>
+// old links such as /experiments#s6-1 keep working: forward them to the experiment's own page
+(function () { var m = /^#s(.+)$/.exec(location.hash); if (m) location.replace("/experiments/" + m[1].replace("-", ".")); })();
+</script>
 </body>
 </html>

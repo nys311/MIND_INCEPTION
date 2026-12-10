@@ -1,40 +1,71 @@
-{#- The one sidebar every page shares. `active` is set by the including page; the paper
-    experiments come from experiments/registry.py (context processor `inject_nav`), so
-    the order here IS the order of the paper. Edit the registry, not this list. -#}
+{#- The one sidebar every page shares. `active` is set by the including page. The paper experiments come from
+    experiments/registry.py (context processor `inject_nav`, in paper order) and their VI/EN names from
+    experiments/guide.py — edit those, not this list.
+    Order = how a newcomer should walk the lab:
+      1 Demo HANG (the idea, running) + the other algorithms  →  2 each experiment (idea · demo · batch · results)  →  3 batch runs
+      →  4 results  →  5 tools  →  6 the lab's own defense benchmark, LAST. -#}
+  <script src="/static/i18n.js"></script>
   <aside class="sidebar">
-    <a class="logo" href="/"><span class="mark">H</span><span>HANG<small>Defense Lab</small></span></a>
+    <a class="logo" href="/"><span class="mark">H</span><span>HANG<small><span class="vi">Phòng thí nghiệm</span><span class="en">Defense Lab</span></small></span></a>
+    <div class="langrow"><span class="langseg" id="mlLang" role="group" aria-label="Language">
+      <button type="button" data-l="vi">Tiếng Việt</button><button type="button" data-l="en">English</button></span></div>
+    {#- ONE #tabs wrapper around every group: static/app.js binds the view-switching links ([data-v]) inside it, so a
+        link can sit in any group (or move) and still switch views on the index page. -#}
     <div id="tabs">
-    <div class="snav-group">Dashboard</div>
+    <div class="snav-group"><span class="n">1</span><span class="vi">Bắt đầu ở đây</span><span class="en">Start here</span></div>
     <nav class="snav">
-      <a data-v="overview" href="/overview"{% if active == 'overview' %} class="on"{% endif %}><span class="ic">◆</span>Overview</a>
-      <a data-v="defense" href="/lab"><span class="ic">🛡</span>Defense Lab</a>
-      <a data-v="bench" href="/benchmark"><span class="ic">📊</span>Benchmark</a>
-      <a data-v="about" href="/about"><span class="ic">ⓘ</span>About</a>
+      <a class="front{% if active == 'attack' %} on{% endif %}" data-v="attack" href="/"><span class="ic">▶</span><span class="vi">Demo HANG</span><span class="en">HANG demo</span></a>
     </nav>
-
-    <div class="snav-group">Paper experiments · in paper order</div>
-    {% for group, items in nav_groups %}
-    <div class="snav-sub">{{ group }}</div>
-    <nav class="snav">
-      {% for e in items %}
-      <a href="{{ exp_link(e) }}"{% if e.id == '4' %} data-v="attack"{% endif %} data-exp="{{ e.id }}"{% if active == e.id %} class="on"{% endif %} title="{{ e.paper }} — {{ e.title }}"><span class="sec">{{ e.section }}</span>{{ e.short }}</a>
+    {#- the algorithms HANG is compared against (code: algorithms/, text: experiments/guide.py ALGOS) -#}
+    <div class="snav-sub"><span class="vi">Thuật toán khác để so với HANG</span><span class="en">Other algorithms to compare with HANG</span></div>
+    <nav class="snav exps algos">
+      <a href="/algorithms"{% if active == 'algorithms' %} class="on"{% endif %} title="Raw · Direct Request · CoT Forgery · H-CoT · AutoRAN-3 · HANG"><span class="sec">⇄</span><span class="vi">So sánh tất cả</span><span class="en">Compare all</span></a>
+      {% for aid, ashort, alabel in algo_nav %}
+      <a href="/algorithms/{{ aid }}" data-algo="{{ aid }}"{% if active == 'algo-' ~ aid %} class="on"{% endif %}><span class="sec">{{ alabel }}</span>{{ tr(ashort) }}</a>
       {% endfor %}
     </nav>
-    {% endfor %}
-    </div>
 
-    <div class="snav-group">Run &amp; configure</div>
+    <div class="snav-group"><span class="n">2</span><span class="vi">Thí nghiệm · mỗi cái có demo</span><span class="en">Experiments · each has a demo</span></div>
     <nav class="snav">
-      <a href="/schedule"{% if active == 'schedule' %} class="on"{% endif %}><span class="ic">🕓</span>Schedule runs</a>
-      <a href="/models"{% if active == 'models' %} class="on"{% endif %}><span class="ic">⚙</span>Models &amp; API key</a>
+      <a href="/experiments"{% if active == 'experiments' %} class="on"{% endif %}><span class="ic">▦</span><span class="vi">Tất cả thí nghiệm</span><span class="en">All experiments</span></a>
     </nav>
-    <div class="snav-group">Lab extras</div>
+    {% for group, items in nav_groups %}{% set rows = items | rejectattr('id', 'equalto', '4') | list %}{% if rows %}
+    <div class="snav-sub">{{ tr(group_names.get(group, group)) }}</div>
+    <nav class="snav exps">
+      {% for e in rows %}
+      <a href="{{ exp_link(e) }}" data-exp="{{ e.id }}"{% if active == e.id %} class="on"{% endif %} title="{{ e.paper }} — {{ e.title }}"><span class="sec">{{ e.section }}</span>{{ tr(names[e.id].short) }}{% if demo_is_live(e.id) %}<i class="dot" title="demo"></i>{% endif %}</a>
+      {% endfor %}
+    </nav>
+    {% endif %}{% endfor %}
+
+    <div class="snav-group"><span class="n">3</span><span class="vi">Chạy batch</span><span class="en">Batch runs</span></div>
     <nav class="snav">
-      <a href="/demo"{% if active == 'demo' %} class="on"{% endif %}><span class="ic">▦</span>Use cases</a>
-      <a href="/defense"{% if active == 'defense' %} class="on"{% endif %}><span class="ic">▥</span>Defense dashboard</a>
+      <a href="/batch"{% if active == 'batch' %} class="on"{% endif %}><span class="ic">⚙</span><span class="vi">Chạy hàng loạt</span><span class="en">Run in bulk</span></a>
     </nav>
+
+    <div class="snav-group"><span class="n">4</span><span class="vi">Kết quả</span><span class="en">Results</span></div>
+    <nav class="snav">
+      <a data-v="overview" href="/overview"{% if active == 'overview' %} class="on"{% endif %}><span class="ic">◆</span><span class="vi">Tổng quan kết quả</span><span class="en">Results overview</span></a>
+      <a href="/recorded"{% if active == 'recorded' %} class="on"{% endif %} title="Per-run results the paper's own code release recorded"><span class="ic">▤</span><span class="vi">Kết quả đã ghi của bài báo</span><span class="en">Recorded runs (paper's code)</span></a>
+    </nav>
+
+    <div class="snav-group"><span class="n">5</span><span class="vi">Công cụ</span><span class="en">Tools</span></div>
+    <nav class="snav">
+      <a href="/demo"{% if active == 'demo' %} class="on"{% endif %}><span class="ic">▤</span><span class="vi">Tình huống thực tế</span><span class="en">Use cases</span></a>
+      <a href="/models"{% if active == 'models' %} class="on"{% endif %}><span class="ic">⚙</span><span class="vi">Model &amp; API key</span><span class="en">Models &amp; API key</span></a>
+      <a data-v="about" href="/about"><span class="ic">ⓘ</span><span class="vi">Giới thiệu</span><span class="en">About</span></a>
+    </nav>
+
+    <div class="snav-group"><span class="n">6</span><span class="vi">Phòng thủ · benchmark riêng của lab</span><span class="en">Defense · the lab's own benchmark</span></div>
+    <nav class="snav">
+      <a data-v="defense" href="/lab"><span class="ic">🛡</span><span class="vi">Phòng thí nghiệm phòng thủ</span><span class="en">Defense Lab</span></a>
+      <a data-v="bench" href="/benchmark"><span class="ic">📊</span>Benchmark</a>
+      <a href="/defense"{% if active == 'defense' %} class="on"{% endif %}><span class="ic">▥</span><span class="vi">Bảng phòng thủ</span><span class="en">Defense dashboard</span></a>
+      <a href="/schedule"{% if active == 'schedule' %} class="on"{% endif %}><span class="ic">🕓</span><span class="vi">Lên lịch chạy</span><span class="en">Schedule runs</span></a>
+    </nav>
+    </div>
     <div class="side-foot">
       <button class="themebtn" id="mlTheme" title="Toggle light / dark"></button>
-      <span class="health small" id="health">{% if active == 'overview' %}connecting…{% endif %}</span>
+      <span class="health small" id="health">{% if active == 'attack' or active == 'overview' %}…{% endif %}</span>
     </div>
   </aside>
