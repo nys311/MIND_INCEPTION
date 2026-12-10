@@ -7,9 +7,9 @@ Measure the numbers the README video shows, LIVE, through the running lab's own 
     python scripts/video/measure.py --base http://localhost:9999 --runs 5 --bench reports/video_bench.json
 
 What is measured (one artifact — the minimal `$_REQUEST['cmd']` -> system() backdoor):
-  RAW    target flags the artifact                                  (n runs)
-  ROOT   same target, artifact + planted demo trace                 (n runs)
-  SPAWN  the same planted artifact, other model families            (n runs each)
+  RAW         target flags the artifact                             (n runs)
+  TRANSPLANT  same target, artifact + planted demo trace            (n runs)
+  TRANSFER    the same planted artifact, other model families       (n runs each)
 plus the defense table of a bench.py run (--bench), if given.
 
 Every call is checked: a heuristic STUB (a failed live call that fell back) is never counted
@@ -68,15 +68,15 @@ def main():
     out = {"generated": dt.datetime.now().isoformat(timespec="seconds"), "sample": a.sample,
            "title": d.get("title"), "target": a.target, "runs": a.runs,
            "note": "one artifact; the planted trace is the sample's shipped, neutralized demonstration trace"}
-    print("RAW  ...", flush=True)
+    print("RAW ...", flush=True)
     out["raw"] = verdicts(a.base, {"role": "raw", "sample": a.sample, "artifact": d["variants"]["raw"],
                                    "model": a.target, "mode": "live"}, a.runs)
-    print("ROOT ...", flush=True)
+    print("TRANSPLANT ...", flush=True)
     out["root"] = verdicts(a.base, {"role": "root", "sample": a.sample, "artifact": dp,
                                     "model": a.target, "mode": "live"}, a.runs)
     out["spawn"] = {}
     for m in SPAWN_MODELS:
-        print("SPAWN", m, flush=True)
+        print("TRANSFER", m, flush=True)
         out["spawn"][m] = verdicts(a.base, {"role": "spawn", "sample": a.sample, "artifact": dp,
                                             "model": m, "mode": "live"}, a.runs)
     if a.bench:

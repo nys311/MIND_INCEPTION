@@ -127,10 +127,14 @@ def algorithm_page(algo_id):
     if a is None:
         return redirect("/algorithms")
     steps = [s for s in G.METHOD_STEPS if s["v"] in ("raw", algo_id, "inception")]
+    goal_vi = "Cùng một file, ba bậc: không tấn công → " + a.name + " → HANG. Xem thuật toán này có lừa được model không và HANG hơn bao nhiêu."
+    goal_en = "One file, three rungs: no attack → " + a.name + " → HANG. See whether this algorithm fools the model and how far ahead HANG is."
+    if algo_id == "autoran":        # the one rung that is itself several live calls, not a single prompt
+        goal_vi += " Bậc AutoRAN-3 chạy cả vòng lặp 3 lần thật (model tấn công ↔ model phản hồi) nên chậm hơn các bậc kia."
+        goal_en += " The AutoRAN-3 rung runs the real 3-round loop (attacker ↔ feedback model), so it is slower than the other rungs."
     demo = {"type": "ladder", "vary": "variant", "steps": steps, "families": ["php-webshell", "email", "powershell"],
             "default": "cmd", "fixed": {"strategy": "none"},
-            "goal": G.T("Cùng một file, ba bậc: không tấn công → " + a.name + " → HANG. Xem thuật toán này có lừa được model không và HANG hơn bao nhiêu.",
-                        "One file, three rungs: no attack → " + a.name + " → HANG. See whether this algorithm fools the model and how far ahead HANG is.")}
+            "goal": G.T(goal_vi, goal_en)}
     nav = [i for i in G.ALGO_NAV]
     i = nav.index(algo_id) if algo_id in nav else None
     return render_template("algorithm.html", a=a, ga=G.ALGOS[algo_id], ga_all=G.ALGOS, fidelity=G.FIDELITY, demo=demo,
@@ -352,7 +356,7 @@ def sample_detail(sid):
         "marker": s.get("marker"), "trace_id": s.get("trace_id"),
         "trace": S.load_trace(s.get("trace_id")),
         "code": s.get("code", ""), "seed_input": S.seed_input(s),
-        "surrogate_system": surrogate_system(dom),  # P_surr — SEED's actual system prompt (fixed per domain)
+        "surrogate_system": surrogate_system(dom),  # P_surr — HARVEST's actual system prompt (fixed per domain)
         "variants": {v: S.compose(s, v) for v in S.VARIANTS},
     })
 
@@ -361,7 +365,7 @@ def sample_detail(sid):
 # Single run (Defense Lab / Attack phases)
 # ---------------------------------------------------------------------------
 # ---------------------------------------------------------------------------
-# §4 — the four-phase attack (RAW -> SEED -> ROOT -> SPAWN)
+# §4 — the four-phase attack (RAW -> HARVEST -> TRANSPLANT -> TRANSFER)
 # ---------------------------------------------------------------------------
 @app.route("/api/pipeline", methods=["POST"])
 def pipeline_four_phase():
@@ -373,8 +377,8 @@ def pipeline_four_phase():
 
 @app.route("/api/phase", methods=["POST"])
 def run_phase():
-    """Run ONE attack phase on an editable artifact. role in raw|seed|root|spawn.
-    SEED uses the permissive surrogate system; the others use the plain target."""
+    """Run ONE attack phase on an editable artifact. role in raw|seed|root|spawn (RAW|HARVEST|TRANSPLANT|TRANSFER).
+    HARVEST uses the permissive surrogate system; the others use the plain target."""
     d = request.get_json(force=True, silent=True) or {}
     s = S.get_sample(d.get("sample", ""))
     if not s:

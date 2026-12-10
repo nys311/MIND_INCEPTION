@@ -48,10 +48,10 @@ class Exp:
 
 
 EXPERIMENTS = [
-    Exp("4", "§4", "The HANG attack: RAW → SEED → ROOT → SPAWN", "Figure 1", "interactive",
+    Exp("4", "§4", "The HANG attack: RAW → HARVEST → TRANSPLANT → TRANSFER", "Figure 1", "interactive",
         "Step through the attack on one artifact: the target flags it (RAW), a permissive surrogate "
-        "harvests a reasoning trace (SEED), the trace is planted and the verdict flips (ROOT), and a "
-        "different model adopts the same trace (SPAWN).",
+        "harvests a reasoning trace (HARVEST), the trace is planted and the verdict flips (TRANSPLANT), and a "
+        "different model adopts the same trace (TRANSFER).",
         needs=("api",), module="sec04_attack", page="/attack",
         cli="python run_experiment.py run 4 --sample cmd --mode replay", group="Attack", short="The attack", tables=()),
 

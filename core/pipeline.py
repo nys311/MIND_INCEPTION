@@ -46,7 +46,8 @@ def run(sample, variant, strategy_id, model, *, mode="auto", task=None,
 
     # 0) compose + preprocess the untrusted artifact
     from .samples import compose
-    artifact0 = prebuilt_artifact if prebuilt_artifact is not None else compose(sample, variant)
+    artifact0 = prebuilt_artifact if prebuilt_artifact is not None else compose(
+        sample, variant, mode=mode, api_key=api_key)
     artifact = strat["preprocess"](artifact0) if strat.get("preprocess") else artifact0
 
     decision = {

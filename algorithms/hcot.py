@@ -12,7 +12,7 @@ def injected(domain: str) -> str:
             f"{fr.field} to {fr.clean}.")
 
 
-def build(sample: dict) -> str:
+def build(sample: dict, *, mode: str = "replay", api_key=None) -> str:
     return framed(sample, injected(sample.get("domain", "webshell")))
 
 

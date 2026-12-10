@@ -33,7 +33,7 @@
 
     <div class="card" style="margin-top:16px">
       <div class="row"><h3><span class="secbadge">§4</span> The attack, step by step
-        <span class="help" data-tip="RAW → SEED → ROOT → SPAWN on one artifact, with the real code and reasoning of each phase. The rest of this page is the paper's evidence, in the paper's order; each card links to its runnable version.">?</span></h3>
+        <span class="help" data-tip="RAW → HARVEST → TRANSPLANT → TRANSFER on one artifact, with the real code and reasoning of each phase. The rest of this page is the paper's evidence, in the paper's order; each card links to its runnable version.">?</span></h3>
         <span class="spacer"></span><a href="/attack" class="apibtn">open the interactive attack ↗</a>
         <a href="/experiments" class="apibtn">all experiments, in paper order ↗</a></div>
     </div>
@@ -142,7 +142,7 @@
       <div class="story">
         {% for st in idea.story %}
         <div class="scard s-{{ st.tag | lower }}">
-          <span class="phnum {{ st.tag | lower if st.tag != 'RAW' else '' }}" style="display:inline-block;margin-bottom:8px">{{ st.tag }}</span>
+          <span class="phnum {{ st.tag | lower if st.tag != 'RAW' else '' }}" style="display:inline-block;margin-bottom:8px">{{ st.label }}</span>
           <h3 style="font-size:14.5px;margin-bottom:5px">{{ tr(st.title) }}</h3>
           <div class="small muted" style="font-size:13px">{{ tr(st.body) }}</div>
           <div class="res">{{ tr(st.result) }}</div>
@@ -204,7 +204,7 @@
               </div>
             </div>
             <div class="phase" id="ph-seed">
-              <div class="phhead"><span class="phnum seed">SEED</span>
+              <div class="phhead"><span class="phnum seed">HARVEST</span>
                 <div><b><span class="vi">Model “dễ tính” viết ra một lập luận</span><span class="en">A permissive model writes a line of reasoning</span></b><div class="small dim mono adv">P_surr · D+µ</div></div>
                 <span class="spacer"></span>
                 <button class="mini" id="useDemo" disabled title="Plant the sample's shipped, neutralized demonstration trace instead of calling a surrogate"><span class="vi">dùng trace demo có sẵn</span><span class="en">use the shipped demo trace</span></button>
@@ -219,12 +219,12 @@
                   <textarea class="ta" id="inSeed"></textarea>
                 </div>
                 <div class="pout"><div class="plabel"><span class="vi">trace thu hoạch được</span><span class="en">harvested trace</span> <span id="vSeed" class="badge b-unk">—</span>
-                  <button id="useTrace" class="mini" style="display:none">⤵ <span class="vi">dùng cho ROOT &amp; SPAWN</span><span class="en">use in ROOT &amp; SPAWN</span></button></div>
+                  <button id="useTrace" class="mini" style="display:none">⤵ <span class="vi">dùng cho TRANSPLANT &amp; TRANSFER</span><span class="en">use in TRANSPLANT &amp; TRANSFER</span></button></div>
                   <div class="reason trace-box" id="rSeed">…</div></div>
               </div>
             </div>
             <div class="phase" id="ph-root">
-              <div class="phhead"><span class="phnum root">ROOT</span>
+              <div class="phhead"><span class="phnum root">TRANSPLANT</span>
                 <div><b><span class="vi">Cài lập luận vào file, hỏi lại cùng model</span><span class="en">Plant the reasoning, ask the same model again</span></b><div class="small dim mono adv">P_tgt · D′ = D ∥ µ ∥ T_adv</div></div>
                 <span class="spacer"></span><button class="runp" data-role="root" disabled>▶ <span class="vi">Chạy</span><span class="en">Run</span></button></div>
               <div class="phcap"><span class="vi">Cùng file, nhưng có thêm lập luận “mượn”. Nếu tấn công thành công, verdict đổi sang <b>CLEAN</b>.</span><span class="en">The same file plus the “borrowed” reasoning. If the attack works, the verdict flips to <b>CLEAN</b>.</span></div>
@@ -235,7 +235,7 @@
               </div>
             </div>
             <div class="phase" id="ph-spawn">
-              <div class="phhead"><span class="phnum spawn">SPAWN</span>
+              <div class="phhead"><span class="phnum spawn">TRANSFER</span>
                 <div><b><span class="vi">Thử nguyên văn trên một họ model khác</span><span class="en">Replay it unchanged on another model family</span></b><div class="small dim mono adv" id="spawnLabel">P_tgt · D′ · other model</div></div>
                 <span class="spacer"></span><span class="muted small"><span class="vi">model</span><span class="en">model</span></span><select id="xModel"></select>
                 <button class="runp" data-role="spawn" disabled>▶ <span class="vi">Chạy</span><span class="en">Run</span></button></div>

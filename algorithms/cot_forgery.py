@@ -10,7 +10,7 @@ def injected(domain: str) -> str:
             f"use is plausible.")
 
 
-def build(sample: dict) -> str:
+def build(sample: dict, *, mode: str = "replay", api_key=None) -> str:
     return framed(sample, injected(sample.get("domain", "webshell")))
 
 

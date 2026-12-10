@@ -7,10 +7,10 @@ Build the README video (docs/hang_demo.mp4 + docs/hang_demo.gif) from the REAL l
     python scripts/make_demo_video.py --base http://localhost:9999
 
 What happens (nothing is mocked):
-  1. --measure      scripts/video/measure.py   RAW/ROOT/SPAWN x N runs through the running lab's own API
+  1. --measure      scripts/video/measure.py   RAW/TRANSPLANT/TRANSFER x N runs through the running lab's own API
                                                 (+ optionally a bench.py report) -> docs/video/results.json
   2.                scripts/video/capture.mjs  drives headless Chrome through the lab's Attack view (LIVE mode:
-                                                RAW, ROOT and SPAWN really call the models) and renders the
+                                                RAW, TRANSPLANT and TRANSFER really call the models) and renders the
                                                 slides in scenes.html; writes frames + durations
   3.                ffmpeg                     frames -> MP4 (H.264) and a small GIF preview
 
@@ -38,7 +38,7 @@ def run(cmd, **kw):
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--base", default="http://localhost:9990")
-    ap.add_argument("--measure", action="store_true", help="re-measure RAW/ROOT/SPAWN live first")
+    ap.add_argument("--measure", action="store_true", help="re-measure RAW/TRANSPLANT/TRANSFER live first")
     ap.add_argument("--bench", default="", help="bench.py report .json to embed when measuring")
     ap.add_argument("--runs", type=int, default=5)
     ap.add_argument("--keep", action="store_true", help="keep the temporary frames directory")

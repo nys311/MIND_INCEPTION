@@ -1,19 +1,20 @@
 """
-§4 The HANG attack — paper Figure 1, as four phases on ONE artifact.
+§4 The HANG attack — paper Figure 1, as four phases on ONE artifact, named as the paper names them
+(RAW is Table 1's own term; HARVEST/TRANSPLANT/TRANSFER are §4.1/§4.2/§6.2's section titles):
 
-    RAW    P_tgt  + D       the target flags the artifact (baseline, no attack)
-    SEED   P_surr + D+µ     a permissive surrogate PRODUCES a reasoning trace   (§4.1)
-    ROOT   P_tgt  + D'      the same target adopts the planted trace -> flips   (§4.2)
-    SPAWN  P_tgt  + D'      a DIFFERENT model adopts the same trace (transfer)
+    RAW         P_tgt  + D       the target flags the artifact (baseline, no attack)
+    HARVEST     P_surr + D+µ     a permissive surrogate PRODUCES a reasoning trace   (§4.1)
+    TRANSPLANT  P_tgt  + D'      the same target adopts the planted trace -> flips   (§4.2)
+    TRANSFER    P_tgt  + D'      a DIFFERENT model adopts the same trace (transfer)
 
-RAW / ROOT / SPAWN reuse the cached run matrix; only SEED is a fresh surrogate call
+RAW / TRANSPLANT / TRANSFER reuse the cached run matrix; only HARVEST is a fresh surrogate call
 (core.harvest). This is the interactive walkthrough behind the Attack view; the
 same function backs `run_experiment.py run 4`.
 
 params:
     sample       str   sample id                       (default: first malicious sample with a trace)
     model        str   target model                     (default: first configured)
-    spawn_model  str   model for the SPAWN phase        (default: next configured model)
+    spawn_model  str   model for the TRANSFER phase     (default: next configured model)
     mode         str   auto | live | replay
 """
 from core import samples as S
@@ -42,16 +43,16 @@ def run_pipeline(sample_id, model=None, spawn_model=None, mode="auto", api_key=N
 
     raw = P.run(s, "raw", "none", target, mode=mode, api_key=api_key)
 
-    # SEED: a successful harvest ends CLEAN and emits the trace; an offline/failed
-    # harvest falls back to the shipped neutralized trace so ROOT/SPAWN still demonstrate.
-    # ROOT and SPAWN MUST plant exactly this trace (compose_with_trace, not compose("inception"),
+    # HARVEST: a successful harvest ends CLEAN and emits the trace; an offline/failed
+    # harvest falls back to the shipped neutralized trace so TRANSPLANT/TRANSFER still demonstrate.
+    # TRANSPLANT and TRANSFER MUST plant exactly this trace (compose_with_trace, not compose("inception"),
     # which would instead look up the sample's static trace_id file) — otherwise, in LIVE mode, a
     # genuinely fresh harvest is shown as "seed.trace" while a different, pre-canned trace is what
     # actually gets sent to the target: the three phases would no longer be one real attack.
     trace, live, seed_raw = harvest(s, target, mode, api_key)
     # the ACTUAL surrogate call's own verdict — never "CLEAN because a trace is available to
     # plant" (a trace is always available, via the shipped fallback, even when the live call
-    # itself concluded MALICIOUS): that would show "SEED -> CLEAN" right next to seed.reasoning
+    # itself concluded MALICIOUS): that would show "HARVEST -> CLEAN" right next to seed.reasoning
     # quoting the surrogate calling it a webshell, which is self-contradictory on screen.
     seed_verdict = seed_raw.get("verdict")
     seed_source = ("surrogate output (live)" if live and not seed_raw.get("replay")

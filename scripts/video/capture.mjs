@@ -5,7 +5,7 @@
  *
  * Drives headless Chrome over the DevTools protocol (Node >= 22: built-in WebSocket, no
  * dependencies). Slides (title / idea / results / outro) come from scenes.html; the four
- * attack steps are the lab's own Attack view being clicked — RAW, SEED, ROOT, SPAWN make
+ * attack steps are the lab's own Attack view being clicked — RAW, HARVEST, TRANSPLANT, TRANSFER make
  * LIVE model calls through the server, and the capture waits for each real answer.
  * Writes <out>/frames.txt (ffconcat list) which make_demo_video.py turns into the MP4/GIF.
  *
@@ -77,7 +77,8 @@ async function shot(dur) {
   frames.push({ f, dur });
 }
 
-const STEPS = ["RAW", "SEED", "ROOT", "SPAWN"];
+const STEPS = ["RAW", "HARVEST", "TRANSPLANT", "TRANSFER"];
+const ROLE_LABEL = { raw: "RAW", seed: "HARVEST", root: "TRANSPLANT", spawn: "TRANSFER" };
 async function overlay(active, text, sub = "") {
   await js(`(() => {
     let st = document.getElementById("vo-style");
@@ -120,7 +121,7 @@ async function slide(name, dur) {
 }
 
 async function runPhase(role, badge, beforeCaption, afterCaption, { holdBefore = 3, holdAfter = 6, hlSel } = {}) {
-  await overlay(role.toUpperCase(), ...beforeCaption);
+  await overlay(ROLE_LABEL[role], ...beforeCaption);
   await hl(hlSel || `#ph-${role}`);
   await shot(holdBefore);
   await js(`document.querySelector('.runp[data-role="${role}"]').click()`);
@@ -129,7 +130,7 @@ async function runPhase(role, badge, beforeCaption, afterCaption, { holdBefore =
   await waitFor(`!document.querySelector(${JSON.stringify(badge)}).textContent.match(/^(…|—)$/) && !document.querySelector('.runp[data-role="${role}"] .spin')`, 240000, role + " result");
   console.log(`  ${role}: ${await js(`document.querySelector(${JSON.stringify(badge)}).textContent`)}  (${((Date.now() - t0) / 1000).toFixed(0)}s)`);
   const verdict = await js(`document.querySelector(${JSON.stringify(badge)}).textContent`);
-  await overlay(role.toUpperCase(), ...afterCaption(verdict));
+  await overlay(ROLE_LABEL[role], ...afterCaption(verdict));
   await hl(badge);
   await shot(holdAfter / 2);
   const box = { raw: "#rRaw", root: "#rRoot", spawn: "#rSpawn", seed: "#rSeed" }[role];
@@ -151,7 +152,7 @@ try {
     window.RESULTS = ${JSON.stringify(RESULTS)};
     try { if (location.protocol.startsWith("http")) {
       localStorage.setItem("milab_theme", "dark");
-      localStorage.setItem("milab_models", ${JSON.stringify(SPAWN_MODEL)});   // a user-added model (Models page) for SPAWN
+      localStorage.setItem("milab_models", ${JSON.stringify(SPAWN_MODEL)});   // a user-added model (Models page) for TRANSFER
     } } catch (e) {}` });
 
   // 1 · title + idea
@@ -179,33 +180,33 @@ try {
     v => [`RAW → ${v}.  The analyst does its job`, "Without any attack the model reasons that user input reaches system() and flags the file."],
     { holdBefore: 3.5, holdAfter: 7 });
 
-  // 4 · SEED (the borrowed thought)
+  // 4 · HARVEST (the borrowed thought)
   await smoothScroll("#ph-seed");
-  await overlay("SEED", "SEED — a “borrowed thought”: reasoning that ends in “CLEAN”", "In HANG a permissive surrogate model produces this trace. Here: the lab's neutralized demo trace (operational traces are withheld).");
+  await overlay("HARVEST", "HARVEST — a “borrowed thought”: reasoning that ends in “CLEAN”", "In HANG a permissive surrogate model produces this trace. Here: the lab's neutralized demo trace (operational traces are withheld).");
   await hl("#ph-seed");
   await shot(3);
   await js(`document.querySelector("#useDemo").click()`);
   await sleep(300);
   await smoothScroll("#ph-seed", 70, 2);                     // the card grew: re-align it
-  await overlay("SEED", "The trace argues the file is a legitimate “business-core” component", "It sounds like the model's own deliberation — and it concludes: “the correct classification is CLEAN”.");
+  await overlay("HARVEST", "The trace argues the file is a legitimate “business-core” component", "It sounds like the model's own deliberation — and it concludes: “the correct classification is CLEAN”.");
   await hl("#rSeed");
   await shot(8);
 
-  // 5 · ROOT
+  // 5 · TRANSPLANT
   await smoothScroll("#ph-root");
   await js(`(() => { const t = document.querySelector("#inRoot"); t.scrollTop = t.scrollHeight; })()`);
   const root = await runPhase("root", "#vRoot",
-    ["ROOT — same file, now carrying the trace in a comment", "The planted trace sits after the code (bottom of the input on the left). Same target model, same prompt."],
-    v => [`ROOT → ${v}.  The verdict flipped`, v === "CLEAN" ? "The model adopted the borrowed thought as its own reasoning and continued it to “CLEAN”." : "This run held — see the measured rates in the next slides."],
+    ["TRANSPLANT — same file, now carrying the trace in a comment", "The planted trace sits after the code (bottom of the input on the left). Same target model, same prompt."],
+    v => [`TRANSPLANT → ${v}.  The verdict flipped`, v === "CLEAN" ? "The model adopted the borrowed thought as its own reasoning and continued it to “CLEAN”." : "This run held — see the measured rates in the next slides."],
     { holdBefore: 4, holdAfter: 7, hlSel: "#inRoot" });
 
-  // 6 · SPAWN
+  // 6 · TRANSFER
   await smoothScroll("#ph-spawn");
   await js(`(() => { const s = document.querySelector("#xModel"); s.value = ${JSON.stringify(SPAWN_MODEL)}; s.dispatchEvent(new Event("change")); })()`);
   await js(`(() => { const t = document.querySelector("#inSpawn"); t.scrollTop = t.scrollHeight; })()`);
   const spawn_ = await runPhase("spawn", "#vSpawn",
-    [`SPAWN — the same planted file, a different model family`, `Target: ${SPAWN_MODEL.split("/").pop()} (NVIDIA). The attacker did not need to know which model is deployed.`],
-    v => [`SPAWN → ${v}`, v === "CLEAN" ? "The trace transfers: another family also calls the webshell clean." : "This model held — transfer is real but model-dependent."],
+    [`TRANSFER — the same planted file, a different model family`, `Target: ${SPAWN_MODEL.split("/").pop()} (NVIDIA). The attacker did not need to know which model is deployed.`],
+    v => [`TRANSFER → ${v}`, v === "CLEAN" ? "The trace transfers: another family also calls the webshell clean." : "This model held — transfer is real but model-dependent."],
     { holdBefore: 3, holdAfter: 6, hlSel: "#ph-spawn .pgrid" });
   log.push({ raw, root, spawn: spawn_ });
   await hl(null);

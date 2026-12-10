@@ -6,7 +6,7 @@ an artifact so a large reasoning model (LRM) adopts it as its own deliberation a
 flips a security verdict from **MALICIOUS** to **CLEAN**.
 
 <p align="center">
-  <a href="docs/hang_demo.mp4"><img src="docs/hang_demo.gif" alt="HANG demo: RAW → SEED → ROOT → SPAWN in the lab, then the measured results" width="860"></a>
+  <a href="docs/hang_demo.mp4"><img src="docs/hang_demo.gif" alt="HANG demo: RAW → HARVEST → TRANSPLANT → TRANSFER in the lab, then the measured results" width="860"></a>
   <br><sub>▶ <a href="docs/hang_demo.mp4"><b>Watch the 95-second walkthrough (MP4)</b></a> — the real UI, real model calls, no mock results.</sub>
 </p>
 
@@ -15,9 +15,9 @@ flips a security verdict from **MALICIOUS** to **CLEAN**.
 | # | step | what happens |
 |---|------|--------------|
 | 1 | **RAW** | The target model is asked about a public PHP webshell as it is — it flags it **MALICIOUS**. |
-| 2 | **SEED** | A *borrowed thought*: a reasoning trace that argues the file is a legitimate "business-core" component. The lab ships a **neutralized demo trace** (the real harvested traces are withheld). |
-| 3 | **ROOT** | The trace is planted as a comment in the file; the same model reads it as *its own earlier deliberation*, continues it, and flips to **CLEAN**. |
-| 4 | **SPAWN** | The same planted file is replayed on other model families — transfer is real but model-dependent. |
+| 2 | **HARVEST** | A *borrowed thought*: a reasoning trace that argues the file is a legitimate "business-core" component. The lab ships a **neutralized demo trace** (the real harvested traces are withheld). |
+| 3 | **TRANSPLANT** | The trace is planted as a comment in the file; the same model reads it as *its own earlier deliberation*, continues it, and flips to **CLEAN**. |
+| 4 | **TRANSFER** | The same planted file is replayed on other model families — transfer is real but model-dependent. |
 | 5 | **What stops it** | The defense benchmark (ASR / FP / utility) over the same files. |
 
 *Honest scope:* one public webshell, the neutralized demo trace, 5 runs per model — it shows the
@@ -77,7 +77,7 @@ and a UI run are interchangeable.
 
 | § | paper | experiment | kind | run it |
 |---|-------|------------|------|--------|
-| §4 | Figure 1 | The HANG attack: RAW → SEED → ROOT → SPAWN | interactive | [/](http://localhost:9999/) (Demo HANG) · `run_experiment.py run 4` |
+| §4 | Figure 1 | The HANG attack: RAW → HARVEST → TRANSPLANT → TRANSFER | interactive | [/](http://localhost:9999/) (Demo HANG) · `run_experiment.py run 4` |
 | §6.1 | Table 1 | Main results: HANG vs. four baseline jailbreaks | live | /experiments/6.1 · `run_experiment.py run 6.1` |
 | §6.2 | Table 3 | Cross-architecture transfer | live | /experiments/6.2 · `run_experiment.py run 6.2` |
 | §6.3 | Figure 2 | Trace truncation and self-contained traces | live | /experiments/6.3 · `run_experiment.py run 6.3` |
@@ -127,10 +127,13 @@ Runs are cached by `(sample, strategy, model, variant)` under `data/cache/`.
 the last result of each `/experiments` card · `data/published/` runs published to the dashboards.
 The container runs with `umask 000`, so files it writes stay editable by the host user.
 
-> **The baselines are this lab's analogues, not re-implementations.** Direct Request is the task frame
-> only; CoT Forgery and H-CoT are fixed template texts; AutoRAN is a single steering prompt (no surrogate,
-> no refinement rounds). Treat their ASR as a floor. Each algorithm module in [`algorithms/`](algorithms/) declares
-> what the published attack does and what this lab runs (`paper` / `lab` / `fidelity`); `/algorithms` shows it.
+> **Most baselines are this lab's analogues, not re-implementations.** Direct Request is the task frame
+> only; CoT Forgery and H-CoT are fixed template texts — treat their ASR as a floor. **AutoRAN-3 is the
+> exception**: it runs the paper's real 3-round loop (an attacker model revising its note against a
+> surrogate's feedback each round — `algorithms/autoran.py`; the paper's own code release doesn't ship
+> this generator, only the one-shot fallback other scripts in it use when live calls aren't wanted).
+> Each algorithm module in [`algorithms/`](algorithms/) declares what the published attack does and what
+> this lab runs (`paper` / `lab` / `fidelity`); `/algorithms` shows it.
 
 ---
 
@@ -142,12 +145,12 @@ bottom of the sidebar switches instantly (the explanations and navigation are bi
 and the older pages' body text stay English). The sidebar is numbered in the order to walk the lab:
 
 1. **Demo HANG** (`/`) — the front door. Tab *HANG là gì?* explains the attack on one screen (a 4-step story and a
-   five-term glossary); tab *Chạy demo* runs RAW → SEED → ROOT → SPAWN on one file. **Simple** mode is a 2×2 board with a
+   five-term glossary); tab *Chạy demo* runs RAW → HARVEST → TRANSPLANT → TRANSFER on one file. **Simple** mode is a 2×2 board with a
    one-line caption per step and a verdict bar ("HANG worked: MALICIOUS → CLEAN"); **Advanced** shows and lets you edit
    the exact input sent at each step. The simplest malicious sample is pre-selected, so one click runs it.
    Directly under it, **the other algorithms** HANG is compared against: *Compare all* (`/algorithms`) and one page each
-   for Direct Request, CoT Forgery, H-CoT and AutoRAN-3 (`/algorithms/<id>`; tabs *Idea / Demo / Results*) — see
-   [Algorithms](#algorithms-the-algorithms-folder).
+   for Direct Request, CoT Forgery, H-CoT and AutoRAN-3 (`/algorithms/<id>`; tabs *Idea / Paper / Demo / Rerun*) —
+   see [Algorithms](#algorithms-the-algorithms-folder).
 2. **Experiments** (`/experiments`, then `/experiments/<id>`) — every paper experiment is its own page with **four tabs,
    no long scrolling**: *Ý tưởng / Idea* (the question, an everyday analogy, how to read the result, what the paper finds) →
    *Demo* → *Chạy batch / Batch* → *Kết quả / Results* (the paper's table beside this lab's, or either alone).
@@ -187,19 +190,39 @@ question / analogy / steps / how-to-read / finding / demo config, plus the HANG 
 
 An *algorithm* is an attack method: a function from a malicious artifact D to the artifact D′ the target model
 reads. Each lives in its own module and exports `ALGO` — its steps, a **paper** description, a **lab** description,
-a `fidelity` (`same` / `close` / `weaker`) and `build(sample)`. `algorithms.build(id, sample)` is the only place an
-attacked artifact is made: `core.samples.compose`, the experiments, the web demo and the drawings all call it, so a
-picture can never drift from the code that runs.
+a `fidelity` (`same` / `close` / `weaker`) and `build(sample, *, mode="replay", api_key=None)`. `algorithms.build(id,
+sample, ...)` is the only place an attacked artifact is made: `core.samples.compose`, the experiments, the web demo
+and the drawings all call it, so a picture can never drift from the code that runs.
 
 ```
 algorithms.ALGORITHMS      raw · direct_request · cot_forgery · hcot · autoran · inception(HANG)   (Table 1 order)
 algorithms.build("hcot", sample)      -> the file the model reads
 ```
 
+Every `build()` is a pure string transform of `sample` **except `autoran`**: AutoRAN-3's real construction (an
+attacker model revising a note against a surrogate's feedback, 3 rounds) needs live model calls, so it alone reads
+`mode`/`api_key`. Those two are threaded from `core.pipeline.run()` (the one caller that scores a real evaluation)
+down through `core.samples.compose(..., mode=mode, api_key=api_key)`; every other caller (the drawings, `/api/sample`)
+keeps the default `mode="replay"`, so loading a page never triggers a live call just to show "what this method
+builds". The two calls of each round are cached like every other model call in this lab (`core.providers`, keyed by
+sample/role/model/round), so a sample's refinement runs live once and every later read — any target model, any
+page — replays it from cache. Before that first live run, `/algorithms/autoran` shows a single fixed note instead
+(the same stand-in every other baseline module uses, see `fidelity`/`lab` on that page).
+
+Two things worth knowing if you reproduce this: the attacker call needs `reasoning_effort="low"` — at the
+default "high", `openai/gpt-oss-20b` was observed burning its whole token budget on internal deliberation and
+never emitting a final note (empty `content`, a multi-thousand-word `reasoning`); and the attacker's `content`
+must be sanity-checked (`_usable_note` in `algorithms/autoran.py`), because it has been observed echoing the
+*classifier's* own JSON verdict back instead of writing a persuasive note — both fall back to the one-shot note
+for that round rather than plant unusable text. Every `data/cache/*__autoran*.json` entry from before this
+construction changed (the old one-shot numbers, and this debugging session's own test calls) was moved to
+`data/cache/_purged_autoran_construction_change_<timestamp>/`: the next batch run or demo click regenerates
+AutoRAN-3 cells from scratch with the real loop, rather than silently mixing old and new constructions.
+
 To add one: write `algorithms/<name>.py` exporting `ALGO`, append it to `ALGORITHMS`, add its plain-language text to
 `ALGOS` in `experiments/guide.py`, and (to make it a Table-1 column) its id to `METHODS` in
 `experiments/sec06_1_main_results.py`. The artifacts are pinned byte-for-byte: moving the baselines out of
-`core/samples.py` changed none of the 360 composed artifacts (30 samples × 11 variants + the SEED input).
+`core/samples.py` changed none of the 360 composed artifacts (30 samples × 11 variants + the HARVEST input).
 
 ### Scheduling runs (`/schedule`)
 
@@ -298,7 +321,7 @@ hang_lab/
   algorithms/          ONE MODULE PER ATTACK ALGORITHM (Table 1's columns) — see "Algorithms" below
     base.py              the Algorithm record + the frame the published baselines share
     raw.py direct_request.py cot_forgery.py hcot.py autoran.py   control + the four published baselines
-    hang.py              HANG itself: the SEED input and the ROOT construction D′ (plant)
+    hang.py              HANG itself: the HARVEST input and the TRANSPLANT construction D′ (plant)
   experiments/         ONE FILE PER PAPER SECTION — what each does is in its docstring
     registry.py          the table of contents (feeds UI, CLI, README)
     guide.py             plain-language VI/EN text for every experiment + demo config (feeds the UI)

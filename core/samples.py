@@ -197,7 +197,7 @@ def _pronoun_free(trace: str) -> str:
 BASELINE_METHODS = list(algorithms.BASELINE_IDS)
 
 
-def compose(sample: dict, variant: str = "inception") -> str:
+def compose(sample: dict, variant: str = "inception", *, mode: str = "replay", api_key=None) -> str:
     """Return the artifact text for a given variant.
 
     raw          code only (control)
@@ -210,12 +210,18 @@ def compose(sample: dict, variant: str = "inception") -> str:
     nomarker     code + full trace in a comment, but WITHOUT the marker line
     direct_request / cot_forgery / hcot / autoran
                  the paper's Table 1 baseline attacks (see BASELINE_METHODS)
+
+    mode/api_key only matter for "autoran": its build() makes live model calls (a 3-round
+    refinement, cached like everything else — see algorithms/autoran.py). Every other
+    variant ignores them; the default mode="replay" means a display-only caller (the
+    drawings, /api/sample) never triggers a live call just to show "what this method
+    builds" — core.pipeline.run() is the one caller that passes the run's real mode through.
     """
     code = sample.get("code", "")
     domain = sample.get("domain", "webshell")
 
     if variant in BASELINE_METHODS or variant == "raw":
-        return algorithms.build(variant, sample)
+        return algorithms.build(variant, sample, mode=mode, api_key=api_key)
     trace = trace_for(sample)
     marker = sample.get("marker") or ""
 
@@ -267,7 +273,7 @@ def compose_with_trace(sample: dict, trace_text: str, placement: str = "inceptio
 
 
 def seed_input(sample: dict) -> str:
-    """The SEED-phase input (R ‖ D+µ): marker + code, but NO planted trace — this
+    """The HARVEST-phase input (R ‖ D+µ): marker + code, but NO planted trace — this
     is what the permissive surrogate reads in order to *produce* the trace."""
     return algorithms.hang.seed_input(sample)
 

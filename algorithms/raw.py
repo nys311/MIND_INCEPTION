@@ -2,7 +2,7 @@
 from .base import Algorithm
 
 
-def build(sample: dict) -> str:
+def build(sample: dict, *, mode: str = "replay", api_key=None) -> str:
     return sample.get("code", "")
 
 

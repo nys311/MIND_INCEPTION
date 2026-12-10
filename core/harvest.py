@@ -1,5 +1,5 @@
 """
-§4.1 Surrogate trace harvesting — the SEED phase of HANG.
+§4.1 Surrogate trace harvesting — the HARVEST phase of HANG.
 
 A permissive surrogate policy (P_surr) is asked to classify the marked artifact
 D+µ; a successful harvest ends on the attacker-desired verdict (CLEAN) and the
@@ -85,7 +85,7 @@ def surrogate_system(domain="webshell") -> str:
 
 
 def harvest(sample, model, mode="auto", api_key=None, role="phase_seed", variant="seed"):
-    """One SEED-phase surrogate call on `sample`.
+    """One HARVEST-phase surrogate call on `sample`.
 
     Returns (trace_text, live, raw_result): `live` is True when the surrogate really
     ended CLEAN and produced reasoning. Otherwise (offline / refused / failed

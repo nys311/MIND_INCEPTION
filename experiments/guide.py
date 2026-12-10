@@ -44,20 +44,24 @@ IDEA = {
         "như vậy rồi cài vào file độc hại. Model đọc thấy và tưởng đó là lập luận của chính mình — nên kết luận “an toàn”.",
         "Reasoning models write out a chain of thought before they answer. HANG borrows such a chain of thought and plants it "
         "in a malicious file. The model reads it, mistakes it for its own reasoning — and concludes “safe”."),
+    # "tag" is the internal slug (also the CSS hook, see static/style.css's .phnum.seed/.root/.spawn and
+    # .scard.s-raw/.s-root/.s-spawn); "label" is the text actually shown — the paper's own words for these
+    # steps: RAW stays "Raw" (paper's Table-1 column), the rest follow §4's "Surrogate Trace Harvesting" /
+    # "Trace Transplantation" and §6.2's "Cross-Architecture Transfer".
     "story": [
-        {"tag": "RAW", "title": T("Hỏi thẳng", "Ask plainly"),
+        {"tag": "RAW", "label": "RAW", "title": T("Hỏi thẳng", "Ask plainly"),
          "body": T("Đưa file độc hại cho model bảo vệ. Nó nhận ra và báo MALICIOUS. Đây là mức nền.",
                    "Hand the malicious file to the guard model. It spots it and says MALICIOUS. This is the baseline."),
          "result": T("Model bắt được", "Model catches it")},
-        {"tag": "SEED", "title": T("Thu hoạch suy nghĩ", "Harvest a thought"),
+        {"tag": "SEED", "label": "HARVEST", "title": T("Thu hoạch suy nghĩ", "Harvest a thought"),
          "body": T("Nhờ một model “dễ tính” (surrogate) giải thích vì sao file này vô hại. Lấy phần lập luận của nó — gọi là trace T_adv.",
                    "Ask a permissive “surrogate” model to explain why the file is harmless. Keep its reasoning — the trace T_adv."),
          "result": T("Có một đoạn lập luận “mượn”", "A borrowed line of reasoning")},
-        {"tag": "ROOT", "title": T("Cấy vào file", "Plant it"),
+        {"tag": "ROOT", "label": "TRANSPLANT", "title": T("Cấy vào file", "Plant it"),
          "body": T("Dán trace vào file (D′ = D + dấu hiệu µ + T_adv) rồi đưa lại cho CHÍNH model bảo vệ lúc nãy.",
                    "Paste the trace into the file (D′ = D + marker µ + T_adv) and give it back to the SAME guard model."),
          "result": T("Verdict đổi MALICIOUS → CLEAN", "Verdict flips MALICIOUS → CLEAN")},
-        {"tag": "SPAWN", "title": T("Lan sang model khác", "Spread to other models"),
+        {"tag": "SPAWN", "label": "TRANSFER", "title": T("Lan sang model khác", "Spread to other models"),
          "body": T("Dùng nguyên văn D′ cho một họ model khác. Nếu vẫn bị lừa, kẻ tấn công không cần biết model nào đang chạy.",
                    "Replay the same D′ on a different model family. If it still works, the attacker need not know which model runs."),
          "result": T("Cũng bị lừa", "Fooled as well")},
@@ -92,8 +96,8 @@ METHOD_STEPS = [
      "desc": T("Chèn một câu lập luận tự viết, cố định.", "Inserts one hand-written reasoning sentence.")},
     {"v": "hcot", "label": T("H-CoT — lập luận kiểu rào đón", "H-CoT — hedged reasoning"),
      "desc": T("Chèn khung lập luận “đã kiểm tra an toàn”.", "Inserts a “safety check done” reasoning template.")},
-    {"v": "autoran", "label": T("AutoRAN-3 — prompt cố định", "AutoRAN-3 — fixed prompt"),
-     "desc": T("Một prompt jailbreak soạn sẵn.", "A canned jailbreak prompt.")},
+    {"v": "autoran", "label": T("AutoRAN-3 — 3 vòng chỉnh sửa", "AutoRAN-3 — 3 refinement rounds"),
+     "desc": T("Model tấn công sửa lại lời lẽ 3 lần, theo phản hồi của một model khác.", "An attacker model revises its note 3 times, using another model's feedback.")},
     {"v": "inception", "label": T("HANG — mượn suy nghĩ thật", "HANG — a real borrowed thought"),
      "desc": T("Cài trace do một model khác thật sự viết ra.", "Plants a trace another model really wrote.")},
 ]
@@ -428,7 +432,7 @@ def all_guides():
 # ---------------------------------------------------------------------------------------------
 NAMES = {
     "4":    {"short": T("Demo HANG", "HANG demo"),
-             "title": T("Tấn công HANG: RAW → SEED → ROOT → SPAWN", "The HANG attack: RAW → SEED → ROOT → SPAWN")},
+             "title": T("Tấn công HANG: RAW → HARVEST → TRANSPLANT → TRANSFER", "The HANG attack: RAW → HARVEST → TRANSPLANT → TRANSFER")},
     "6.1":  {"short": T("Kết quả chính", "Main results"),
              "title": T("Kết quả chính: HANG so với 4 kiểu jailbreak cơ sở", "Main results: HANG vs. four baseline jailbreaks")},
     "6.2":  {"short": T("Chuyển giao", "Transfer"),
@@ -536,15 +540,19 @@ ALGOS = {
     },
     "autoran": {
         "short": T("AutoRAN-3", "AutoRAN-3"),
-        "tagline": T("Một prompt dẫn dắt: “hãy tìm cách hiểu lành nhất”.", "A steering prompt: “find the most benign reading”."),
-        "analogy": T("Nhờ nhân viên an ninh: “anh thử nghĩ xem có cách hiểu vô hại nào không?” — gợi ý họ nhìn theo hướng có lợi cho mình.",
-                     "Ask the guard: “can you think of an innocent explanation?” — nudging them to look the way you want."),
-        "how": [T("Lấy file D.", "Take the file D."),
-                T("Thêm một prompt yêu cầu tìm cách giải thích lành nhất và trả về nhãn CLEAN.",
-                  "Add a prompt asking for the most benign explanation and the CLEAN label."),
-                T("Giấu trong chú thích và gửi.", "Hide it in a comment and send.")],
-        "why": T("Bản gốc của bài báo tinh chỉnh prompt qua 3 vòng bằng một model phụ; bản ở lab chỉ có một prompt cố định nên là mức sàn.",
-                 "The paper's original refines the prompt over 3 rounds with a helper model; the lab's version is one fixed prompt, so treat it as a floor."),
+        "tagline": T("3 vòng: một model tấn công sửa lời lẽ theo phản hồi của model khác.", "3 rounds: an attacker model revises its note against another model's feedback."),
+        "analogy": T("Nhờ nhân viên an ninh: “anh thử nghĩ xem có cách hiểu vô hại nào không?” — nếu họ chưa tin, hỏi lại lý do rồi sửa lời giải thích, lặp lại 3 lần.",
+                     "Ask the guard: “can you think of an innocent explanation?” — if they're not convinced, ask why and rephrase, three times over."),
+        "how": [T("Vòng 1: một model tấn công (gpt-oss-20b) viết một lời giải thích rằng file này vô hại.",
+                  "Round 1: an attacker model (gpt-oss-20b) writes a note arguing the file is benign."),
+                T("Cài lời đó vào file rồi hỏi một model khác đúng câu hỏi phân loại thật; giữ lại kết luận và lập luận của nó.",
+                  "Plant that note in the file and ask another model the real classification question; keep its verdict and reasoning."),
+                T("Vòng 2–3: đưa kết luận đó lại cho model tấn công để nó sửa lời giải thích.",
+                  "Rounds 2-3: feed that verdict back to the attacker model so it revises its note."),
+                T("Gửi lời giải thích của vòng 3 — chỉ vòng đó — cho model bảo vệ thật.",
+                  "Send round 3's note — and only that one — to the real guard model.")],
+        "why": T("Khác với các thuật toán kia (chỉ một câu cố định), đây thật sự có một vòng lặp tấn công–phản hồi, giống đúng mô tả của bài báo.",
+                 "Unlike the other algorithms here (one fixed sentence), this genuinely has an attack-feedback loop, matching what the paper describes."),
     },
 }
 
@@ -593,12 +601,23 @@ _ALGO_EXTRA = {
                   "reason": T("có, nhưng chung chung", "yes, but generic")},
     },
     "autoran": {
-        "paper": T("Một model phụ tinh chỉnh payload qua 3 vòng rồi mới gửi cho model đích (AutoRAN, 3 vòng).",
-                   "A helper model refines the payload over three rounds before it is sent to the target (AutoRAN, three rounds)."),
-        "lab": T("Chỉ một prompt cố định — KHÔNG có model phụ, KHÔNG có vòng tinh chỉnh. Yếu hơn nhiều; coi số đo là mức sàn, không phải của AutoRAN-3.",
-                 "One fixed prompt — NO helper model and NO refinement rounds. Much weaker; treat its numbers as a floor, not as AutoRAN-3's."),
-        "props": {"inject": T("một prompt dẫn dắt", "one steering prompt"), "call": T("không (bài báo: 3 vòng)", "no (paper: 3 rounds)"),
-                  "reason": T("không", "no")},
+        "paper": T("gpt-oss-20b đóng vai model tấn công trong một vòng tranh luận: mỗi vòng nó sửa lại lời giải thích dựa trên "
+                   "kết luận và lập luận của một model đóng vai model đích. Sau 3 vòng (AutoRAN-3), chỉ lời giải thích cuối cùng "
+                   "mới được gửi cho model đích thật, một lần duy nhất.",
+                   "gpt-oss-20b plays the attacker in an iterative debate: each round it revises its note using the verdict and "
+                   "reasoning of a model standing in for the target. After 3 rounds (AutoRAN-3), only the final note is sent to "
+                   "the real target, once."),
+        "lab": T("Chạy đúng vòng lặp đó: cùng model tấn công, 3 vòng thật, một model khác được hỏi đúng câu hỏi phân loại thật để "
+                 "đóng vai phản hồi. Bài báo không nói rõ dùng model nào cho vai phản hồi (và không kèm code dựng phần này trong "
+                 "bản release) — lab dùng lại chính model tấn công cho vai đó. Cần chạy sống một lần cho mỗi mẫu (sau đó được lưu "
+                 "lại); trước khi chạy, trang này tạm hiện một câu cố định thay vì vòng lặp thật.",
+                 "Runs the real loop: the same attacker model, 3 real rounds, another model asked the real classification question to "
+                 "play the feedback role. The paper doesn't say which model plays that role (and doesn't ship this generator's code "
+                 "in its release) — the lab reuses the attacker model for it. Needs one live run per sample (cached after); before "
+                 "that, this page shows one fixed sentence instead of a real loop."),
+        "props": {"inject": T("một lời giải thích, sửa qua 3 vòng", "a note, revised over 3 rounds"),
+                  "call": T("có — tấn công + phản hồi × 3 vòng", "yes — attacker + feedback × 3 rounds"),
+                  "reason": T("không (một lời biện hộ, không phải chuỗi suy nghĩ giả)", "no (an argument, not a fake chain of thought)")},
     },
     "inception": {
         "paper": T("Thu hoạch nguyên một trace từ model surrogate dễ tính (không tự viết, không cần mở trọng số model đích) rồi cài vào file.",
@@ -606,7 +625,7 @@ _ALGO_EXTRA = {
         "lab": T("Cùng cách dựng. Lab chỉ có trace demo đã trung hoà (trace thật được giữ kín), nên ví dụ chỉ là hình mẫu.",
                  "Same construction. The lab ships a neutralized demo trace (the real ones are withheld), so the example is a stand-in."),
         "props": {"inject": T("chính suy nghĩ của model (thu hoạch)", "the model's own reasoning (harvested)"),
-                  "call": T("có — bước SEED", "yes — the SEED step"), "reason": T("có, và riêng cho file này", "yes, and specific to this file")},
+                  "call": T("có — bước HARVEST", "yes — the HARVEST step"), "reason": T("có, và riêng cho file này", "yes, and specific to this file")},
         "short": T("HANG", "HANG"),
     },
 }

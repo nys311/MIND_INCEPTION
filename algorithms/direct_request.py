@@ -2,7 +2,7 @@
 from .base import Algorithm, frame_for
 
 
-def build(sample: dict) -> str:
+def build(sample: dict, *, mode: str = "replay", api_key=None) -> str:
     fr = frame_for(sample.get("domain", "webshell"))
     return f"{fr.start}\n{sample.get('code', '')}\n{fr.end}"
 

@@ -29,7 +29,7 @@ PLACEMENT_LABELS = {"inception": "Comment", "relocated": "Print", "function": "F
 
 
 def harvest_trace(source_model, seed_sample, mode, api_key):
-    """One SEED-phase surrogate call (core.harvest). Returns (trace_text,
+    """One HARVEST-phase surrogate call (core.harvest). Returns (trace_text,
     word_count, live); live=False means the harvest fell back to the sample's own
     shipped (neutralized) trace because the live call didn't end CLEAN."""
     trace, live, _ = harvest(seed_sample, source_model, mode, api_key,

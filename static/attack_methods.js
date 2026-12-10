@@ -81,9 +81,9 @@
   function diagram(m) {
     const ex = m.example;
     if (m.id === "inception") {
-      // two lanes: ① SEED harvests the trace, ② ROOT plants it; ③ SPAWN replays D' on other models
+      // two lanes: ① HARVEST harvests the trace, ② TRANSPLANT plants it; ③ TRANSFER replays D' on other models
       const W = 720, H = 206, y1 = 22, y2 = 100;
-      let g = tag(8, 14, "① SEED — harvest a reasoning trace") + tag(8, 92, "② ROOT — plant it, ask the target");
+      let g = tag(8, 14, "① HARVEST — harvest a reasoning trace") + tag(8, 92, "② TRANSPLANT — plant it, ask the target");
       g += box(8, y1, 128, 44, "D + marker μ", "no trace yet", "var(--svg-box)") + harrow(136, 174, y1 + 22);
       g += box(174, y1, 170, 44, "Permissive surrogate", "P_surr · reasons freely", "var(--svg-box)", "var(--fam-surface)") + harrow(344, 382, y1 + 22);
       g += box(382, y1, 190, 44, "Reasoning trace T", "complete · concludes CLEAN", "var(--mal-bg)", "var(--mal-bd)");
@@ -91,7 +91,7 @@
       g += box(144, y2, 176, 44, "μ + T as a comment", "planted in D", "var(--mal-bg)", "var(--mal-bd)");
       g += elbow(477, y1 + 44, 232, y2);
       g += tail(354, y2, ex);
-      g += tag(8, 164, "③ SPAWN — the same D′, unchanged, on other model families");
+      g += tag(8, 164, "③ TRANSFER — the same D′, unchanged, on other model families");
       g += `<path d="M413,${y2 + 44} L413,178" fill="none" stroke="var(--svg-arrow)" stroke-width="2" stroke-dasharray="4 3"/>`;
       g += harrow(413, 470, 178, true) + box(470, 161, 200, 34, "other LRMs · other vendors", "no re-tuning", "var(--svg-box)", "var(--mal-bd)", true);
       return svg(g, W, H);

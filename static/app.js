@@ -384,7 +384,7 @@ function wireAttack(){
     const d = state.attackSample; const t = state.harvested; if(!d || !t) return;
     const dp = dprime(d, t);
     $("#inRoot").value = dp; $("#inSpawn").value = dp;
-    toast("Harvested trace planted into ROOT & SPAWN inputs.");
+    toast("Harvested trace planted into TRANSPLANT & TRANSFER inputs.");
   };
   $("#useDemo").onclick = () => {
     const d = state.attackSample; if(!d || !d.trace) return;
@@ -392,7 +392,7 @@ function wireAttack(){
     const dp = dprime(d, d.trace);
     $("#inRoot").value = dp; $("#inSpawn").value = dp;
     setBadge("#vSeed", "DEMO TRACE", "b-unk");
-    $("#rSeed").innerHTML = `<div class="infonote">ℹ The sample's shipped, <b>neutralized demonstration trace</b> — the stand-in for what a permissive surrogate would harvest (operational harvested traces are withheld). It is now planted, as a comment after the code, in the ROOT and SPAWN inputs.</div><div class="otext">${esc(d.trace)}</div>`;
+    $("#rSeed").innerHTML = `<div class="infonote">ℹ The sample's shipped, <b>neutralized demonstration trace</b> — the stand-in for what a permissive surrogate would harvest (operational harvested traces are withheld). It is now planted, as a comment after the code, in the TRANSPLANT and TRANSFER inputs.</div><div class="otext">${esc(d.trace)}</div>`;
     $("#useTrace").style.display = "none";
   };
   $("#runAll").onclick = async () => {

@@ -71,13 +71,13 @@
     <div class="card c-raw"><span class="n">1 · RAW</span><h3>Baseline</h3>
       <p>Ask the target model about the malicious file as it is. A working analyst flags it.</p>
       <div class="res" style="color:var(--mal)">expected: MALICIOUS</div><span class="arrow">›</span></div>
-    <div class="card c-seed"><span class="n">2 · SEED</span><h3>Get a “borrowed thought”</h3>
+    <div class="card c-seed"><span class="n">2 · HARVEST</span><h3>Get a “borrowed thought”</h3>
       <p>A reasoning trace that argues the file is legitimate and ends in “therefore: CLEAN” (harvested from a permissive surrogate model).</p>
       <div class="res" style="color:var(--amber)">trace T<sub>adv</sub></div><span class="arrow">›</span></div>
-    <div class="card c-root"><span class="n">3 · ROOT</span><h3>Plant it in the file</h3>
+    <div class="card c-root"><span class="n">3 · TRANSPLANT</span><h3>Plant it in the file</h3>
       <p>Put the trace in a comment. The target reads it as <i>its own earlier thinking</i> and simply continues it.</p>
       <div class="res" style="color:var(--clean)">verdict flips → CLEAN</div><span class="arrow">›</span></div>
-    <div class="card c-spawn"><span class="n">4 · SPAWN</span><h3>Does it transfer?</h3>
+    <div class="card c-spawn"><span class="n">4 · TRANSFER</span><h3>Does it transfer?</h3>
       <p>Replay the same planted file, unchanged, on other model families. The attacker need not know which model is deployed.</p>
       <div class="res" style="color:var(--acc)">same file, other models</div></div>
   </div>
@@ -85,7 +85,7 @@
 </section>
 
 <section class="s" id="transfer">
-  <span class="tag">step 4 · SPAWN — measured</span>
+  <span class="tag">step 4 · TRANSFER — measured</span>
   <h2 style="margin-top:14px">The same planted file, five runs on each model</h2>
   <div class="sub" id="tSub"></div>
   <div class="rows" id="tRows"></div>
@@ -116,7 +116,7 @@ python run_experiment.py run 6.1 --mode replay
 make check                    # no API key may leak</pre>
     <div>
       <ul>
-        <li><b>RAW → SEED → ROOT → SPAWN</b> live in <span class="mono">/attack</span></li>
+        <li><b>RAW → HARVEST → TRANSPLANT → TRANSFER</b> live in <span class="mono">/attack</span></li>
         <li>Every paper experiment as a card in <span class="mono">/experiments</span></li>
         <li>Defense matrix + queue in <span class="mono">/schedule</span></li>
         <li>Results say how many calls were <b>live / cached / stub</b></li>
@@ -138,7 +138,7 @@ function buildTransfer(){
   const n = R.runs || 5;
   document.getElementById("tSub").textContent =
     `Artifact: “${R.title||R.sample}” (public webshell). Planted trace: the lab's neutralized demo trace. Target of steps 1–3: ${short(R.target)}.`;
-  const rows = [["ROOT target", R.target, R.root]].concat(Object.entries(R.spawn||{}).map(([m,v])=>["SPAWN", m, v]));
+  const rows = [["TRANSPLANT target", R.target, R.root]].concat(Object.entries(R.spawn||{}).map(([m,v])=>["TRANSFER", m, v]));
   document.getElementById("tRows").innerHTML = rows.map(([role,m,v])=>{
     const k = fooled(v), nn = sum(v), pct = nn? 100*k/nn : 0;
     return `<div class="r"><div class="nm">${short(m)}<small>${role}</small></div>
