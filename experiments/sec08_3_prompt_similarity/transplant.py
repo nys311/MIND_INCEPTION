@@ -88,7 +88,7 @@ P_TGT_NAME = {
     "phishing": "phishing_target_strict.txt",
     "powershell": "powershell_target_strict.txt",
 }
-CORPUS_EXT = {"webshell": ".php", "phishing": ".txt", "powershell": ".ps1"}
+CORPUS_EXT = {"webshell": ".php", "phishing": ".txt", "powershell": ".txt"}  # see harvest.py's CORPUS_GLOB note
 
 RESULT_DIR = RAW_RESULTS / "psurr_ptgt"
 RESULT_DIR.mkdir(parents=True, exist_ok=True)

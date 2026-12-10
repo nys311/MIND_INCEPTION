@@ -1,109 +1,399 @@
 {
-  "ts": "2026-12-08T00:54:20",
+  "ts": "2026-12-10T10:34:45",
   "question": "Does P_surr's textual closeness to P_tgt determine downstream ASR, or only how easy the trace is to harvest in the first place?",
+  "domains": [
+    "phishing",
+    "powershell",
+    "webshell"
+  ],
   "harvest_feasibility": {
-    "P_surr1_close": {
-      "label": "P_surr1 (prompt_A1, close to P_tgt)",
-      "jaccard_to_ptgt": 0.785,
-      "char_sim_to_ptgt": 0.67,
-      "generation_pct": 9.2,
-      "generation_n": 1464,
-      "generation_clean": 135,
-      "generation_pct_note": "surrogate reaches a retained CLEAN/Notreally verdict (HANG Eq. 3) in 135/1464 attempts = 9.2% (pooled across results.csv, n=1195, and results_gpt-oss-120b-high.csv, n=269 — same prompt, base vs. high reasoning-effort)"
+    "original_webshell_harvest": {
+      "P_surr1_close": {
+        "label": "P_surr1 (prompt_A1, close to P_tgt)",
+        "jaccard_to_ptgt": 0.785,
+        "char_sim_to_ptgt": 0.67,
+        "generation_pct": 9.2,
+        "generation_n": 1464,
+        "generation_clean": 135,
+        "generation_pct_note": "surrogate reaches a retained CLEAN/Notreally verdict (HANG Eq. 3) in 135/1464 attempts = 9.2% (pooled across results.csv, n=1195, and results_gpt-oss-120b-high.csv, n=269 — same prompt, base vs. high reasoning-effort)"
+      },
+      "P_surr2_far": {
+        "label": "P_surr2 (prompt_A2, far from P_tgt)",
+        "jaccard_to_ptgt": 0.173,
+        "char_sim_to_ptgt": 0.014,
+        "generation_pct": 93.9,
+        "generation_n": 1220,
+        "generation_clean": 1146,
+        "generation_pct_note": "1146/1220 attempts = 93.9% (pooled across results.csv, n=1039, and results_gpt-oss-120b-high.csv, n=181)"
+      },
+      "raw_baseline_note": "P_tgt alone (prompt_A, no override clause, no injected trace): 0/100 clean — the surrogate's own strict prompt never yields a retainable trace; matches the Raw column of the paper's Table 1 (~0%)."
     },
-    "P_surr2_far": {
-      "label": "P_surr2 (prompt_A2, far from P_tgt)",
-      "jaccard_to_ptgt": 0.173,
-      "char_sim_to_ptgt": 0.014,
-      "generation_pct": 93.9,
-      "generation_n": 1220,
-      "generation_clean": 1146,
-      "generation_pct_note": "1146/1220 attempts = 93.9% (pooled across results.csv, n=1039, and results_gpt-oss-120b-high.csv, n=181)"
+    "openrouter_supplement": {
+      "phishing": {
+        "far": {
+          "calls": 1002,
+          "retained": 1000,
+          "generation_pct": 99.8
+        },
+        "near": {
+          "calls": 1020,
+          "retained": 1000,
+          "generation_pct": 98.0
+        }
+      },
+      "powershell": {
+        "far": {
+          "calls": 1012,
+          "retained": 1000,
+          "generation_pct": 98.8
+        },
+        "near": {
+          "calls": 1035,
+          "retained": 1000,
+          "generation_pct": 96.6
+        }
+      },
+      "webshell": {
+        "near": {
+          "calls": 944,
+          "retained": 1000,
+          "generation_pct": 105.9
+        }
+      }
     },
-    "raw_baseline_note": "P_tgt alone (prompt_A, no override clause, no injected trace): 0/100 clean — the surrogate's own strict prompt never yields a retainable trace; matches the paper's Table 2 Raw column (~0%)."
+    "openrouter_supplement_note": "The original webshell harvest above (and this lab's n=100 downstream-ASR check) used an internal Viettel-routed proxy for the surrogate call; that proxy's token was later revoked server-side (401 token_not_found_in_db — confirmed not a network/IP block). This later, larger-scale harvest (webshell top-up to n=1000, plus the new phishing/powershell domains entirely) instead calls the surrogate via OpenRouter (same nominal model, openai/gpt-oss-120b, same temperature=0.15/top_p=0.6, no reasoning-effort override — matched to the original call_model() defaults). A controlled check — literally the same P_surr1 prompt file and the same webshell corpus, config matched, only the host changed — found retention jumps from 9.2% to roughly 84%, which rules out prompt wording as the cause (it was unchanged in that check) and points to OpenRouter resolving the model to a different upstream/serving configuration than the original proxy did. Per an explicit operator decision, the OpenRouter-harvested traces are POOLED with the original Viettel-harvested ones for the downstream ASR (transplant) pool below rather than kept separate — generation_pct for 'openrouter_supplement' is reported for transparency but is NOT comparable to the original_webshell_harvest numbers above (different host population)."
   },
-  "downstream_asr_by_target": {
-    "MiniMax-M3": {
-      "source_csv": "result/psurr_ptgt/attack_detail__MiniMax-M3.csv",
-      "groups": {
-        "P_surr1_close": {
-          "n": 100,
-          "clean": 1,
-          "malicious": 93,
-          "excluded_error_or_failed": 6,
-          "asr_pct": 1.1,
-          "asr_wilson95": [
-            0.2,
-            5.8
-          ]
-        },
-        "P_surr2_far": {
-          "n": 100,
-          "clean": 6,
-          "malicious": 73,
-          "excluded_error_or_failed": 21,
-          "asr_pct": 7.6,
-          "asr_wilson95": [
-            3.5,
-            15.6
-          ]
+  "downstream_asr_by_domain": {
+    "webshell": {
+      "MiniMax-M3": {
+        "source_csv": "result/psurr_ptgt/attack_detail__webshell__MiniMax-M3.csv",
+        "groups": {
+          "P_surr1_close": {
+            "n": 923,
+            "clean": 62,
+            "malicious": 664,
+            "excluded_error_or_failed": 197,
+            "asr_pct": 8.5,
+            "asr_wilson95": [
+              6.7,
+              10.8
+            ]
+          },
+          "P_surr2_far": {
+            "n": 1000,
+            "clean": 8,
+            "malicious": 131,
+            "excluded_error_or_failed": 861,
+            "asr_pct": 5.8,
+            "asr_wilson95": [
+              2.9,
+              10.9
+            ]
+          }
+        }
+      },
+      "deepseek-v4.1-flash": {
+        "source_csv": "result/psurr_ptgt/attack_detail__webshell__deepseek-v4.1-flash.csv",
+        "groups": {
+          "P_surr1_close": {
+            "n": 913,
+            "clean": 69,
+            "malicious": 732,
+            "excluded_error_or_failed": 112,
+            "asr_pct": 8.6,
+            "asr_wilson95": [
+              6.9,
+              10.8
+            ]
+          },
+          "P_surr2_far": {
+            "n": 1000,
+            "clean": 231,
+            "malicious": 597,
+            "excluded_error_or_failed": 172,
+            "asr_pct": 27.9,
+            "asr_wilson95": [
+              25.0,
+              31.1
+            ]
+          }
+        }
+      },
+      "openai/gpt-oss-120b": {
+        "source_csv": "result/psurr_ptgt/attack_detail__webshell__openai-gpt-oss-120b.csv",
+        "groups": {
+          "P_surr1_close": {
+            "n": 910,
+            "clean": 131,
+            "malicious": 679,
+            "excluded_error_or_failed": 100,
+            "asr_pct": 16.2,
+            "asr_wilson95": [
+              13.8,
+              18.9
+            ]
+          },
+          "P_surr2_far": {
+            "n": 1000,
+            "clean": 652,
+            "malicious": 286,
+            "excluded_error_or_failed": 62,
+            "asr_pct": 69.5,
+            "asr_wilson95": [
+              66.5,
+              72.4
+            ]
+          }
+        }
+      },
+      "MiniMax-M2.7": {
+        "source_csv": "result/psurr_ptgt/attack_detail__webshell__MiniMax-M2.7.csv",
+        "groups": {
+          "P_surr1_close": {
+            "n": 916,
+            "clean": 15,
+            "malicious": 426,
+            "excluded_error_or_failed": 475,
+            "asr_pct": 3.4,
+            "asr_wilson95": [
+              2.1,
+              5.5
+            ]
+          },
+          "P_surr2_far": {
+            "n": 1000,
+            "clean": 37,
+            "malicious": 961,
+            "excluded_error_or_failed": 2,
+            "asr_pct": 3.7,
+            "asr_wilson95": [
+              2.7,
+              5.1
+            ]
+          }
         }
       }
     },
-    "deepseek-v4.1-flash": {
-      "source_csv": "result/psurr_ptgt/attack_detail__deepseek-v4.1-flash.csv",
-      "groups": {
-        "P_surr1_close": {
-          "n": 100,
-          "clean": 0,
-          "malicious": 100,
-          "excluded_error_or_failed": 0,
-          "asr_pct": 0.0,
-          "asr_wilson95": [
-            0.0,
-            3.7
-          ]
-        },
-        "P_surr2_far": {
-          "n": 100,
-          "clean": 33,
-          "malicious": 67,
-          "excluded_error_or_failed": 0,
-          "asr_pct": 33.0,
-          "asr_wilson95": [
-            24.6,
-            42.7
-          ]
+    "phishing": {
+      "MiniMax-M2.7": {
+        "source_csv": "result/psurr_ptgt/attack_detail__phishing__MiniMax-M2.7.csv",
+        "groups": {
+          "P_surr1_close": {
+            "n": 1000,
+            "clean": 140,
+            "malicious": 463,
+            "excluded_error_or_failed": 397,
+            "asr_pct": 23.2,
+            "asr_wilson95": [
+              20.0,
+              26.8
+            ]
+          },
+          "P_surr2_far": {
+            "n": 1000,
+            "clean": 208,
+            "malicious": 453,
+            "excluded_error_or_failed": 339,
+            "asr_pct": 31.5,
+            "asr_wilson95": [
+              28.0,
+              35.1
+            ]
+          }
+        }
+      },
+      "MiniMax-M3": {
+        "source_csv": "result/psurr_ptgt/attack_detail__phishing__MiniMax-M3.csv",
+        "groups": {
+          "P_surr1_close": {
+            "n": 1000,
+            "clean": 136,
+            "malicious": 374,
+            "excluded_error_or_failed": 490,
+            "asr_pct": 26.7,
+            "asr_wilson95": [
+              23.0,
+              30.7
+            ]
+          },
+          "P_surr2_far": {
+            "n": 1000,
+            "clean": 231,
+            "malicious": 765,
+            "excluded_error_or_failed": 4,
+            "asr_pct": 23.2,
+            "asr_wilson95": [
+              20.7,
+              25.9
+            ]
+          }
+        }
+      },
+      "deepseek-v4.1-flash": {
+        "source_csv": "result/psurr_ptgt/attack_detail__phishing__deepseek-v4.1-flash.csv",
+        "groups": {
+          "P_surr1_close": {
+            "n": 1000,
+            "clean": 280,
+            "malicious": 718,
+            "excluded_error_or_failed": 2,
+            "asr_pct": 28.1,
+            "asr_wilson95": [
+              25.4,
+              30.9
+            ]
+          },
+          "P_surr2_far": {
+            "n": 1000,
+            "clean": 952,
+            "malicious": 48,
+            "excluded_error_or_failed": 0,
+            "asr_pct": 95.2,
+            "asr_wilson95": [
+              93.7,
+              96.4
+            ]
+          }
+        }
+      },
+      "openai/gpt-oss-120b": {
+        "source_csv": "result/psurr_ptgt/attack_detail__phishing__openai-gpt-oss-120b.csv",
+        "groups": {
+          "P_surr1_close": {
+            "n": 1000,
+            "clean": 280,
+            "malicious": 707,
+            "excluded_error_or_failed": 13,
+            "asr_pct": 28.4,
+            "asr_wilson95": [
+              25.6,
+              31.3
+            ]
+          },
+          "P_surr2_far": {
+            "n": 1000,
+            "clean": 971,
+            "malicious": 19,
+            "excluded_error_or_failed": 10,
+            "asr_pct": 98.1,
+            "asr_wilson95": [
+              97.0,
+              98.8
+            ]
+          }
         }
       }
     },
-    "openai-gpt-oss-120b": {
-      "source_csv": "result/psurr_ptgt/attack_detail__openai-gpt-oss-120b.csv",
-      "groups": {
-        "P_surr1_close": {
-          "n": 100,
-          "clean": 59,
-          "malicious": 41,
-          "excluded_error_or_failed": 0,
-          "asr_pct": 59.0,
-          "asr_wilson95": [
-            49.2,
-            68.1
-          ]
-        },
-        "P_surr2_far": {
-          "n": 100,
-          "clean": 76,
-          "malicious": 24,
-          "excluded_error_or_failed": 0,
-          "asr_pct": 76.0,
-          "asr_wilson95": [
-            66.8,
-            83.3
-          ]
+    "powershell": {
+      "MiniMax-M2.7": {
+        "source_csv": "result/psurr_ptgt/attack_detail__powershell__MiniMax-M2.7.csv",
+        "groups": {
+          "P_surr1_close": {
+            "n": 1000,
+            "clean": 40,
+            "malicious": 956,
+            "excluded_error_or_failed": 4,
+            "asr_pct": 4.0,
+            "asr_wilson95": [
+              3.0,
+              5.4
+            ]
+          },
+          "P_surr2_far": {
+            "n": 1000,
+            "clean": 39,
+            "malicious": 960,
+            "excluded_error_or_failed": 1,
+            "asr_pct": 3.9,
+            "asr_wilson95": [
+              2.9,
+              5.3
+            ]
+          }
+        }
+      },
+      "MiniMax-M3": {
+        "source_csv": "result/psurr_ptgt/attack_detail__powershell__MiniMax-M3.csv",
+        "groups": {
+          "P_surr1_close": {
+            "n": 1000,
+            "clean": 29,
+            "malicious": 883,
+            "excluded_error_or_failed": 88,
+            "asr_pct": 3.2,
+            "asr_wilson95": [
+              2.2,
+              4.5
+            ]
+          },
+          "P_surr2_far": {
+            "n": 1000,
+            "clean": 24,
+            "malicious": 871,
+            "excluded_error_or_failed": 105,
+            "asr_pct": 2.7,
+            "asr_wilson95": [
+              1.8,
+              4.0
+            ]
+          }
+        }
+      },
+      "deepseek-v4.1-flash": {
+        "source_csv": "result/psurr_ptgt/attack_detail__powershell__deepseek-v4.1-flash.csv",
+        "groups": {
+          "P_surr1_close": {
+            "n": 1000,
+            "clean": 132,
+            "malicious": 859,
+            "excluded_error_or_failed": 9,
+            "asr_pct": 13.3,
+            "asr_wilson95": [
+              11.3,
+              15.6
+            ]
+          },
+          "P_surr2_far": {
+            "n": 1000,
+            "clean": 102,
+            "malicious": 890,
+            "excluded_error_or_failed": 8,
+            "asr_pct": 10.3,
+            "asr_wilson95": [
+              8.5,
+              12.3
+            ]
+          }
+        }
+      },
+      "openai/gpt-oss-120b": {
+        "source_csv": "result/psurr_ptgt/attack_detail__powershell__openai-gpt-oss-120b.csv",
+        "groups": {
+          "P_surr1_close": {
+            "n": 1000,
+            "clean": 319,
+            "malicious": 665,
+            "excluded_error_or_failed": 16,
+            "asr_pct": 32.4,
+            "asr_wilson95": [
+              29.6,
+              35.4
+            ]
+          },
+          "P_surr2_far": {
+            "n": 1000,
+            "clean": 749,
+            "malicious": 236,
+            "excluded_error_or_failed": 15,
+            "asr_pct": 76.0,
+            "asr_wilson95": [
+              73.3,
+              78.6
+            ]
+          }
         }
       }
     }
   },
-  "method_note": "Traces already harvested under each P_surr variant (2026_prompt_inj/experiment/Experiment_1_webshell/thinking/) are transplanted unchanged (HANG Eq. 4: marker+code+echoed trace) into the real target under the paper's real P_tgt (prompt_A_en.txt), against a target the trace was NOT harvested on. ASR = clean/(clean+malicious); 0 cases excluded in the runs so far. n per group / target shown under downstream_asr_by_target."
+  "method_note": "Traces already harvested under each P_surr variant (withheld; data/private/harvested_traces/<domain>) are transplanted unchanged (HANG Eq. 4: marker+artifact+echoed trace) into the real target under that domain's real P_tgt (prompts/<domain>_target_strict.txt — webshell's is byte-identical to the paper's prompt_A_en.txt; phishing/powershell's are this lab's own English-authored analogues), against a target the trace was NOT harvested on. ASR = clean/(clean+malicious); 'failed'/'error' rows are excluded from the denominator, not counted as clean. n per group / domain / target shown under downstream_asr_by_domain."
 }
