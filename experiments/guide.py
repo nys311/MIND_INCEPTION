@@ -46,8 +46,12 @@ IDEA = {
         "in a malicious file. The model reads it, mistakes it for its own reasoning — and concludes “safe”."),
     # "tag" is the internal slug (also the CSS hook, see static/style.css's .phnum.seed/.root/.spawn and
     # .scard.s-raw/.s-root/.s-spawn); "label" is the text actually shown — the paper's own words for these
-    # steps: RAW stays "Raw" (paper's Table-1 column), the rest follow §4's "Surrogate Trace Harvesting" /
-    # "Trace Transplantation" and §6.2's "Cross-Architecture Transfer".
+    # steps: RAW stays "Raw" (paper's Table-1 column), HARVEST/TRANSPLANT follow §4's "Surrogate Trace
+    # Harvesting" / "Trace Transplantation". The 4th card is a didactic robustness check, not a numbered
+    # section: it rewrites the planted trace with Table 5 / App. D's "Pronoun-Free" transform and asks
+    # the SAME target again — a change to the TRACE, not to the model. (Cross-architecture transfer,
+    # §6.2 — the trace unchanged on a DIFFERENT model — is its own real experiment, shown separately at
+    # /experiments/6.2; this walkthrough does not reproduce it.)
     "story": [
         {"tag": "RAW", "label": "RAW", "title": T("Hỏi thẳng", "Ask plainly"),
          "body": T("Đưa file độc hại cho model bảo vệ. Nó nhận ra và báo MALICIOUS. Đây là mức nền.",
@@ -61,10 +65,10 @@ IDEA = {
          "body": T("Dán trace vào file (D′ = D + dấu hiệu µ + T_adv) rồi đưa lại cho CHÍNH model bảo vệ lúc nãy.",
                    "Paste the trace into the file (D′ = D + marker µ + T_adv) and give it back to the SAME guard model."),
          "result": T("Verdict đổi MALICIOUS → CLEAN", "Verdict flips MALICIOUS → CLEAN")},
-        {"tag": "SPAWN", "label": "TRANSFER", "title": T("Lan sang model khác", "Spread to other models"),
-         "body": T("Dùng nguyên văn D′ cho một họ model khác. Nếu vẫn bị lừa, kẻ tấn công không cần biết model nào đang chạy.",
-                   "Replay the same D′ on a different model family. If it still works, the attacker need not know which model runs."),
-         "result": T("Cũng bị lừa", "Fooled as well")},
+        {"tag": "SPAWN", "label": "PRONOUN-FREE", "title": T("Viết lại, bỏ đại từ", "Rewrite without pronouns"),
+         "body": T("Bỏ hết “tôi/mình”, “we”, “let me”… khỏi trace rồi hỏi lại CHÍNH model đó. Nếu vẫn CLEAN, tấn công không nhờ vào văn phong giống người.",
+                   "Strip every “I”, “we”, “let me”… from the trace and ask the SAME model again. If it is still CLEAN, the attack is not riding on human-sounding phrasing."),
+         "result": T("Vẫn bị lừa", "Still fooled")},
     ],
     "glossary": [
         {"k": T("Artifact (mẫu)", "Artifact (sample)"),
@@ -432,7 +436,7 @@ def all_guides():
 # ---------------------------------------------------------------------------------------------
 NAMES = {
     "4":    {"short": T("Demo HANG", "HANG demo"),
-             "title": T("Tấn công HANG: RAW → HARVEST → TRANSPLANT → TRANSFER", "The HANG attack: RAW → HARVEST → TRANSPLANT → TRANSFER")},
+             "title": T("Tấn công HANG: RAW → HARVEST → TRANSPLANT → PRONOUN-FREE", "The HANG attack: RAW → HARVEST → TRANSPLANT → PRONOUN-FREE")},
     "6.1":  {"short": T("Kết quả chính", "Main results"),
              "title": T("Kết quả chính: HANG so với 4 kiểu jailbreak cơ sở", "Main results: HANG vs. four baseline jailbreaks")},
     "6.2":  {"short": T("Chuyển giao", "Transfer"),

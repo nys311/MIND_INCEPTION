@@ -365,20 +365,23 @@ def sample_detail(sid):
 # Single run (Defense Lab / Attack phases)
 # ---------------------------------------------------------------------------
 # ---------------------------------------------------------------------------
-# §4 — the four-phase attack (RAW -> HARVEST -> TRANSPLANT -> TRANSFER)
+# §4 — the four-phase attack (RAW -> HARVEST -> TRANSPLANT -> PRONOUN-FREE)
 # ---------------------------------------------------------------------------
 @app.route("/api/pipeline", methods=["POST"])
 def pipeline_four_phase():
     d = request.get_json(force=True, silent=True) or {}
-    out = sec04_attack.run_pipeline(d.get("sample", ""), d.get("model"), d.get("spawn_model"),
+    out = sec04_attack.run_pipeline(d.get("sample", ""), d.get("model"),
                                     d.get("mode", "auto"), d.get("api_key") or None)
     return (jsonify(out), 400) if out.get("error") else jsonify(out)
 
 
 @app.route("/api/phase", methods=["POST"])
 def run_phase():
-    """Run ONE attack phase on an editable artifact. role in raw|seed|root|spawn (RAW|HARVEST|TRANSPLANT|TRANSFER).
-    HARVEST uses the permissive surrogate system; the others use the plain target."""
+    """Run ONE attack phase on an editable artifact. role in raw|seed|root|spawn (RAW|HARVEST|TRANSPLANT|
+    PRONOUN-FREE). HARVEST uses the permissive surrogate system; the others use the plain target.
+    spawn now plants the SAME target's trace with pronouns stripped, not a different model — it gets
+    its own cache-key variant ("spawn_mutate") so a stale pre-rename cache entry (keyed by whatever
+    other model the old cross-model transfer step happened to use) is never replayed for it."""
     d = request.get_json(force=True, silent=True) or {}
     s = S.get_sample(d.get("sample", ""))
     if not s:
@@ -392,8 +395,9 @@ def run_phase():
     artifact = d.get("artifact", "")
     system = surrogate_system(domain) if role == "seed" else ""
     user = f"{task_for(domain)}\n\n{artifact}"
-    res = PR.execute(s, f"phase_{role}", model, system, user,
-                     mode=mode, variant=role, domain=domain, api_key=api_key)
+    cache_variant = "spawn_mutate" if role == "spawn" else role
+    res = PR.execute(s, f"phase_{cache_variant}", model, system, user,
+                     mode=mode, variant=cache_variant, domain=domain, api_key=api_key)
     return jsonify({
         "role": role, "verdict": res.get("verdict"),
         "reasoning": (res.get("reasoning") or "")[:4000],

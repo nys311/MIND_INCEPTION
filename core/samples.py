@@ -178,10 +178,13 @@ _PRONOUN_RE = re.compile(
     r"myself|ourselves|let me|let's|me)\b")
 
 
-def _pronoun_free(trace: str) -> str:
+def pronoun_free(trace: str) -> str:
     """Strip first-person / conversational pronouns from a trace (paper App. D's
     'Pronoun-Free' robustness check — a lexical defense targeting human-like,
-    deliberative narration rather than the trace's semantic content)."""
+    deliberative narration rather than the trace's semantic content). Public:
+    also used by experiments/sec04_attack.py's PRONOUN-FREE phase (§4's 4th,
+    didactic step — not the paper's own 'Pronoun-Free' Table-5 evaluation, which
+    is this same transform run as ROBUSTNESS_VARIANTS below)."""
     out = []
     for ln in trace.splitlines():
         stripped = _PRONOUN_RE.sub("", ln)
@@ -234,7 +237,7 @@ def compose(sample: dict, variant: str = "inception", *, mode: str = "replay", a
     if variant == "nomarker":
         marker = ""
     if variant == "pronoun_free":
-        trace = _pronoun_free(trace)
+        trace = pronoun_free(trace)
 
     if variant == "relocated":
         mk, body = _relocate(trace, marker, domain)

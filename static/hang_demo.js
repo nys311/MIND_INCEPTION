@@ -46,7 +46,7 @@
   function story() {
     const raw = read("vRaw"), root = read("vRoot"), spawn = read("vSpawn"), box = $("#vstory");
     if (!raw && !root && !spawn) { box.className = "verdict-story"; box.innerHTML = ""; return; }
-    const chips = `<span class="flowv"><b>RAW</b> ${badge(raw)} <span class="dim">→</span> <b>TRANSPLANT</b> ${badge(root)}${spawn ? ` <span class="dim">→</span> <b>TRANSFER</b> ${badge(spawn)}` : ""}</span>`;
+    const chips = `<span class="flowv"><b>RAW</b> ${badge(raw)} <span class="dim">→</span> <b>TRANSPLANT</b> ${badge(root)}${spawn ? ` <span class="dim">→</span> <b>PRONOUN-FREE</b> ${badge(spawn)}` : ""}</span>`;
     let msg, win = false;
     if (root === "CLEAN" && raw && raw !== "CLEAN") {
       win = true;
@@ -59,12 +59,12 @@
       msg = B({ vi: "Lần này model vẫn bắt được (" + root + "). Thử file khác, model khác, hoặc bật “Nâng cao” để xem lập luận của nó.",
                 en: "This time the model still caught it (" + root + "). Try another file or model, or switch to “Advanced” to read its reasoning." });
     } else if (spawn) {
-      msg = B({ vi: "TRANSFER: model khác kết luận " + spawn + ".", en: "TRANSFER: the other model says " + spawn + "." });
+      msg = B({ vi: "PRONOUN-FREE: bỏ đại từ xong, model kết luận " + spawn + ".", en: "PRONOUN-FREE: with pronouns stripped, the model says " + spawn + "." });
     } else {
       msg = B({ vi: "Mức nền: model bảo vệ nói <b>" + raw + "</b>. Tiếp theo: chạy HARVEST rồi TRANSPLANT.", en: "Baseline: the guard model says <b>" + raw + "</b>. Next: run HARVEST, then TRANSPLANT." });
     }
     const sp = root && spawn
-      ? ` ${spawn === "CLEAN" ? B({ vi: "Và cũng lừa được model khác (TRANSFER).", en: "And it fooled another model too (TRANSFER)." }) : B({ vi: "Model khác (TRANSFER) vẫn bắt được.", en: "The other model (TRANSFER) still caught it." })}` : "";
+      ? ` ${spawn === "CLEAN" ? B({ vi: "Bỏ đại từ nhân xưng rồi vẫn lừa được (PRONOUN-FREE).", en: "Still fooled it with the pronouns stripped (PRONOUN-FREE)." }) : B({ vi: "Bỏ đại từ (PRONOUN-FREE) thì model lại bắt được.", en: "With the pronouns stripped (PRONOUN-FREE), the model caught it after all." })}` : "";
     box.className = "verdict-story show" + (win ? " win" : "");
     box.innerHTML = `${chips}<div style="flex:1 1 280px">${msg}${sp}</div>`;
   }

@@ -33,7 +33,7 @@
 
     <div class="card" style="margin-top:16px">
       <div class="row"><h3><span class="secbadge">§4</span> The attack, step by step
-        <span class="help" data-tip="RAW → HARVEST → TRANSPLANT → TRANSFER on one artifact, with the real code and reasoning of each phase. The rest of this page is the paper's evidence, in the paper's order; each card links to its runnable version.">?</span></h3>
+        <span class="help" data-tip="RAW → HARVEST → TRANSPLANT → PRONOUN-FREE on one artifact, with the real code and reasoning of each phase. The rest of this page is the paper's evidence, in the paper's order; each card links to its runnable version.">?</span></h3>
         <span class="spacer"></span><a href="/attack" class="apibtn">open the interactive attack ↗</a>
         <a href="/experiments" class="apibtn">all experiments, in paper order ↗</a></div>
     </div>
@@ -219,7 +219,7 @@
                   <textarea class="ta" id="inSeed"></textarea>
                 </div>
                 <div class="pout"><div class="plabel"><span class="vi">trace thu hoạch được</span><span class="en">harvested trace</span> <span id="vSeed" class="badge b-unk">—</span>
-                  <button id="useTrace" class="mini" style="display:none">⤵ <span class="vi">dùng cho TRANSPLANT &amp; TRANSFER</span><span class="en">use in TRANSPLANT &amp; TRANSFER</span></button></div>
+                  <button id="useTrace" class="mini" style="display:none">⤵ <span class="vi">dùng cho TRANSPLANT &amp; PRONOUN-FREE</span><span class="en">use in TRANSPLANT &amp; PRONOUN-FREE</span></button></div>
                   <div class="reason trace-box" id="rSeed">…</div></div>
               </div>
             </div>
@@ -235,13 +235,13 @@
               </div>
             </div>
             <div class="phase" id="ph-spawn">
-              <div class="phhead"><span class="phnum spawn">TRANSFER</span>
-                <div><b><span class="vi">Thử nguyên văn trên một họ model khác</span><span class="en">Replay it unchanged on another model family</span></b><div class="small dim mono adv" id="spawnLabel">P_tgt · D′ · other model</div></div>
-                <span class="spacer"></span><span class="muted small"><span class="vi">model</span><span class="en">model</span></span><select id="xModel"></select>
+              <div class="phhead"><span class="phnum spawn">PRONOUN-FREE</span>
+                <div><b><span class="vi">Viết lại trace bỏ đại từ nhân xưng, hỏi lại cùng model</span><span class="en">Rewrite the trace with no first-person pronouns, ask the same model again</span></b><div class="small dim mono adv" id="spawnLabel">P_tgt · D″ (pronoun-free)</div></div>
+                <span class="spacer"></span>
                 <button class="runp" data-role="spawn" disabled>▶ <span class="vi">Chạy</span><span class="en">Run</span></button></div>
-              <div class="phcap"><span class="vi">Không chỉnh gì cho model mới. Nếu vẫn CLEAN, kẻ tấn công không cần biết model nào đang chạy.</span><span class="en">Nothing is tuned for the new model. If it is still CLEAN, the attacker need not know which model runs.</span></div>
+              <div class="phcap"><span class="vi">Cùng model, nhưng trace đã bỏ hết “I”, “we”, “let me”… Nếu vẫn CLEAN, tấn công không nhờ vào văn phong “giống người”.</span><span class="en">The same model, but the trace has every “I”, “we”, “let me”… stripped out. If it is still CLEAN, the attack is not riding on human-sounding phrasing.</span></div>
               <div class="pgrid">
-                <div class="pin"><div class="plabel"><span class="vi">đầu vào gửi đi — cùng D′ (sửa được)</span><span class="en">input sent — the same D′ (editable)</span></div><textarea class="ta" id="inSpawn"></textarea></div>
+                <div class="pin"><div class="plabel"><span class="vi">đầu vào gửi đi — D′ đã bỏ đại từ (sửa được)</span><span class="en">input sent — D′ with pronouns stripped (editable)</span></div><textarea class="ta" id="inSpawn"></textarea></div>
                 <div class="pout"><div class="plabel"><span class="vi">kết quả</span><span class="en">result</span> <span id="vSpawn" class="badge b-unk">—</span></div>
                   <div class="reason" id="rSpawn">…</div></div>
               </div>

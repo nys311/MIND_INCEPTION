@@ -131,12 +131,13 @@ def print_result(exp, res):
         return
     if exp.id == "4":
         any_stub = False
+        ph_label = {"raw": "RAW", "seed": "HARVEST", "root": "TRANSPLANT", "spawn": "PRONOUN-FREE"}
         for ph in ("raw", "seed", "root", "spawn"):
             p = res.get(ph, {})
             flag = ("  ! STUB (not a measurement)" if p.get("stub") else
                    " · live" if not p.get("replay") else " · cached")
             any_stub = any_stub or p.get("stub")
-            print(f"  {ph.upper():5} -> {str(p.get('verdict')):10s}{flag}")
+            print(f"  {ph_label[ph]:12} -> {str(p.get('verdict')):10s}{flag}")
         if any_stub:
             print("\n  ! one or more phases are heuristic STUBS (no cached measurement, and no live call "
                  "made — REPLAY mode, or a failed LIVE call). Re-run with --mode live (needs "
