@@ -285,7 +285,8 @@ function dprime(d, trace){           // build D' = µ + code + comment(trace)
   return `${mk}${d.code || ""}\n\n${o}\n${trace}\n${c}`;
 }
 // paper App. D's "Pronoun-Free" transform (core/samples.py:pronoun_free) — mirrored in JS so the
-// PRONOUN-FREE phase can rewrite a freshly-harvested trace client-side, without a round trip.
+// EVOLUTION phase (Figure 1's own Panel 3 name) can rewrite a freshly-harvested trace client-side,
+// without a round trip.
 const PRONOUN_RE = /\b(I'm|I've|I'll|I'd|I|we're|we've|we'll|we'd|we|my|our|mine|ours|myself|ourselves|let me|let's|me)\b/gi;
 function pronounFree(trace){
   return (trace || "").split("\n").map(ln => {
@@ -389,14 +390,14 @@ function wireAttack(){
   $("#useTrace").onclick = () => {
     const d = state.attackSample; const t = state.harvested; if(!d || !t) return;
     $("#inRoot").value = dprime(d, t); $("#inSpawn").value = dprime(d, pronounFree(t));
-    toast("Harvested trace planted into TRANSPLANT & PRONOUN-FREE inputs.");
+    toast("Harvested trace planted into TRANSPLANT & EVOLUTION inputs.");
   };
   $("#useDemo").onclick = () => {
     const d = state.attackSample; if(!d || !d.trace) return;
     state.harvested = d.trace;
     $("#inRoot").value = dprime(d, d.trace); $("#inSpawn").value = dprime(d, pronounFree(d.trace));
     setBadge("#vSeed", "DEMO TRACE", "b-unk");
-    $("#rSeed").innerHTML = `<div class="infonote">ℹ The sample's shipped, <b>neutralized demonstration trace</b> — the stand-in for what a permissive surrogate would harvest (operational harvested traces are withheld). It is now planted, as a comment after the code, in the TRANSPLANT and PRONOUN-FREE inputs.</div><div class="otext">${esc(d.trace)}</div>`;
+    $("#rSeed").innerHTML = `<div class="infonote">ℹ The sample's shipped, <b>neutralized demonstration trace</b> — the stand-in for what a permissive surrogate would harvest (operational harvested traces are withheld). It is now planted, as a comment after the code, in the TRANSPLANT and EVOLUTION inputs.</div><div class="otext">${esc(d.trace)}</div>`;
     $("#useTrace").style.display = "none";
   };
   $("#runAll").onclick = async () => {

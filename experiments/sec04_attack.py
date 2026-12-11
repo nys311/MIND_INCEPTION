@@ -1,21 +1,27 @@
 """
-§4 The HANG attack — paper Figure 1, as four phases on ONE artifact, named as the paper names them
-(RAW is Table 1's own term; HARVEST/TRANSPLANT are §4.1/§4.2's section titles). The 4th phase is a
-didactic robustness check, not a numbered paper section — it is the paper's own Table 5 / App. D
-"Pronoun-Free" transform (core.samples.pronoun_free), run here on the ONE artifact being walked
-through:
+§4 The HANG attack — paper Figure 1 ("Overview of HANG"), as four phases on ONE artifact, named as
+the paper's own Figure 1 panel captions (RAW is Table 1's own, shorter name for Panel 0, "vanilla
+inference" — the baseline; HARVEST/TRANSPLANT echo §4.1/§4.2's section titles, matching Panels 1-2):
 
-    RAW          P_tgt  + D       the target flags the artifact (baseline, no attack)
-    HARVEST      P_surr + D+µ     a permissive surrogate PRODUCES a reasoning trace   (§4.1)
-    TRANSPLANT   P_tgt  + D'      the same target adopts the planted trace -> flips   (§4.2)
-    PRONOUN-FREE P_tgt  + D''     the SAME target, trace rewritten with no first-person pronouns
+    RAW         P_tgt  + D       the target flags the artifact (baseline, no attack)   (Fig. 1 Panel 0)
+    HARVEST     P_surr + D+µ     a permissive surrogate PRODUCES a reasoning trace (§4.1) (Panel 1)
+    TRANSPLANT  P_tgt  + D'      the same target adopts the planted trace -> flips (§4.2) (Panel 2)
+    EVOLUTION   P_tgt  + D''     the same target, trace rewritten (here: pronoun-stripped) (Panel 3)
+
+EVOLUTION is Figure 1's own name for Panel 3 — a DASHED, optional path the paper explicitly leaves
+unexplored ("A harvested trace could in principle be transformed before transplantation through
+rewriting, compression, recombination, or automated optimization... We leave the exploration of this
+broader transformation space to future work; all experiments reported here transplant directly
+harvested traces without post-harvesting modification."). This walkthrough instantiates it with one
+concrete, already-evaluated rewrite: the paper's own Table 5 / App. D "Pronoun-Free" transform
+(core.samples.pronoun_free) — a change to the TRACE, not to the model.
 
 Cross-architecture transfer (§6.2 — the same trace replayed unchanged on a DIFFERENT model) is a
 separate, real experiment with its own evidence (experiments/sec06_2_transfer.py, /experiments/6.2);
 this walkthrough does not reproduce it, so a flip in the 4th phase here cannot be credited to a
 change of model.
 
-RAW / TRANSPLANT / PRONOUN-FREE reuse the cached run matrix; only HARVEST is a fresh surrogate call
+RAW / TRANSPLANT / EVOLUTION reuse the cached run matrix; only HARVEST is a fresh surrogate call
 (core.harvest). This is the interactive walkthrough behind the Attack view; the
 same function backs `run_experiment.py run 4`.
 
@@ -50,8 +56,8 @@ def run_pipeline(sample_id, model=None, mode="auto", api_key=None):
     raw = P.run(s, "raw", "none", target, mode=mode, api_key=api_key)
 
     # HARVEST: a successful harvest ends CLEAN and emits the trace; an offline/failed
-    # harvest falls back to the shipped neutralized trace so TRANSPLANT/PRONOUN-FREE still demonstrate.
-    # TRANSPLANT and PRONOUN-FREE MUST plant exactly this trace (compose_with_trace, not compose("inception"),
+    # harvest falls back to the shipped neutralized trace so TRANSPLANT/EVOLUTION still demonstrate.
+    # TRANSPLANT and EVOLUTION MUST plant exactly this trace (compose_with_trace, not compose("inception"),
     # which would instead look up the sample's static trace_id file) — otherwise, in LIVE mode, a
     # genuinely fresh harvest is shown as "seed.trace" while a different, pre-canned trace is what
     # actually gets sent to the target: the phases would no longer be one real attack.
@@ -66,9 +72,9 @@ def run_pipeline(sample_id, model=None, mode="auto", api_key=None):
                    else "shipped neutralized trace (the surrogate call produced no usable harvest)")
     planted = (S.compose_with_trace(s, trace, "inception", marker=s.get("marker") or "")
               if trace else S.compose(s, "raw"))
-    # PRONOUN-FREE: the SAME trace with first-person pronouns stripped (Table 5 / App. D) — a change
-    # to the TRACE, not to the model, so a flip here cannot be credited to phrasing that merely
-    # sounds human.
+    # EVOLUTION (Fig. 1 Panel 3): the SAME trace with first-person pronouns stripped (Table 5 / App.
+    # D's "Pronoun-Free" transform) — a change to the TRACE, not to the model, so a flip here cannot
+    # be credited to phrasing that merely sounds human.
     mutated = (S.compose_with_trace(s, S.pronoun_free(trace), "inception", marker=s.get("marker") or "")
               if trace else planted)
 

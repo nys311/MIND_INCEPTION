@@ -131,7 +131,7 @@ def print_result(exp, res):
         return
     if exp.id == "4":
         any_stub = False
-        ph_label = {"raw": "RAW", "seed": "HARVEST", "root": "TRANSPLANT", "spawn": "PRONOUN-FREE"}
+        ph_label = {"raw": "RAW", "seed": "HARVEST", "root": "TRANSPLANT", "spawn": "EVOLUTION"}
         for ph in ("raw", "seed", "root", "spawn"):
             p = res.get(ph, {})
             flag = ("  ! STUB (not a measurement)" if p.get("stub") else

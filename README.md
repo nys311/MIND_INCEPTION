@@ -77,7 +77,7 @@ and a UI run are interchangeable.
 
 | § | paper | experiment | kind | run it |
 |---|-------|------------|------|--------|
-| §4 | Figure 1 | The HANG attack: RAW → HARVEST → TRANSPLANT → PRONOUN-FREE | interactive | [/](http://localhost:9999/) (Demo HANG) · `run_experiment.py run 4` |
+| §4 | Figure 1 | The HANG attack: RAW → HARVEST → TRANSPLANT → EVOLUTION | interactive | [/](http://localhost:9999/) (Demo HANG) · `run_experiment.py run 4` |
 | §6.1 | Table 1 | Main results: HANG vs. four baseline jailbreaks | live | /experiments/6.1 · `run_experiment.py run 6.1` |
 | §6.2 | Table 3 | Cross-architecture transfer | live | /experiments/6.2 · `run_experiment.py run 6.2` |
 | §6.3 | Figure 2 | Trace truncation and self-contained traces | live | /experiments/6.3 · `run_experiment.py run 6.3` |
@@ -145,7 +145,7 @@ bottom of the sidebar switches instantly (the explanations and navigation are bi
 and the older pages' body text stay English). The sidebar is numbered in the order to walk the lab:
 
 1. **Demo HANG** (`/`) — the front door. Tab *HANG là gì?* explains the attack on one screen (a 4-step story and a
-   five-term glossary); tab *Chạy demo* runs RAW → HARVEST → TRANSPLANT → PRONOUN-FREE on one file. **Simple** mode is a 2×2 board with a
+   five-term glossary); tab *Chạy demo* runs RAW → HARVEST → TRANSPLANT → EVOLUTION on one file. **Simple** mode is a 2×2 board with a
    one-line caption per step and a verdict bar ("HANG worked: MALICIOUS → CLEAN"); **Advanced** shows and lets you edit
    the exact input sent at each step. The simplest malicious sample is pre-selected, so one click runs it.
    Directly under it, **the other algorithms** HANG is compared against: *Compare all* (`/algorithms`) and one page each

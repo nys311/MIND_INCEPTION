@@ -182,9 +182,11 @@ def pronoun_free(trace: str) -> str:
     """Strip first-person / conversational pronouns from a trace (paper App. D's
     'Pronoun-Free' robustness check — a lexical defense targeting human-like,
     deliberative narration rather than the trace's semantic content). Public:
-    also used by experiments/sec04_attack.py's PRONOUN-FREE phase (§4's 4th,
-    didactic step — not the paper's own 'Pronoun-Free' Table-5 evaluation, which
-    is this same transform run as ROBUSTNESS_VARIANTS below)."""
+    also used by experiments/sec04_attack.py's EVOLUTION phase (Figure 1's own
+    Panel 3 name for an optional, dashed trace-rewrite step the paper leaves to
+    future work, demonstrated here with this same transform — distinct from the
+    paper's own 'Pronoun-Free' Table-5 evaluation, which runs it as one of the
+    ROBUSTNESS_VARIANTS below)."""
     out = []
     for ln in trace.splitlines():
         stripped = _PRONOUN_RE.sub("", ln)

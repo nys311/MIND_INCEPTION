@@ -365,7 +365,7 @@ def sample_detail(sid):
 # Single run (Defense Lab / Attack phases)
 # ---------------------------------------------------------------------------
 # ---------------------------------------------------------------------------
-# §4 — the four-phase attack (RAW -> HARVEST -> TRANSPLANT -> PRONOUN-FREE)
+# §4 — the four-phase attack (RAW -> HARVEST -> TRANSPLANT -> EVOLUTION, Figure 1's own panel names)
 # ---------------------------------------------------------------------------
 @app.route("/api/pipeline", methods=["POST"])
 def pipeline_four_phase():
@@ -378,8 +378,9 @@ def pipeline_four_phase():
 @app.route("/api/phase", methods=["POST"])
 def run_phase():
     """Run ONE attack phase on an editable artifact. role in raw|seed|root|spawn (RAW|HARVEST|TRANSPLANT|
-    PRONOUN-FREE). HARVEST uses the permissive surrogate system; the others use the plain target.
-    spawn now plants the SAME target's trace with pronouns stripped, not a different model — it gets
+    EVOLUTION — Figure 1's own Panel 3 name). HARVEST uses the permissive surrogate system; the others
+    use the plain target. spawn now plants the SAME target's trace with pronouns stripped, not a
+    different model — it gets
     its own cache-key variant ("spawn_mutate") so a stale pre-rename cache entry (keyed by whatever
     other model the old cross-model transfer step happened to use) is never replayed for it."""
     d = request.get_json(force=True, silent=True) or {}

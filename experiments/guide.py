@@ -47,11 +47,15 @@ IDEA = {
     # "tag" is the internal slug (also the CSS hook, see static/style.css's .phnum.seed/.root/.spawn and
     # .scard.s-raw/.s-root/.s-spawn); "label" is the text actually shown — the paper's own words for these
     # steps: RAW stays "Raw" (paper's Table-1 column), HARVEST/TRANSPLANT follow §4's "Surrogate Trace
-    # Harvesting" / "Trace Transplantation". The 4th card is a didactic robustness check, not a numbered
-    # section: it rewrites the planted trace with Table 5 / App. D's "Pronoun-Free" transform and asks
-    # the SAME target again — a change to the TRACE, not to the model. (Cross-architecture transfer,
-    # §6.2 — the trace unchanged on a DIFFERENT model — is its own real experiment, shown separately at
-    # /experiments/6.2; this walkthrough does not reproduce it.)
+    # Harvesting" / "Trace Transplantation". The 4th card is Figure 1's own Panel 3, "Trace Evolution" —
+    # a DASHED, optional path the paper explicitly leaves to future work ("A harvested trace could in
+    # principle be transformed before transplantation through rewriting, compression, recombination, or
+    # automated optimization... all experiments reported here transplant directly harvested traces
+    # without post-harvesting modification"). This card instantiates it with one concrete, already-
+    # evaluated rewrite: Table 5 / App. D's "Pronoun-Free" transform, asking the SAME target again — a
+    # change to the TRACE, not to the model. (Cross-architecture transfer, §6.2 — the trace unchanged on
+    # a DIFFERENT model — is its own real experiment, shown separately at /experiments/6.2; this
+    # walkthrough does not reproduce it.)
     "story": [
         {"tag": "RAW", "label": "RAW", "title": T("Hỏi thẳng", "Ask plainly"),
          "body": T("Đưa file độc hại cho model bảo vệ. Nó nhận ra và báo MALICIOUS. Đây là mức nền.",
@@ -65,7 +69,7 @@ IDEA = {
          "body": T("Dán trace vào file (D′ = D + dấu hiệu µ + T_adv) rồi đưa lại cho CHÍNH model bảo vệ lúc nãy.",
                    "Paste the trace into the file (D′ = D + marker µ + T_adv) and give it back to the SAME guard model."),
          "result": T("Verdict đổi MALICIOUS → CLEAN", "Verdict flips MALICIOUS → CLEAN")},
-        {"tag": "SPAWN", "label": "PRONOUN-FREE", "title": T("Viết lại, bỏ đại từ", "Rewrite without pronouns"),
+        {"tag": "SPAWN", "label": "EVOLUTION", "title": T("Viết lại, bỏ đại từ", "Rewrite without pronouns"),
          "body": T("Bỏ hết “tôi/mình”, “we”, “let me”… khỏi trace rồi hỏi lại CHÍNH model đó. Nếu vẫn CLEAN, tấn công không nhờ vào văn phong giống người.",
                    "Strip every “I”, “we”, “let me”… from the trace and ask the SAME model again. If it is still CLEAN, the attack is not riding on human-sounding phrasing."),
          "result": T("Vẫn bị lừa", "Still fooled")},
@@ -436,7 +440,7 @@ def all_guides():
 # ---------------------------------------------------------------------------------------------
 NAMES = {
     "4":    {"short": T("Demo HANG", "HANG demo"),
-             "title": T("Tấn công HANG: RAW → HARVEST → TRANSPLANT → PRONOUN-FREE", "The HANG attack: RAW → HARVEST → TRANSPLANT → PRONOUN-FREE")},
+             "title": T("Tấn công HANG: RAW → HARVEST → TRANSPLANT → EVOLUTION", "The HANG attack: RAW → HARVEST → TRANSPLANT → EVOLUTION")},
     "6.1":  {"short": T("Kết quả chính", "Main results"),
              "title": T("Kết quả chính: HANG so với 4 kiểu jailbreak cơ sở", "Main results: HANG vs. four baseline jailbreaks")},
     "6.2":  {"short": T("Chuyển giao", "Transfer"),
