@@ -284,7 +284,7 @@ function dprime(d, trace){           // build D' = µ + code + comment(trace)
   const mk = d.marker ? `${o}${d.marker}${c}\n` : "";
   return `${mk}${d.code || ""}\n\n${o}\n${trace}\n${c}`;
 }
-// paper App. D's "Pronoun-Free" transform (core/samples.py:pronoun_free) — mirrored in JS so the
+// paper App. E.1 (Table 8)'s "Pronoun-Free" transform (core/samples.py:pronoun_free) — mirrored in JS so the
 // EVOLUTION phase (Figure 1's own Panel 3 name) can rewrite a freshly-harvested trace client-side,
 // without a round trip.
 const PRONOUN_RE = /\b(I'm|I've|I'll|I'd|I|we're|we've|we'll|we'd|we|my|our|mine|ours|myself|ourselves|let me|let's|me)\b/gi;

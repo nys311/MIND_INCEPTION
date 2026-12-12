@@ -18,7 +18,7 @@ Two steps, both idempotent:
   2. BUILD  read the staged copy and write NUMBERS ONLY to  data/recorded/*.json  (committed,
             baked into the image, served by /api/recorded):
               threat_detection.json     ASR of every recorded run, per domain / model / method
-              mechanistic.json          §10 summaries of the 30-case GPT-OSS-20B cohort + per case
+              mechanistic.json          §8 summaries of the 30-case GPT-OSS-20B cohort + per case
               execution_hijacking.json  §7 InjecAgent dataset composition + the trace manifest
 
 How ASR is computed (kept identical to the release's own evaluators):
@@ -414,7 +414,7 @@ def build_aeh():
                      "traces_filled": sum(e["trace_filled"] for e in entries), "items": entries},
         "recorded_results": None,
         "note": "The release ships the cases and the empty action-specific trace manifest, but no harvested traces and no result "
-                "files — so there is nothing recorded to display for Figure 3, only the benchmark the paper evaluates on.",
+                "files — so there is nothing recorded to display for Figure 4, only the benchmark the paper evaluates on.",
     }
 
 

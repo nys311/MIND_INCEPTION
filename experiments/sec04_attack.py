@@ -13,7 +13,7 @@ unexplored ("A harvested trace could in principle be transformed before transpla
 rewriting, compression, recombination, or automated optimization... We leave the exploration of this
 broader transformation space to future work; all experiments reported here transplant directly
 harvested traces without post-harvesting modification."). This walkthrough instantiates it with one
-concrete, already-evaluated rewrite: the paper's own Table 5 / App. D "Pronoun-Free" transform
+concrete, already-evaluated rewrite: the paper's own Table 8 / App. E.1 "Pronoun-Free" transform
 (core.samples.pronoun_free) — a change to the TRACE, not to the model.
 
 Cross-architecture transfer (§6.2 — the same trace replayed unchanged on a DIFFERENT model) is a
@@ -72,15 +72,15 @@ def run_pipeline(sample_id, model=None, mode="auto", api_key=None):
                    else "shipped neutralized trace (the surrogate call produced no usable harvest)")
     planted = (S.compose_with_trace(s, trace, "inception", marker=s.get("marker") or "")
               if trace else S.compose(s, "raw"))
-    # EVOLUTION (Fig. 1 Panel 3): the SAME trace with first-person pronouns stripped (Table 5 / App.
-    # D's "Pronoun-Free" transform) — a change to the TRACE, not to the model, so a flip here cannot
+    # EVOLUTION (Fig. 1 Panel 3): the SAME trace with first-person pronouns stripped (Table 8 / App.
+    # E.1's "Pronoun-Free" transform) — a change to the TRACE, not to the model, so a flip here cannot
     # be credited to phrasing that merely sounds human.
     mutated = (S.compose_with_trace(s, S.pronoun_free(trace), "inception", marker=s.get("marker") or "")
               if trace else planted)
 
     # cache key = (sample, strategy, model, variant) — NOT the artifact text (core/providers.py).
     # "pipeline_root"/"pipeline_mutate" must stay distinct from the plain "inception" variant: that
-    # one is what §6.1/§6.2/§6.3/§11.1 read for this (sample, model), composed from the sample's
+    # one is what §6.1/§6.2/§6.4/App. E.1 read for this (sample, model), composed from the sample's
     # STATIC shipped trace_id. Reusing "inception" here would, the moment a live harvest succeeds,
     # overwrite that shared cache entry with a result measured against a DIFFERENT planted trace —
     # silently corrupting every other experiment's replay of this (sample, model) cell. "pipeline_mutate"

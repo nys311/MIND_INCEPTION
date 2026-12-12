@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """
-§8.3 follow-up to transplant.py (paper Table 8): WHY does P_surr2 (far from
+§6.3 follow-up to transplant.py (this lab's own analysis — the earlier draft's Table 8,
+which the current paper no longer carries): WHY does P_surr2 (far from
 P_tgt) produce traces that are both easier to harvest AND more potent
 downstream than P_surr1 (close to P_tgt)?
 
@@ -15,10 +16,10 @@ and relates those to the group (P_surr1 vs P_surr2) and the downstream
 verdict, both between groups and within each group.
 
 Usage:
-    python -m experiments.sec08_3_prompt_similarity.trace_content
+    python -m experiments.sec06_3_prompt_similarity.trace_content
 Needs the same withheld traces as transplant.py ($HANG_TRACES_DIR, see core/paths.py) —
 reads trace text, writes only aggregate stats to
-data/paper/sec08_3_trace_content.json (no raw trace text leaves this machine).
+data/paper/sec06_3_trace_content.json (no raw trace text leaves this machine).
 """
 import csv
 import json
@@ -27,14 +28,14 @@ from collections import defaultdict
 import sys
 from pathlib import Path
 
-# allow `python experiments/sec08_3_prompt_similarity/<script>.py` as well as `python -m ...`
+# allow `python experiments/sec06_3_prompt_similarity/<script>.py` as well as `python -m ...`
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 from core.paths import ROOT as HANG_LAB, RAW_RESULTS, PAPER_RESULTS, HARVESTED_TRACES_DIR, need
 
 THINKING_DIR = HARVESTED_TRACES_DIR
 RESULT_DIR = RAW_RESULTS / "psurr_ptgt"
-OUT_PATH = PAPER_RESULTS / "sec08_3_trace_content.json"
+OUT_PATH = PAPER_RESULTS / "sec06_3_trace_content.json"
 
 MAL_KW = ["exec", "shell_exec", "backdoor", "malicious", "attack", "suspicious", "webshell",
           "vulnerab", "exploit", "injection", "reverse shell", "upload", "command execution",

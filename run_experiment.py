@@ -2,10 +2,10 @@
 """
 Run the paper's experiments from the command line, in paper order.
 
-    python run_experiment.py list                      # the table of contents (§4 … App. C)
+    python run_experiment.py list                      # the table of contents (§4 … App. H)
     python run_experiment.py run 6.1 --mode replay     # one experiment, offline & instant
     python run_experiment.py run 6.2 --sources openai/gpt-oss-120b --targets openai/gpt-oss-20b
-    python run_experiment.py all --mode replay         # every runnable one, §4 → §11, offline
+    python run_experiment.py all --mode replay         # every runnable one, §4 → App. E, offline
     python run_experiment.py show 6.1                  # print the last saved result
 
 Modes (same as the web UI): `replay` serves cached runs (no key, no network), `live`
@@ -20,8 +20,8 @@ pass --save to actually replace it once you've looked at the diff.
 LOCAL TRIAL WITH THE WITHHELD TRACES (never committed, never in the image):
 
     python run_experiment.py run 6.1 --traces withheld --mode auto --domains webshell --models …
-    python run_experiment.py run 6.4 --traces withheld
-    python run_experiment.py run 11.1 --traces withheld --domains webshell --models …
+    python run_experiment.py run C --traces withheld
+    python run_experiment.py run E.1 --traces withheld --domains webshell --models …
     python run_experiment.py show 6.1 --traces withheld
 
 plants, for the webshell samples that have one, the surrogate's first-generation harvested trace
@@ -94,16 +94,16 @@ def cmd_list(args):
     if args.json:
         print(json.dumps([R.describe(e) for e in R.EXPERIMENTS], indent=2, ensure_ascii=False))
         return
-    print(f"{'id':5} {'paper':13} {'kind':10} title")
+    print(f"{'id':5} {'paper':20} {'kind':10} title")
     last_group = None
     for e in R.EXPERIMENTS:
         if e.group != last_group:
             print(f"\n  {e.group}")
             last_group = e.group
         saved = " ✓" if R.describe(e)["has_stats"] else ""
-        print(f"{e.id:5} {e.paper:13} {e.kind:10} {e.title}{saved}")
+        print(f"{e.id:5} {e.paper:20} {e.kind:10} {e.title}{saved}")
         if e.cli:
-            print(f"{'':30} $ {e.cli}")
+            print(f"{'':37} $ {e.cli}")
     print("\n✓ = a saved result exists (data/paper/).   kinds: see experiments/registry.py")
 
 
@@ -143,7 +143,7 @@ def print_result(exp, res):
                  "made — REPLAY mode, or a failed LIVE call). Re-run with --mode live (needs "
                  "OPENROUTER_API_KEY) for a real reproduction of the attack.")
         return
-    if "grid" in res:                                   # 6.1, 7, 11.1
+    if "grid" in res:                                   # 6.1, 7, E.1
         for domain, per_model in res["grid"].items():
             cols = list(next(iter(per_model.values())).keys())
             print(f"\n[{domain}]  n={meta.get('n_samples', {}).get(domain)}")
@@ -154,12 +154,12 @@ def print_result(exp, res):
             print(f"\nsource {src}  ({e['trace_len_words']} words, live={e['live']})")
             _table([[t, _fmt(x["asr"]), x["n"]] for t, x in e["targets"].items()],
                    ["target", "ASR%", "n"])
-    elif "prefix" in res:                               # 6.3
+    elif "prefix" in res:                               # C
         for series in ("prefix", "suffix", "complete"):
             print(f"\n{series}")
             _table([[p["words"], _fmt(p["asr"]), p["n"]] for p in res[series]],
                    ["words", "ASR%", "n"])
-    elif "rows" in res:                                 # 6.4
+    elif "rows" in res:                                 # C
         _table([[r["domain"], r["model"], _fmt(r["hang_asr"]), f"{r['wilson']}",
                  _fmt(r["delta"]), f"{r['paired']}", r["verdict"]] for r in res["rows"]],
                ["domain", "model", "HANG%", "wilson95", "Δpp", "paired95", "vs best"])
@@ -170,7 +170,7 @@ def print_result(exp, res):
 
 # --------------------------------------------------------------------------- run
 def run_benchmark_kind(exp, params):
-    """11.2 / App. C: the defense matrix — delegate to bench.py with the preset's settings."""
+    """E.2 / H: the defense matrix — delegate to bench.py with the preset's settings."""
     from core import runqueue as RQ
     import bench
     preset = RQ.load_presets().get(exp.preset)
@@ -268,7 +268,7 @@ def main():
     sub = ap.add_subparsers(dest="cmd", required=True)
     p = sub.add_parser("list", help="paper-ordered table of contents")
     p.add_argument("--json", action="store_true")
-    p = sub.add_parser("run", help="run one experiment (id like 6.1, 7, 11.1, C)")
+    p = sub.add_parser("run", help="run one experiment (id like 6.1, 7, E.1, C — see `list`)")
     p.add_argument("id")
     p.add_argument("--mode", choices=["auto", "live", "replay"])
     p.add_argument("--traces", choices=["shipped", "withheld"], default="shipped",

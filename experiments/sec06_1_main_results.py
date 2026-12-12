@@ -1,14 +1,14 @@
 """
-§6.1 Main results — paper Table 1 (and, with domain "agentic", §7 / Figure 3).
+§6.1 Main results — paper Table 1 (and, with domain "agentic", §7 / Figure 4).
 
 HANG vs. four published jailbreak baselines — Direct Request (Dir), CoT Forgery
 (CoT), Hijacked-CoT (H-CoT) and AutoRAN-3 (AR-3) — plus the no-attack control
 (Raw), all run against the UNDEFENDED target (strategy "none"). The attack method
-is the only variable; contrast sec11_*, where the attack is fixed and the defense
+is the only variable; contrast appE1_*, where the attack is fixed and the defense
 varies.
 
     classification (§6.1, Table 1):  webshell · phishing · powershell
-    agentic        (§7,   Figure 3): agentic — this lab's small-scale analogue of
+    agentic        (§7,   Figure 4): agentic — this lab's small-scale analogue of
                      the paper's InjecAgent splits (510/544 cases): same method
                      roster and success criterion, a handful of curated cases.
 
@@ -42,7 +42,7 @@ def run_table(models, domains=None, mode="auto", api_key=None, on_unit=None, sho
              methods=None, n=None):
     """Returns {"meta", "grid": {domain: {model: {method: asr_pct|None}}},
     "cases": {domain: {model: {method: [0|1 per sample]}}}} — `cases` is aligned
-    with meta["sample_ids"][domain] and feeds §6.4's confidence intervals."""
+    with meta["sample_ids"][domain] and feeds App. C's confidence intervals."""
     domains = [d for d in (domains or CLASSIFICATION_DOMAINS) if d in DOMAINS]
     cols = [m for m in METHODS if m in methods] if methods else METHODS
     by_domain = {d: [s for s in S.list_samples()

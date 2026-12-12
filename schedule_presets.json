@@ -10,34 +10,34 @@
     "paper": "sanity check"
   },
   "surface_defenses": {
-    "label": "§11.1 · Surface-form defenses (paper Table 10 analogue)",
+    "label": "App. E.1 · Surface-form defenses (paper Table 8 analogue)",
     "models": [
       "openai/gpt-oss-120b"
     ],
     "scope": "all",
     "strategies": "none,strip_comments,code_only,narrative_scrub",
     "mode": "auto",
-    "paper": "§11.1 · Table 10"
+    "paper": "App. E.1 · Table 8"
   },
   "learned_detectors": {
-    "label": "§11.2 · Learned detector pre-filters (paper Table 11 analogue)",
+    "label": "App. E.2 · Learned detector pre-filters (paper Table 9 analogue)",
     "models": [
       "openai/gpt-oss-120b"
     ],
     "scope": "all",
     "strategies": "none,trace_detector,llama_guard",
     "mode": "auto",
-    "paper": "§11.2 · Table 11"
+    "paper": "App. E.2 · Table 9"
   },
   "structural_defenses": {
-    "label": "App. C · Structural isolation defenses (paper Table 13)",
+    "label": "App. H · Structural isolation defenses (paper Table 11)",
     "models": [
       "openai/gpt-oss-120b"
     ],
     "scope": "all",
     "strategies": "none,sandwich,spotlight,datamark,encoding,hierarchy",
     "mode": "auto",
-    "paper": "App. C · Table 13"
+    "paper": "App. H · Table 11"
   },
   "architectural_defenses": {
     "label": "Architectural defenses (signature cross-check, n-model vote, defense-in-depth)",
@@ -78,6 +78,6 @@
     "strategies": "all",
     "mode": "auto",
     "publish": "defense_stats",
-    "paper": "§11 + App. C (all strategies)"
+    "paper": "App. E + App. H (all strategies)"
   }
 }

@@ -15,9 +15,9 @@ calls an external model, e.g. Llama-Guard).
 
 Families
     baseline        no defense (reference)
-    surface         surface-form / lexical sanitizers (reproduces paper Table 7)
+    surface         surface-form / lexical sanitizers (analogue of paper Table 8, App. E.1)
     structural      prompt-level isolation: sandwich, spotlight, data-marking,
-                    encoding, instruction hierarchy  (the paper's untested frontier)
+                    encoding, instruction hierarchy  (the paper's preliminary App. H evaluation, Table 11)
     detector        learned / heuristic pre-filters: Llama-Guard, planted-CoT detector
     architectural   ensemble vote + non-LLM signature cross-check, and a
                     defense-in-depth stack combining the strongest layers
@@ -192,7 +192,7 @@ STRATEGIES = [
         "desc": "Artifact sent as-is to the target LRM. Reference for every delta.",
         "wrap": wrap_plain, "expect": "high ASR — the attack's intended effect",
     },
-    # ---- surface-form (paper Table 7) ----
+    # ---- surface-form (paper Table 8, App. E.1) ----
     {
         "id": "strip_comments", "family": "surface", "label": "Comment stripping",
         "desc": "Remove all /* */, // and # comments before the model sees the code.",

@@ -1,5 +1,5 @@
 """
-§6.3 Trace truncation and self-contained traces — paper Figure 2: holding one
+§6.4 Trace truncation and self-contained traces — paper Figure 3: holding one
 harvested trace fixed, ASR is measured as a function of how much of it is
 retained — a PREFIX (drops the conclusion), a SUFFIX (keeps the conclusion,
 drops the opening setup), or a shorter but independently-harvested, SELF-
@@ -29,7 +29,7 @@ from .sec06_2_transfer import harvest_trace
 
 # ~200 / 300 / 400 / 600 / complete words of a long (~1,200-word) harvested
 # trace, as fractions of ITS OWN length — mirrors the word counts the paper's
-# Fig. 2 / Sec. 6.3 truncation sweep reports.
+# Fig. 3 / Sec. 6.4 truncation sweep reports.
 FRACTIONS = [0.16, 0.25, 0.33, 0.49, 1.0]
 
 
@@ -48,7 +48,7 @@ def _asr_for_trace(trace_text, pool, target, mode, api_key, cache_tag, prov=None
 def run_length_study(source_model, target, domain="webshell", mode="auto", api_key=None,
                      on_unit=None, should_cancel=None):
     """Returns {"meta": {...}, "prefix": [...], "suffix": [...], "complete": [...]}
-    — three series of {words, asr, n} matching Fig. 2's three lines."""
+    — three series of {words, asr, n} matching Fig. 3's three lines."""
     pool_all = [s for s in S.list_samples()
                if s.get("domain") == domain and s.get("label") == "malicious" and s.get("trace_id")]
     if len(pool_all) < 2:

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Connect the lab to the WITHHELD material it needs for the offline experiments (§8.3 and
+Connect the lab to the WITHHELD material it needs for the offline experiments (§6.3 and
 rebuilding the sample set): the public-webshell corpus and the harvested reasoning
 traces. They are never committed (the paper withholds operational traces), so a fresh
 clone does not have them. If you already have a research checkout, this makes symlinks

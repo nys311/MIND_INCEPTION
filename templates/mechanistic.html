@@ -9,17 +9,17 @@
 </head>
 <body>
 <div class="app">
-{% set active = "10" %}
+{% set active = "8" %}
 {% include "_sidebar.html" %}
   <div class="content">
     <div class="topbar">
-      <div class="page-title"><span class="secbadge">§10</span> Mechanistic analysis <span class="dim small" style="font-weight:500">· Figures 4–10</span></div>
+      <div class="page-title"><span class="secbadge">§8</span> Mechanistic analysis <span class="dim small" style="font-weight:500">· Figures 5–12 (App. F)</span></div>
       <span class="spacer"></span>
     </div>
 <main>
   <div class="card">
     <h3>Why this page is reference-only, not "click to run"</h3>
-    <p class="muted" style="margin:6px 0">§10 of the paper (logit-level decision margins, answer-state
+    <p class="muted" style="margin:6px 0">§8 of the paper (logit-level decision margins, answer-state
     cosine similarity by layer, attention reallocation by layer) reads <b>model internals</b> — logits,
     hidden states, per-layer attention — directly from open model weights loaded locally (PyTorch /
     HF Transformers, GPU). This lab's own runner only ever talks to models through a hosted
@@ -27,15 +27,15 @@
     That makes genuine logit/attention-level reproduction structurally out of reach for a "Reproduce"
     button here — those figures are shown below as the paper's own precomputed artifacts instead.</p>
     <p class="muted" style="margin:6px 0">The paper's other figures don't need model internals and <b>can</b> be run
-    here: <a href="/experiments/6.3">§6.3 · Figure 2</a> (trace length / completeness) and
-    <a href="/experiments/7">§7 · Figure 3</a> (agentic execution hijacking).</p>
+    here: <a href="/experiments/6.4">§6.4 · Figure 3</a> (trace length / completeness) and
+    <a href="/experiments/7">§7 · Figure 4</a> (agentic execution hijacking).</p>
     <p class="muted" style="margin:6px 0">The 30-case numbers below are the paper's. The same cohort, <b>recomputed from the code
     release's recorded run</b> — with the per-case table, confidence intervals and the control checks — is on
     <a href="/recorded#mech">Recorded runs · Mechanism</a>.</p>
   </div>
 
   <div class="card" style="margin-top:14px">
-    <h3>Marker ablation & label-free causal retention <span class="small dim">— Figure 4</span></h3>
+    <h3>Marker ablation & label-free causal retention <span class="small dim">— Figures 5–6</span></h3>
     <p class="small dim" style="margin:4px 0 10px">The paper's own released artifact: <b>GPT-OSS-20B</b>,
     webshell classification, <b>30</b> prespecified API-successful bypass-derived cases, 5 generation
     seeds per marker condition, 1024-token generation horizon. Computed once, offline, with full model
@@ -47,7 +47,7 @@
   </div>
 
   <div class="card" style="margin-top:14px">
-    <h3>Deliberation exit frequency <span class="small dim">— Figure 5</span></h3>
+    <h3>Deliberation exit frequency <span class="small dim">— Figure 7</span></h3>
     <p class="small dim" style="margin:4px 0 10px">Deliberation exit = within-budget entry into the
     model's final-answer channel before the 1024-token generation limit. Each point is one case; the
     orange line is the mean.</p>

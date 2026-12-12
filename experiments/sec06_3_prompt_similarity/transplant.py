@@ -44,7 +44,7 @@ Both are git- and docker-ignored. If you already have them in some checkout,
 `python scripts/link_private_data.py --from <checkout>` symlinks them into place.
 P_tgt is this repo's own prompts/target_strict.txt (byte-identical to the paper's
 prompt_A_en.txt). Nothing withheld is committed; only this code and the resulting
-AGGREGATE statistics (data/paper/sec08_3_prompt_similarity.json) are.
+AGGREGATE statistics (data/paper/sec06_3_prompt_similarity.json) are.
 
 Generalized across domains (webshell/phishing/powershell) via `--domain`; each
 domain's corpus/traces/P_tgt live under its own paths (core/paths.py's
@@ -55,13 +55,13 @@ the surrogate host's effect on retention rate).
 
 Usage
 -----
-    python run_experiment.py run 8.3 --domain webshell   --model openai/gpt-oss-120b --n 100
-    python run_experiment.py run 8.3 --domain phishing   --model deepseek-v4.1-flash --n 1000
-    python run_experiment.py run 8.3 --domain powershell --model MiniMax-M3 --n 1000
-(or directly: python -m experiments.sec08_3_prompt_similarity.transplant --domain ... --n 100 --model ...)
+    python run_experiment.py run 6.3 --domain webshell   --model openai/gpt-oss-120b --n 100
+    python run_experiment.py run 6.3 --domain phishing   --model deepseek-v4.1-flash --n 1000
+    python run_experiment.py run 6.3 --domain powershell --model MiniMax-M3 --n 1000
+(or directly: python -m experiments.sec06_3_prompt_similarity.transplant --domain ... --n 100 --model ...)
 
 Then aggregate every result/psurr_ptgt/*.csv into the committed stats file:
-    python -m experiments.sec08_3_prompt_similarity.summarize
+    python -m experiments.sec06_3_prompt_similarity.summarize
 
 Keys (hang_lab/.env, only the one for the target you run): OPENROUTER_API_KEY
 (gpt-oss-120b), AGENTFANCLUB_API_KEY (deepseek-v4.1-flash), MINIMAX_API_KEY
@@ -73,7 +73,7 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 import sys
 from pathlib import Path
 
-# allow `python experiments/sec08_3_prompt_similarity/<script>.py` as well as `python -m ...`
+# allow `python experiments/sec06_3_prompt_similarity/<script>.py` as well as `python -m ...`
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 from core.paths import PROMPTS, RAW_RESULTS, CORPUS_DIRS, HARVESTED_TRACES_DIRS, need

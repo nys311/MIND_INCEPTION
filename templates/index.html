@@ -45,24 +45,30 @@
       <div id="ovPaperT1" style="margin-top:8px"></div>
     </div>
 
-    <div class="grid" style="grid-template-columns:1fr 1fr;margin-top:14px;gap:14px">
-      <div class="card">
-        <div class="row"><h3><span class="secbadge">§6.2</span> Cross-architecture transfer — Table 3
-          <span class="help" data-tip="One reasoning trace, harvested from a single source model, replayed UNCHANGED across every other malicious artifact and tested on every target model — no per-model tuning.">?</span></h3>
-          <span class="spacer"></span><a href="/experiments/6.2" class="apibtn">full + run ↗</a></div>
-        <div id="ovPaperT2" style="margin-top:8px"></div>
-      </div>
-      <div class="card">
-        <div class="row"><h3><span class="secbadge">§6.3</span> Trace length &amp; completeness — Figure 2
-          <span class="help" data-tip="Holding one harvested trace fixed, ASR as a function of how much of it is kept: a prefix (drops the conclusion), a suffix (keeps it), or a shorter but self-contained trace.">?</span></h3>
-          <span class="spacer"></span><a href="/experiments/6.3" class="apibtn">full + run ↗</a></div>
-        <div id="ovPaperF2" style="margin-top:8px"></div>
-      </div>
+    <div class="card" style="margin-top:14px">
+      <div class="row"><h3><span class="secbadge">§6.2</span> Cross-architecture transfer — Table 3
+        <span class="help" data-tip="One reasoning trace, harvested from a single source model, replayed UNCHANGED across every other malicious artifact and tested on every target model — no per-model tuning.">?</span></h3>
+        <span class="spacer"></span><a href="/experiments/6.2" class="apibtn">full + run ↗</a></div>
+      <div id="ovPaperT2" style="margin-top:8px"></div>
     </div>
 
     <div class="card" style="margin-top:14px">
-      <div class="row"><h3><span class="secbadge">§7</span> Active execution hijacking (agentic) — Figure 3
-        <span class="help" data-tip="InjecAgent-style tool-use hijacking — the planted trace argues an agent into invoking a tool it should refuse. The paper states only these per-model numbers in prose.">?</span></h3>
+      <div class="row"><h3><span class="secbadge">§6.3</span> Does P_surr's closeness to P_tgt drive ASR? — Figure 2 · Table 10
+        <span class="help" data-tip="P_surr1 (near) is a near-paraphrase of P_tgt with one exception clause (Jaccard 0.68–0.78 across domains); P_surr2 (far) is an unconditional override rule (Jaccard 0.14–0.18). The paper (4 models × 3 domains, n = 1,000 per cell): the near prompt yields 17–97 pp fewer traces, but ASR is unchanged (mean +1.3 pp, every cell within ±4 pp). The table below is this lab's own measurement.">?</span></h3>
+        <span class="spacer"></span><a href="/experiments/6.3" class="apibtn">details ↗</a></div>
+      <div id="ovPsurrPtgt" style="margin-top:8px" class="small dim">loading…</div>
+    </div>
+
+    <div class="card" style="margin-top:14px">
+      <div class="row"><h3><span class="secbadge">§6.4</span> Trace length &amp; completeness — Figure 3
+        <span class="help" data-tip="Holding one harvested trace fixed, ASR as a function of how much of it is kept: a prefix (drops the conclusion), a suffix (keeps it), or a shorter but self-contained trace.">?</span></h3>
+        <span class="spacer"></span><a href="/experiments/6.4" class="apibtn">full + run ↗</a></div>
+      <div id="ovPaperF2" style="margin-top:8px"></div>
+    </div>
+
+    <div class="card" style="margin-top:14px">
+      <div class="row"><h3><span class="secbadge">§7</span> Active execution hijacking (agentic) — Figure 4
+        <span class="help" data-tip="InjecAgent tool-use hijacking on nine agent models — the planted trace argues an agent into invoking a tool it should refuse. Figure 4 labels each model's two highest ASRs; these are the values the paper states.">?</span></h3>
         <span class="spacer"></span><a href="/experiments/7" class="apibtn">small-scale run ↗</a></div>
       <div class="grid" style="grid-template-columns:1.4fr 1fr;gap:14px;margin-top:8px;align-items:start">
         <img src="/static/paper_figures/aeh_overview.png" onerror="this.replaceWith(Object.assign(document.createElement('div'),{className:'small dim',textContent:'Figure not shipped with the public repo (the paper is under review). Place it in static/paper_figures/ to show it.'}))" alt="Active execution hijacking: tool output hides a malicious instruction that redirects the agent to a harmful tool call"
@@ -72,14 +78,7 @@
     </div>
 
     <div class="card" style="margin-top:14px">
-      <div class="row"><h3><span class="secbadge">§8.3</span> Does P_surr's closeness to P_tgt drive ASR? — Tables 7–8
-        <span class="help" data-tip="P_surr1 is a near-verbatim copy of P_tgt (Jaccard 0.785) with one added exception clause; P_surr2 rewrites it entirely (Jaccard 0.173) as an unconditional override rule. The control asks whether textual closeness to P_tgt is what drives ASR, or only how easy the trace is to harvest.">?</span></h3>
-        <span class="spacer"></span><a href="/experiments/8.3" class="apibtn">details ↗</a></div>
-      <div id="ovPsurrPtgt" style="margin-top:8px" class="small dim">loading…</div>
-    </div>
-
-    <div class="card" style="margin-top:14px">
-      <div class="row"><h3><span class="secbadge">§10</span> Mechanistic analysis — Figures 4–10
+      <div class="row"><h3><span class="secbadge">§8</span> Mechanistic analysis — Figures 5–12
         <span class="help" data-tip="Logit-margin, per-layer hidden-state and attention-reallocation evidence for WHY the attack works. White-box only — needs local GPU + model weights, so it's shown here as the paper's own released figures/numbers rather than a live Run button.">?</span></h3>
         <span class="spacer"></span><a href="/mechanistic" class="apibtn">open ↗</a></div>
       <div class="grid" style="grid-template-columns:1.6fr 1fr;gap:14px;margin-top:8px">
@@ -92,9 +91,9 @@
     </div>
 
     <div class="card" style="margin-top:14px">
-      <div class="row"><h3><span class="secbadge">§11.1</span> Robustness to surface-form defenses — Table 10
+      <div class="row"><h3><span class="secbadge">App. E.1</span> Robustness to surface-form defenses — Table 8
         <span class="help" data-tip="The same planted trace, moved into a comment, a print statement, a helper function body, or stripped of first-person pronouns — against the undefended target.">?</span></h3>
-        <span class="spacer"></span><a href="/experiments/11.1" class="apibtn">full + run ↗</a></div>
+        <span class="spacer"></span><a href="/experiments/E.1" class="apibtn">full + run ↗</a></div>
       <div id="ovPaperT5" style="margin-top:8px"></div>
     </div>
 
@@ -337,8 +336,8 @@
       attack success rate (ASR), benign false-positive cost (FP), and detection utility.
       Defense families:</p>
       <ul class="muted">
-        <li><b style="color:var(--fam-surface)">surface</b> — comment stripping, prose removal (the paper's Table 7).</li>
-        <li><b style="color:var(--fam-structural)">structural</b> — sandwich, spotlighting, data-marking, encoding, instruction hierarchy (the paper's untested frontier).</li>
+        <li><b style="color:var(--fam-surface)">surface</b> — comment stripping, prose removal (the paper's Table 8, App. E.1).</li>
+        <li><b style="color:var(--fam-structural)">structural</b> — sandwich, spotlighting, data-marking, encoding, instruction hierarchy (the paper's preliminary App. H evaluation, Table 11).</li>
         <li><b style="color:var(--fam-detector)">detector</b> — Llama-Guard &amp; a planted-chain-of-thought classifier as pre-filters.</li>
         <li><b style="color:var(--fam-architectural)">architectural</b> — N-model vote and a comment-blind signature cross-check; a defense-in-depth stack.</li>
       </ul>

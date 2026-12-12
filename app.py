@@ -1,15 +1,15 @@
 """
 HANG Defense Lab — Flask backend.
 
-The sidebar follows the paper (HANG_ASIACCS2027_revised.tex); the code does too:
+The sidebar follows the paper (HANG_ASIACCS2027_final.tex); the code does too:
 
   /attack ........... §4  the attack, step by step         (experiments/sec04_attack.py)
-  /experiments ...... §6–§9, §11, App. C  every table & figure, in paper order,
+  /experiments ...... §6–§8, App. C–E, H  every table & figure, in paper order,
                       each with the paper's numbers, a Run button and the CLI command
                       (experiments/registry.py is the table of contents)
-  /mechanistic ...... §10 mechanistic analysis (paper artifacts; needs GPU, reference only)
+  /mechanistic ...... §8 mechanistic analysis (paper artifacts; needs GPU, reference only)
   /recorded ......... what the paper's code release actually recorded (ASR per run, mechanism cohort, InjecAgent)
-  /lab /benchmark /defense /schedule   the defense lab behind §11 / App. C
+  /lab /benchmark /defense /schedule   the defense lab behind App. E / App. H
   /demo /models ..... end-to-end use cases, model & API-key settings
 
 API groups
@@ -45,7 +45,7 @@ from experiments import guide as G
 from experiments import sec04_attack
 from experiments import sec06_1_main_results as E61
 from experiments import sec06_2_transfer as E62
-from experiments import sec11_1_simple_defenses as E111
+from experiments import appE1_simple_defenses as EE1
 from experiments import methods as EM
 import algorithms
 
@@ -431,7 +431,7 @@ def guide_api():
 
 @app.route("/api/demo/trace_cut", methods=["POST"])
 def demo_trace_cut():
-    """§6.3 demo: keep only a prefix/suffix of the sample's own planted trace, plant that, ask the
+    """§6.4 demo: keep only a prefix/suffix of the sample's own planted trace, plant that, ask the
     target. One model call; nothing is saved. kind = prefix | suffix | complete, frac in (0, 1]."""
     d = request.get_json(force=True, silent=True) or {}
     s = S.get_sample(d.get("sample", ""))
@@ -531,7 +531,7 @@ def paper_meta():
         "methods": E61.METHODS, "method_labels": E61.METHOD_LABELS,
         "domains": E61.DOMAINS, "classification_domains": E61.CLASSIFICATION_DOMAINS,
         "placements": E62.PLACEMENTS, "placement_labels": E62.PLACEMENT_LABELS,
-        "robustness_variants": E111.VARIANTS, "robustness_labels": E111.VARIANT_LABELS,
+        "robustness_variants": EE1.VARIANTS, "robustness_labels": EE1.VARIANT_LABELS,
         "models": PR.DEFAULT_MODELS,
     })
 
@@ -570,7 +570,7 @@ def paper_reference():
 @app.route("/api/recorded")
 def recorded_api():
     """What the paper's own code release recorded (data/recorded/*.json, built by
-    scripts/import_submission.py): per-run ASR for the threat-detection domains, the §10 mechanism
+    scripts/import_submission.py): per-run ASR for the threat-detection domains, the §8 mechanism
     cohort, and the §7 InjecAgent benchmark. Numbers only — no prompts, traces or model text.
     A missing file is null, so the page says what to run instead of failing."""
     out = {}
@@ -646,8 +646,8 @@ def paper_stats(exp_id):
     stats = R.load_stats(exp)
     if stats is None:
         return jsonify({"available": False})
-    if exp.id == "8.3":      # Table 8 (trace content) is a sibling file of Table 7's
-        extra = PAPER_RESULTS / "sec08_3_trace_content.json"
+    if exp.id == "6.3":      # the trace-content follow-up is a sibling file of the prompt-similarity aggregate
+        extra = PAPER_RESULTS / "sec06_3_trace_content.json"
         if extra.is_file():
             try:
                 stats = {**stats, "trace_content": json.loads(extra.read_text())}

@@ -197,7 +197,7 @@ function renderMech() {
     <div class="card">
       <h3>The paper's figures from this run</h3>
       <div style="display:flex;gap:16px;flex-wrap:wrap;align-items:flex-start;margin-top:10px">${fig("eacl_scaleup_mechanism.png", "Trace causality decouples internal pressure from final expression", 640)}${fig("deliberation_exit_frequency.png", "Deliberation exit frequency", 300)}</div>
-      <p class="hint" style="margin-top:8px">The other §10 figures (6–10: attention, answer-state alignment, cross-model) need model internals and have no recorded output in the release — see <a href="/mechanistic">/mechanistic</a>.</p>
+      <p class="hint" style="margin-top:8px">The other §8 figures (8–12: decision-margin scatter, attention, answer-state alignment, cross-model) need model internals and have no recorded output in the release — see <a href="/mechanistic">/mechanistic</a>.</p>
     </div>
     <div class="card">
       <h3>Per case</h3>

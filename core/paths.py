@@ -38,7 +38,7 @@ SUBMISSION = PRIVATE / "submission"          # staged per-sample verdicts of the
 CORPUS_DIR = pathlib.Path(os.getenv("HANG_CORPUS_DIR") or PRIVATE / "corpus" / "php-webshells")
 HARVESTED_TRACES_DIR = pathlib.Path(os.getenv("HANG_TRACES_DIR") or PRIVATE / "harvested_traces" / "webshell")
 
-# Per-domain corpus/trace dirs for the §8.3 prompt-similarity control generalized
+# Per-domain corpus/trace dirs for the §6.3 prompt-similarity control generalized
 # beyond webshell (data/private/corpus/<dir>, data/private/harvested_traces/<domain>).
 # "webshell" intentionally reuses CORPUS_DIR/HARVESTED_TRACES_DIR above (env-overridable);
 # phishing/powershell are new and withheld the same way (never committed — see .gitignore).

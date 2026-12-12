@@ -8,7 +8,7 @@ into the target's input.
 
 One copy of the surrogate system prompt and of the harvest call, used by the
 Attack view (/api/pipeline), the transfer study (§6.2) and the length study
-(§6.3), so every experiment harvests exactly the same way.
+(§6.4), so every experiment harvests exactly the same way.
 """
 from . import providers as PR
 from . import samples as S

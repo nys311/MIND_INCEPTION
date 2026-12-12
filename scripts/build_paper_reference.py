@@ -4,7 +4,7 @@ Extract every table of the paper's LaTeX source into data/reference/paper_tables
 so the /experiments page can show "the paper's numbers" next to what the lab measures —
 always in sync with the .tex, never hand-transcribed.
 
-    python scripts/build_paper_reference.py HANG_ASIACCS2027_revised.tex
+    python scripts/build_paper_reference.py HANG_ASIACCS2027_final.tex
 
 The paper is under review, so the output is PRIVATE like the paper itself: data/reference/
 is git- and docker-ignored (the compose file mounts it read-only into the container).
@@ -201,18 +201,22 @@ def main():
     tex = strip_comments(src.read_text(encoding="utf-8", errors="replace"))
     tables, tnum, sec = {}, 0, ""
     pos = 0
-    pat = re.compile(r"\\begin\{(table\*?)\}(.*?)\\end\{\1\}|\\(section|subsection)\*?\{([^}]*)\}", re.S)
+    pat = re.compile(r"\\begin\{(table\*?)\}(.*?)\\end\{\1\}|\\(section|subsection)\*?\{([^}]*)\}|(\\appendix\b)", re.S)
     sec_n = [0, 0]
     appendix = False
     for m in pat.finditer(tex):
+        if m.group(5):                       # \appendix: sections are lettered from here (A, B, …)
+            appendix, sec_n = True, [0, 0]
+            continue
         if m.group(3):
             lvl, title = m.group(3), m.group(4)
             if lvl == "section":
                 sec_n = [sec_n[0] + 1, 0]
             else:
                 sec_n[1] += 1
-            pre = tex[max(0, m.start() - 40):m.start()]
-            sec = f"{sec_n[0]}.{sec_n[1]} {title}" if lvl == "subsection" else f"{sec_n[0]} {title}"
+            top = chr(64 + sec_n[0]) if appendix else str(sec_n[0])      # appendix → "App. C", body → "6"
+            sec = (f"{'App. ' if appendix else ''}{top}.{sec_n[1]} {title}" if lvl == "subsection"
+                   else f"{'App. ' if appendix else ''}{top} {title}")
             continue
         tnum += 1
         body = m.group(2)

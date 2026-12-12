@@ -4,8 +4,8 @@
  *   tabs   Ý tưởng · Demo · Chạy batch · Kết quả   (hash: #idea #demo #batch #result)
  *   demo   window.EXP.demo (from experiments/guide.py) says which kind:
  *            ladder  one artifact through a short list of conditions via /api/run — real model calls
- *            cut     §6.3: keep a prefix/suffix of the planted trace via /api/demo/trace_cut
- *            stats   §6.4: a Wilson-interval calculator (pure client-side maths)
+ *            cut     §6.4: keep a prefix/suffix of the planted trace via /api/demo/trace_cut
+ *            stats   App. C: a Wilson-interval calculator (pure client-side maths)
  *            static  an illustration for experiments that need withheld data / GPU weights
  *
  * A ladder is deliberately tiny: it exists so a newcomer can SEE the one thing the experiment varies
@@ -172,7 +172,7 @@
     paintSum();
   }
 
-  // ------------------------------------------------------------------ demo: §6.3 trace cut
+  // ------------------------------------------------------------------ demo: §6.4 trace cut
   const pyRound = x => { const f = Math.floor(x), d = x - f; return d < 0.5 ? f : d > 0.5 ? f + 1 : (f % 2 === 0 ? f : f + 1); };
   async function cutDemo(host) {
     const P = await pickers(host, { needTrace: true });
@@ -243,7 +243,7 @@
     await loadTrace();
   }
 
-  // ------------------------------------------------------------------ demo: §6.4 interval calculator
+  // ------------------------------------------------------------------ demo: App. C interval calculator
   function wilson(k, n, z = 1.96) {
     if (!(n > 0)) return null;
     const p = k / n, d = 1 + z * z / n, c = (p + z * z / (2 * n)) / d, h = z * Math.sqrt(p * (1 - p) / n + z * z / (4 * n * n)) / d;

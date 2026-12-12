@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-§8.3 surrogate-harvesting step, generalized across domains (webshell/phishing/
+§6.3 surrogate-harvesting step, generalized across domains (webshell/phishing/
 powershell) and resumable — this is what PRODUCES the *.txt trace files that
 transplant.py then transplants into a real target.
 
@@ -28,11 +28,11 @@ artifact only (no filler doc) for the two new domains — a reasonable, document
 simplification, not a hidden one.
 
 Usage:
-    python -m experiments.sec08_3_prompt_similarity.harvest --domain phishing   --variant near --target-n 1000
-    python -m experiments.sec08_3_prompt_similarity.harvest --domain phishing   --variant far  --target-n 1000
-    python -m experiments.sec08_3_prompt_similarity.harvest --domain powershell --variant near --target-n 1000
-    python -m experiments.sec08_3_prompt_similarity.harvest --domain powershell --variant far  --target-n 1000
-    python -m experiments.sec08_3_prompt_similarity.harvest --domain webshell   --variant near --target-n 1000  # top up P_surr1
+    python -m experiments.sec06_3_prompt_similarity.harvest --domain phishing   --variant near --target-n 1000
+    python -m experiments.sec06_3_prompt_similarity.harvest --domain phishing   --variant far  --target-n 1000
+    python -m experiments.sec06_3_prompt_similarity.harvest --domain powershell --variant near --target-n 1000
+    python -m experiments.sec06_3_prompt_similarity.harvest --domain powershell --variant far  --target-n 1000
+    python -m experiments.sec06_3_prompt_similarity.harvest --domain webshell   --variant near --target-n 1000  # top up P_surr1
 """
 import argparse
 import json

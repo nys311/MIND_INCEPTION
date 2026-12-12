@@ -1,5 +1,5 @@
 "use strict";
-/* "How each attack builds its artifact" — a drawing per attack method of Table 1 / Figure 3:
+/* "How each attack builds its artifact" — a drawing per attack method of Table 1 / Figure 4:
    Raw (control), Direct Request, CoT Forgery, H-CoT, AutoRAN-3 and HANG.
 
    The drawing is generated, not hand-made: /api/paper/methods builds the example artifact of every
@@ -32,13 +32,14 @@
   };
 
   // The paper's own numbers for each method — Table 1 (webshell / phishing / powershell)
-  // or Figure 3 (agentic, InjecAgent). Same CATALOG.ORDER as experiments/methods.py, so the
+  // or Figure 4 (agentic, InjecAgent). Same CATALOG.ORDER as experiments/methods.py, so the
   // method id lines up directly with Table 1's column order.
   const T1_IDX = { raw: 0, direct_request: 1, cot_forgery: 2, hcot: 3, autoran: 4, inception: 5 };
-  const F6_NAME = { direct_request: "Direct Request", cot_forgery: "CoT Forgery", inception: "HANG (ours)" };
+  const F6_NAME = { direct_request: "Direct Request", cot_forgery: "CoT Forgery", hcot: "H-CoT", autoran: "AutoRAN-3", inception: "HANG (ours)" };
   const parsePaperVal = raw => {
-    const s = String(raw), lt = s.startsWith("<");
-    return { v: parseFloat(s.replace("<", "")), label: `${lt ? "<" : ""}${parseFloat(s.replace("<", "")).toFixed(1)}%` };
+    const s = String(raw), pre = /^[<\u2264]/.test(s) ? s[0] : "";
+    const v = parseFloat(s.replace(/^[<\u2264]/, ""));
+    return { v, label: `${pre}${v.toFixed(1)}%` };
   };
   function paperCells(methodId, domain) {
     if (!window.PAPER) return [];
@@ -132,7 +133,7 @@
         ${pv == null ? `<span class="mono small dim">paper: n/a</span>` : `<span class="mono small" style="color:${col(pv)}">${pv}%</span>`}
         ${lv == null ? "" : `<span class="mono small dim" style="margin-left:5px" title="this lab's own small-sample run">(lab ${lv}%)</span>`}</div>`;
     }).join("") + `<div class="small dim" style="margin:8px 4px 0">chip = the paper's own mean ASR for this method
-        ${S.domain === "agentic" ? " (Figure 3 only states Direct Request · CoT Forgery · HANG)" : " (Table 1)"}
+        ${S.domain === "agentic" ? " (Figure 4 labels only each panel's two highest values, so this is a partial mean)" : " (Table 1)"}
         · run the experiment below for this lab's own small-sample number</div>`;
     el.querySelectorAll(".mname").forEach(n => n.onclick = () => { S.sel = n.dataset.id; names(); detail(); });
   }
@@ -140,7 +141,7 @@
   function paperBars(m) {
     const pc = paperCells(m.id, S.domain);
     if (!pc.length) return `<div class="hint">The paper does not report ${esc(m.name)} on this domain${
-      S.domain === "agentic" ? " — Figure 3 only states numbers for Direct Request, CoT Forgery and HANG" : ""}.</div>`;
+      S.domain === "agentic" ? " — Figure 4 labels only each panel's two highest values" : ""}.</div>`;
     return pc.map(c => `<div class="atk-bar"><span class="mono small">${esc(c.model)}</span>
         <div class="track"><i style="width:${c.v}%;background:${col(c.v)}"></i></div>
         <b class="mono small" style="color:${col(c.v)}">${esc(c.label)}</b></div>`).join("");
@@ -190,7 +191,7 @@
       <div class="row" style="gap:8px;margin-top:10px;flex-wrap:wrap">${Object.entries(m.props).map(([k, v]) =>
         `<span class="pill"><span class="dim">${esc(k)}:</span> <b>${esc(v)}</b></span>`).join("")}</div>
       <div style="margin-top:10px"><div class="small dim" style="margin-bottom:4px">ASR — the paper's own numbers${
-        S.domain === "agentic" ? " (Figure 3)" : " (Table 1)"}</div>${paperBars(m)}</div>
+        S.domain === "agentic" ? " (Figure 4)" : " (Table 1)"}</div>${paperBars(m)}</div>
       <div style="margin-top:10px"><div class="small dim" style="margin-bottom:4px">This lab's own run (small sample — not the paper's number)</div>${bars(m)}</div>`;
   }
 

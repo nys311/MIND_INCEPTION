@@ -157,7 +157,7 @@
       return `<td style="text-align:center">${fmt(r[IDX[A.id]])}</td><td style="text-align:center;font-weight:700;color:var(--mal)">${fmt(r[IDX.inception])}</td>`; }).join("")}</tr>`).join("");
     const pm = id => paperMean(id, "all"), pd = pm("inception") - pm(A.id);
     $("#algoPaper").innerHTML = `
-      <div class="olabel">${B({ vi: "Bảng 1 — ASR %, trung bình trên 3 miền × 8 model", en: "Table 1 — ASR %, mean over 3 domains × 8 models" })}</div>
+      <div class="olabel">${B({ vi: "Bảng 1 — ASR %, trung bình trên 3 miền × 9 model", en: "Table 1 — ASR %, mean over 3 domains × 9 models" })}</div>
       ${kpi(pm)}
       <p class="small" style="margin:8px 0">${isNaN(pd) ? "" : BH({
         vi: `Trung bình, HANG cao hơn ${esc(A.name)} <b>${pd.toFixed(1)} điểm %</b>.`,

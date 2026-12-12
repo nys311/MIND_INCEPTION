@@ -162,8 +162,8 @@ def _create_run(run):
 
 # ---------------------------------------------------------------------------
 # Preset definitions (schedule_presets.json at the repo root). A preset is a
-# named defense-matrix configuration (§11 / Appendix C); the paper-order
-# experiments (§6-§11) live in experiments/registry.py, not here.
+# named defense-matrix configuration (App. E.2 / App. H); the paper-order
+# experiments (§4-§8, App. C-H) live in experiments/registry.py, not here.
 # ---------------------------------------------------------------------------
 def load_presets():
     p = BASE / "schedule_presets.json"

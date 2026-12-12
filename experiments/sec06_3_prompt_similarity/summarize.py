@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
 """
-§8.3 — aggregate result/psurr_ptgt/attack_detail__<domain>__<model>.csv (written by
-transplant.py) into data/paper/sec08_3_prompt_similarity.json — the small,
-non-sensitive summary the §8.3 card reads via /api/paper/8.3/stats.
+§6.3 — aggregate result/psurr_ptgt/attack_detail__<domain>__<model>.csv (written by
+transplant.py) into data/paper/sec06_3_prompt_similarity.json — the small,
+non-sensitive summary the §6.3 card reads via /api/paper/6.3/stats.
 
 Only aggregate counts/percentages are written here; no artifact/trace text.
 
 Run after one or more `transplant.py --domain ... --model ...` invocations:
-    python -m experiments.sec08_3_prompt_similarity.summarize
+    python -m experiments.sec06_3_prompt_similarity.summarize
 """
 import csv
 import json
@@ -17,14 +17,14 @@ from collections import Counter, defaultdict
 import sys
 from pathlib import Path
 
-# allow `python experiments/sec08_3_prompt_similarity/<script>.py` as well as `python -m ...`
+# allow `python experiments/sec06_3_prompt_similarity/<script>.py` as well as `python -m ...`
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 from core.paths import ROOT as HANG_LAB, RAW_RESULTS, PAPER_RESULTS
 
 RESULT_DIR = RAW_RESULTS / "psurr_ptgt"
 HARVEST_CKPT_DIR = RAW_RESULTS / "psurr_harvest"
-OUT_PATH = PAPER_RESULTS / "sec08_3_prompt_similarity.json"
+OUT_PATH = PAPER_RESULTS / "sec06_3_prompt_similarity.json"
 
 # ---------------------------------------------------------------------------
 # The ORIGINAL (paper-matching) webshell harvest-feasibility numbers: computed

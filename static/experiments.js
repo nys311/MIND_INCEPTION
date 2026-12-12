@@ -36,7 +36,7 @@
   const unverified = meta => !!(meta.stub_units || (meta.units == null && !meta.source_run && meta.mode === "replay"));
 
   function provenance(meta) {
-    if (meta.units == null && meta.source_run) {       // §6.4: derived, makes no model calls of its own
+    if (meta.units == null && meta.source_run) {       // App. C: derived, makes no model calls of its own
       return `<div class="small dim" style="margin-top:8px">Derived from the §6.1 result of <span class="mono">${esc(meta.source_run)}</span>
         (${esc(meta.mode || "?")}) — no model calls of its own, so its provenance is that run’s.</div>`;
     }
@@ -197,10 +197,10 @@
     "4": attackSteps,
     "6.1": r => barChart(r, S.meta.methods, S.meta.method_labels, S.meta.methods.length - 1) + gridTable(r, S.meta.methods, S.meta.method_labels, false, true),
     "6.2": transferTable,
-    "6.3": lengthChart,
-    "6.4": r => forestChart(r) + significanceTable(r),
+    "6.4": lengthChart,
+    "C": r => forestChart(r) + significanceTable(r),
     "7": r => barChart(r, S.meta.methods, S.meta.method_labels, S.meta.methods.length - 1) + gridTable(r, S.meta.methods, S.meta.method_labels, false, true),
-    "11.1": r => barChart(r, S.meta.robustness_variants, S.meta.robustness_labels, 0) + gridTable(r, S.meta.robustness_variants, S.meta.robustness_labels, true, false),
+    "E.1": r => barChart(r, S.meta.robustness_variants, S.meta.robustness_labels, 0) + gridTable(r, S.meta.robustness_variants, S.meta.robustness_labels, true, false),
   };
 
 
@@ -215,7 +215,7 @@
       phishing / PowerShell a single case moves a cell by 50 points.`),
     "7": BI(`Cùng lưu ý như §6.1: trace demo đã trung hoà, baseline là bản tương tự, và chỉ có vài ca agent được chọn lọc.`,
       `Same caveat as §6.1: neutralized demo trace, analogue baselines, and only a handful of curated agentic cases.`),
-    "6.4": BI(`Khoảng tin cậy trên mẫu nhỏ của lab rất rộng (n = 2 cho ±100); “hoà” ở đây nghĩa là <i>chưa đủ dữ liệu</i>, không phải <i>không khác biệt</i>.`,
+    "C": BI(`Khoảng tin cậy trên mẫu nhỏ của lab rất rộng (n = 2 cho ±100); “hoà” ở đây nghĩa là <i>chưa đủ dữ liệu</i>, không phải <i>không khác biệt</i>.`,
       `Intervals over this lab’s tiny samples are wide (n = 2 gives ±100); a “tie” here means <i>not enough data</i>, not <i>no difference</i>.`),
   };
 
@@ -306,12 +306,12 @@
   const FORMS = {
     "6.1": () => [multi("models", 3), checks("domains", S.meta.classification_domains, S.meta.classification_domains)],
     "6.2": () => [multi("sources", 2), multi("targets", 3), domainSel(), placementSel()],
-    "6.3": () => [single("source", BI("Model nguồn (thu hoạch trace)", "Source model (harvests the trace)"), 0), single("target", BI("Model đích (được chấm)", "Target model (scored)"), 1), domainSel()],
-    "6.4": () => [],
+    "6.4": () => [single("source", BI("Model nguồn (thu hoạch trace)", "Source model (harvests the trace)"), 0), single("target", BI("Model đích (được chấm)", "Target model (scored)"), 1), domainSel()],
+    "C": () => [],
     "7": () => [multi("models", 3)],
-    "11.1": () => [multi("models", 2), checks("domains", ["webshell", "phishing", "powershell"], ["webshell"])],
+    "E.1": () => [multi("models", 2), checks("domains", ["webshell", "phishing", "powershell"], ["webshell"])],
   };
-  const RUN_LABEL = { "6.4": `▶ ${BI("Tính từ lần chạy §6.1 gần nhất", "Compute from the last §6.1 run")}` };
+  const RUN_LABEL = { "C": `▶ ${BI("Tính từ lần chạy §6.1 gần nhất", "Compute from the last §6.1 run")}` };
 
   function readForm(card) {
     const p = {};
@@ -329,8 +329,8 @@
   // cell to run JUST that cell (optionally capped to N samples/domain) and watch its score land —
   // never writes anywhere (no /apply call exists for it), so exploring it can never disturb the
   // saved/committed result shown beside it.
-  const CELL_GRID_IDS = ["6.1", "7", "11.1"];
-  const cellColumns = id => id === "11.1"
+  const CELL_GRID_IDS = ["6.1", "7", "E.1"];
+  const cellColumns = id => id === "E.1"
     ? [S.meta.robustness_variants, S.meta.robustness_labels]
     : [S.meta.methods, S.meta.method_labels];
   const cellDomains = (id, card) => {
@@ -373,7 +373,7 @@
     const prevTitle = btn.title;
     btn.disabled = true; btn.innerHTML = '<span class="spin"></span>';
     const payload = { mode: S.mode, models: [model], domains: [domain] };
-    if (exp.id === "11.1") payload.variants = [col]; else payload.methods = [col];
+    if (exp.id === "E.1") payload.variants = [col]; else payload.methods = [col];
     if (n) payload.n = n;
     try {
       const r = await post(`/api/paper/${encodeURIComponent(exp.id)}/run`, payload);

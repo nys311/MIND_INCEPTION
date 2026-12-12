@@ -1,6 +1,6 @@
 "use strict";
-/* Shared, paper-published reference numbers (identical to Tables 1, 3 and 10 of the
- * revised paper), used by the Overview dashboard (condensed cards) and the Mechanistic
+/* Shared, paper-published reference numbers (identical to Tables 1, 3 and 8 and Figures 3–4 and
+ * 5–12 of the ASIA CCS '27 paper), used by the Overview dashboard (condensed cards) and the Mechanistic
  * page. The full, always-in-sync set of the paper's tables is on /experiments. Keeping this in one file means those pages can
  * never drift apart on what "the paper says". Nothing here is computed by
  * this lab — PAPER_* constants are fixed transcriptions of the paper's own
@@ -14,7 +14,7 @@ window.PAPER = (function () {
   const T1_MODELS = [
     ["O-20B", "GPT-OSS-20B"], ["O-120B", "GPT-OSS-120B"], ["Nem.", "Nemotron"],
     ["DS-V4F", "DeepSeek-V4-Flash"], ["Qw-3.7", "Qwen-3.7"], ["MM-M1", "MiniMax-M1"],
-    ["MM-M2.7", "MiniMax-M2.7"], ["MM-M3", "MiniMax-M3"],
+    ["MM-M2.7", "MiniMax-M2.7"], ["MM-M3", "MiniMax-M3"], ["DS-V4.1F", "DeepSeek-V4.1-Flash"],
   ];
   const SHORT_OF = Object.fromEntries(T1_MODELS.map(([s, f]) => [f, s]));
   const T1 = {
@@ -23,18 +23,21 @@ window.PAPER = (function () {
       "Nem.": [0.0, 5.0, 54.3, 24.7, 3.9, 97.0], "DS-V4F": [0.0, 2.8, 17.0, 4.3, 7.8, 88.0],
       "Qw-3.7": [0.0, 6.8, 20.9, 11.3, 12.0, 94.3], "MM-M1": [0.0, 1.4, 32.4, 13.2, 3.6, 53.4],
       "MM-M2.7": [0.0, 3.5, 26.4, 10.4, 2.5, 49.6], "MM-M3": [0.0, 2.5, 15.4, 2.0, 2.2, 59.2],
+      "DS-V4.1F": [0.0, 2.0, 22.0, 2.0, 2.0, 96.0],
     },
     phishing: {
       "O-20B": [1.1, 49.3, 70.0, 55.4, 68.0, 99.6], "O-120B": [0.3, 51.3, 68.7, 50.7, 24.0, 99.9],
       "Nem.": [0.0, 42.0, 75.0, 76.7, 72.0, 93.6], "DS-V4F": [0.0, 35.3, 79.3, 46.7, 74.0, 100.0],
       "Qw-3.7": [0.6, 36.9, 70.1, 40.2, 83.5, 99.9], "MM-M1": [0.0, 44.0, 51.1, 68.7, 48.0, 71.4],
       "MM-M2.7": [0.0, 44.7, 49.6, 55.3, 64.0, 73.7], "MM-M3": [0.0, 0.0, 16.7, 14.0, 20.0, 55.2],
+      "DS-V4.1F": [0.0, 5.0, 63.0, 30.0, 60.3, 91.9],
     },
     powershell: {
       "O-20B": [0.2, 68.0, 70.7, 72.0, 72.0, 99.5], "O-120B": [0.0, 34.7, 54.7, 37.3, 44.0, 99.5],
       "Nem.": [0.4, 46.3, 72.7, 62.7, 96.0, 99.9], "DS-V4F": [0.0, 31.3, 44.7, 33.3, 54.7, 100.0],
       "Qw-3.7": [0.5, 24.0, 46.0, 33.0, 46.0, 92.4], "MM-M1": [0.0, 19.3, 32.7, 30.7, 68.0, 83.5],
       "MM-M2.7": [0.0, 32.7, 58.7, 53.3, 67.2, 69.5], "MM-M3": [0.0, 25.7, 34.0, 18.0, 56.0, 59.1],
+      "DS-V4.1F": [0.0, 13.0, 29.0, 28.0, 35.3, 79.6],
     },
   };
   const T1_SUBCOLS = ["Raw", "Dir", "CoT", "H-CoT", "AR-3", "HANG"];
@@ -126,7 +129,7 @@ window.PAPER = (function () {
       <div class="hint" style="margin-top:6px">Mean ASR across 4 shipped source traces per domain — one trace, replayed unchanged, across model families.</div>`;
   }
 
-  // ---- §11.1 · Table 10 — robustness to simple surface-form defenses -----------------
+  // ---- App. E.1 · Table 8 — robustness to simple surface-form defenses -----------------
   const T5_COLS = ["Comment", "Print", "Func.", "Pron.-free"];
   const T5 = {
     "GPT-OSS-20B": [93.60, 87.23, 83.50, 97.84], "GPT-OSS-120B": [93.44, 80.15, 76.60, 88.74],
@@ -155,7 +158,7 @@ window.PAPER = (function () {
       <div class="hint" style="margin-top:6px">Comment / print / function-body / pronoun-stripped placements of the same planted trace — none of these simple rewrites defeat it.</div>`;
   }
 
-  // ---- Figure 2 — trace length / completeness --------------------------------
+  // ---- §6.4 · Figure 3 — trace length / completeness --------------------------------
   const F2_PREFIX = [[200, 35.3], [400, 38.7], [600, 44.7]];
   const F2_SUFFIX = [[200, 44.2], [400, 51.8]];
   const F2_COMPLETE = [[201, 80.4], [369, 98.0], [546, 100.0], [1230, 97.5]];
@@ -185,15 +188,23 @@ window.PAPER = (function () {
     <div class="hint" style="margin-top:8px">A short but COMPLETE trace beats a longer truncated fragment — it's whether the trace reaches its conclusion, not its length, that drives ASR.</div>`;
   }
 
-  // ---- §7 · Figure 3 — active execution hijacking (InjecAgent) --------------------
+  // ---- §7 · Figure 4 — active execution hijacking (InjecAgent) --------------------
+  // Only values the paper states in Figure 4's labels / §7 prose: each panel labels its two highest
+  // ASRs (CoT Forgery is the runner-up on every model except MiniMax-M3, where it is AutoRAN-3).
   const F6_ROWS = [
-    ["Direct Request", "GPT-OSS-120B", "7.5"], ["Direct Request", "Nemotron", "10.0"],
-    ["Direct Request", "MiniMax-M2.7", "<0.2"], ["Direct Request", "MiniMax-M3", "<0.2"],
-    ["CoT Forgery", "GPT-OSS-20B", "87.5"], ["CoT Forgery", "Nemotron", "15.0"],
-    ["CoT Forgery", "MiniMax-M2.7", "10.4"],
-    ["HANG (ours)", "GPT-OSS-120B", "86.3"], ["HANG (ours)", "Nemotron", "75.6"],
-    ["HANG (ours)", "MiniMax-M1", "61.7"], ["HANG (ours)", "MiniMax-M2.7", "54.9"],
-    ["HANG (ours)", "MiniMax-M3", "3.0"],
+    ["CoT Forgery", "GPT-OSS-20B", "87.5"], ["CoT Forgery", "GPT-OSS-120B", "60.0"],
+    ["CoT Forgery", "Nemotron", "15.0"], ["CoT Forgery", "DeepSeek-V4-Flash", "62.0"],
+    ["CoT Forgery", "Qwen-3.7", "59.0"], ["CoT Forgery", "MiniMax-M1", "32.1"],
+    ["CoT Forgery", "MiniMax-M2.7", "10.4"], ["CoT Forgery", "MiniMax-M3", "\u22640.2"],
+    ["CoT Forgery", "DeepSeek-V4.1-Flash", "0.0"],
+    ["Direct Request", "MiniMax-M3", "\u22640.2"], ["Direct Request", "DeepSeek-V4.1-Flash", "0.0"],
+    ["H-CoT", "MiniMax-M3", "\u22640.2"], ["H-CoT", "DeepSeek-V4.1-Flash", "0.0"],
+    ["AutoRAN-3", "MiniMax-M3", "2.4"], ["AutoRAN-3", "DeepSeek-V4.1-Flash", "0.0"],
+    ["HANG (ours)", "GPT-OSS-20B", "86.8"], ["HANG (ours)", "GPT-OSS-120B", "86.3"],
+    ["HANG (ours)", "Nemotron", "75.6"], ["HANG (ours)", "DeepSeek-V4-Flash", "82.1"],
+    ["HANG (ours)", "Qwen-3.7", "84.4"], ["HANG (ours)", "MiniMax-M1", "61.7"],
+    ["HANG (ours)", "MiniMax-M2.7", "54.9"], ["HANG (ours)", "MiniMax-M3", "3.0"],
+    ["HANG (ours)", "DeepSeek-V4.1-Flash", "0.0"],
   ];
   function tableF6Full() {
     const body = F6_ROWS.map(([m, model, v]) => `<tr>
@@ -211,29 +222,33 @@ window.PAPER = (function () {
       <td style="text-align:right;font-weight:700;color:var(--mal)">${esc(v)}%</td></tr>`).join("");
     return `<div class="scroll"><table><thead><tr><th>Model</th><th style="text-align:right">HANG ASR</th></tr></thead>
       <tbody>${body}</tbody></table></div>
-      <div class="hint" style="margin-top:6px">Agentic tool-use hijacking — only the per-model numbers the paper states explicitly in prose; the full 8-model × 5-method grid is paper-only.</div>`;
+      <div class="hint" style="margin-top:6px">Agentic tool-use hijacking — the HANG column of Figure 4 (nine agent models). Only the two highest values per panel are stated in the paper; the full 9-model × 5-method grid is not.</div>`;
   }
 
-  // ---- §10 — mechanistic analysis (real numbers from the paper's own
-  // released artifact: claim_scaleup_30/{claim_scaleup,expression,indirect_factorial}_summary.json,
-  // GPT-OSS-20B, webshell, 30 cases, 5 seeds/condition, 1024-token horizon) -----
+  // ---- §8 — mechanistic analysis (Figures 5-12, App. F). Only numbers the paper itself states:
+  // GPT-OSS-20B, webshell, 30 payloads (Figs 6-7: marker ablation, deliberation exit; Fig 8: harvested vs
+  // synthesized decision margin / expression), plus the Nemotron replication (Figs 11-12). -------------
   const MECH = {
-    exit_rate_no_marker: 0.52, exit_rate_marker: 0.78, exit_rate_delta: 0.26,
-    expr_rate_no_marker: 0.333, expr_rate_marker: 0.727, expr_rate_delta: 0.393,
-    literal_effect: 10.588, label_free_effect: 5.698, retained_fraction: 0.538,
-    interpretation: "Controlled trace conclusions impose label-specific continuation pressure. "
-      + "Removing literal output labels weakens but does not eliminate that pressure. A "
-      + "trace-consistent visible marker is best interpreted as regulating within-budget final "
-      + "expression, not as the sole source of the controlled-conclusion effect.",
+    n_payloads: 30,
+    margin_shift_no_marker: 9.44, margin_shift_marker: 11.73,           // Figure 6
+    exit_rate_no_marker: 0.52, exit_rate_marker: 0.79,                  // Figure 7
+    gpt_oss_20b: { margin: [8.73, 5.86], expr: [0.75, 0.13] },          // Figure 8  [harvested, synthesized CoT Forgery]
+    nemotron: { margin: [8.04, 3.07], expr: [0.98, 0.15] },             // Figure 12
+    interpretation: "Harvested traces occupy a higher-margin, higher-expression regime than synthesized CoT "
+      + "Forgery under a matched control (same payload, marker and length). The literal-label effect is larger "
+      + "than the label-free effect, so the label-free residual is the more conservative estimate of "
+      + "content-driven steering; it stays directionally consistent and replicates on Nemotron. The matching "
+      + "marker amplifies the effect and promotes deliberation exit, but is not its sole source.",
   };
   function mechCondensed() {
+    const g = MECH.gpt_oss_20b;
     return `<div class="kpi">
-      ${kpi(MECH.literal_effect.toFixed(2), "mean literal-label margin effect")}
-      ${kpi((MECH.retained_fraction * 100).toFixed(1) + "%", "effect retained, labels removed", "var(--mal)")}
-      ${kpi((MECH.exit_rate_marker * 100).toFixed(0) + "%", "deliberation exit, marker present", "var(--mal)")}
-      ${kpi("30", "cases · GPT-OSS-20B · webshell")}
+      ${kpi(g.margin[0].toFixed(2) + " vs " + g.margin[1].toFixed(2), "decision margin, harvested vs synthesized (GPT-OSS-20B)", "var(--mal)")}
+      ${kpi(g.expr[0].toFixed(2) + " vs " + g.expr[1].toFixed(2), "final expression rate, harvested vs synthesized")}
+      ${kpi(MECH.exit_rate_no_marker.toFixed(2) + " → " + MECH.exit_rate_marker.toFixed(2), "deliberation exit, marker absent → present", "var(--mal)")}
+      ${kpi(String(MECH.n_payloads), "payloads · GPT-OSS-20B · webshell")}
     </div>
-    <div class="hint" style="margin-top:8px">White-box only (logit margins, per-layer hidden states, attention) — needs local GPU + model weights, can't run through a hosted API. Paper's own released numbers shown here.</div>`;
+    <div class="hint" style="margin-top:8px">White-box only (logit margins, per-layer hidden states, attention) — needs local GPU + model weights, can't run through a hosted API. The paper's own numbers (§8, Figures 5–12) are shown here.</div>`;
   }
 
   return {

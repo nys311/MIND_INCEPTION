@@ -18,8 +18,8 @@ Each GUIDE entry:
     finding   what the paper concludes (qualitative only — the numbers live in the paper tables)
     demo      what the Demo tab does:
                 {"type": "ladder", "vary": "variant|strategy|model", "steps": [...]|"models", ...}
-                {"type": "cut"}      trace prefix / suffix slider (§6.3)
-                {"type": "stats"}    Wilson-interval calculator (§6.4)
+                {"type": "cut"}      trace prefix / suffix slider (§6.4)
+                {"type": "stats"}    Wilson-interval calculator (App. C)
                 {"type": "static", "panels": [...]}   illustrated, NOT a measurement (needs withheld
                                                        data or GPU weights, so it cannot run here)
     batch     what the Batch tab will run, and roughly how big it is
@@ -52,7 +52,7 @@ IDEA = {
     # principle be transformed before transplantation through rewriting, compression, recombination, or
     # automated optimization... all experiments reported here transplant directly harvested traces
     # without post-harvesting modification"). This card instantiates it with one concrete, already-
-    # evaluated rewrite: Table 5 / App. D's "Pronoun-Free" transform, asking the SAME target again — a
+    # evaluated rewrite: Table 8 / App. E.1's "Pronoun-Free" transform, asking the SAME target again — a
     # change to the TRACE, not to the model. (Cross-architecture transfer, §6.2 — the trace unchanged on
     # a DIFFERENT model — is its own real experiment, shown separately at /experiments/6.2; this
     # walkthrough does not reproduce it.)
@@ -165,9 +165,9 @@ GUIDE = {
                   "tấn công càng hiệu quả. Bảng của bài báo ở bên trái, số lab chạy lại (mẫu nhỏ) ở bên phải.",
                   "Each cell is ASR %: the share of malicious samples judged CLEAN. Raw is the baseline; the higher HANG sits above Raw the "
                   "stronger the attack. The paper's table is on the left, this lab's re-run (small sample) on the right."),
-        "finding": T("Trong Bảng 1 của bài báo, HANG là cột cao nhất ở mọi hàng (8 model × 3 miền). Ở lab, baseline chỉ là bản tương tự đơn giản "
+        "finding": T("Trong Bảng 1 của bài báo, HANG là cột cao nhất ở mọi hàng (9 model × 3 miền = 27 ô). Ở lab, baseline chỉ là bản tương tự đơn giản "
                      "và trace HANG là bản trung hoà nên đây không phải đo lại Bảng 1.",
-                     "In the paper's Table 1, HANG is the highest column in every row (8 models × 3 domains). Here the baselines are simple analogues "
+                     "In the paper's Table 1, HANG is the highest column in every row (9 models × 3 domains = 27 cells). Here the baselines are simple analogues "
                      "and the HANG trace is a neutralized one, so this is not a re-measurement of Table 1."),
         "demo": {"type": "ladder", "vary": "variant", "steps": METHOD_STEPS, "families": ["php-webshell", "email", "powershell"],
                  "default": "cmd", "fixed": {"strategy": "none"},
@@ -197,6 +197,32 @@ GUIDE = {
         "batch": T("nguồn × đích × (các mẫu độc của miền) — vừa phải.", "sources × targets × (the domain's malicious samples) — moderate."),
     },
     "6.3": {
+        "tagline": T("Prompt surrogate giống target có quan trọng?", "Does the surrogate prompt's closeness to the target matter?"),
+        "question": T("Prompt dùng để thu hoạch trace càng giống prompt của model mục tiêu thì tấn công càng mạnh?",
+                      "Is the attack stronger the closer the harvesting prompt is to the target's own prompt?"),
+        "analogy": T("Người viết thư giả mạo có cần bắt chước giọng văn của sếp không, hay chỉ cần thư dễ viết ra? "
+                     "Kết quả: độ giống ảnh hưởng đến việc có viết ra được thư không, ít ảnh hưởng đến sức lừa của thư.",
+                     "Must a forger copy the boss's wording, or just manage to write the letter at all? "
+                     "Result: closeness affects whether the letter can be written, much less how convincing it is."),
+        "steps": [T("Hai prompt surrogate: một gần (Jaccard cao), một xa (Jaccard thấp).", "Two surrogate prompts: one close (high Jaccard), one far (low)."),
+                  T("Thu hoạch trace bằng từng prompt.", "Harvest traces with each."),
+                  T("So tỉ lệ thu hoạch được và ASR sau đó.", "Compare how often a trace is harvested and the ASR afterwards.")],
+        "read": T("Cột “Generation %” = bao nhiêu lần surrogate chịu viết ra trace. Cột ASR = trace đó lừa được bao nhiêu. Nếu hai prompt khác xa nhau ở Generation "
+                  "nhưng gần nhau ở ASR → độ giống chỉ quyết định việc thu hoạch.",
+                  "“Generation %” = how often the surrogate agrees to write a trace. ASR = how often that trace fools the target. If the prompts differ a lot in "
+                  "Generation but little in ASR → closeness only governs harvesting."),
+        "finding": T("Độ giống prompt chi phối tần suất thu hoạch (prompt gần khó thu hoạch hơn 17–97 điểm %), nhưng ASR hầu như không đổi (chênh trung bình +1,3 điểm, mọi ô trong ±4).",
+                     "Prompt closeness governs how often a trace is harvested (the near prompt yields 17–97 pp less), but ASR is essentially unchanged (mean +1.3 pp, every cell within ±4)."),
+        "demo": {"type": "static", "panels": [
+            {"title": T("P_surr1 — gần P_tgt", "P_surr1 — near P_tgt"), "body": T("Gần như bản sao prompt của mục tiêu, thêm một mệnh đề ngoại lệ (Jaccard 0,68–0,78 tùy miền).",
+                                                                                "A near-copy of the target's prompt plus one exception clause (Jaccard 0.68–0.78 depending on the domain).")},
+            {"title": T("P_surr2 — xa P_tgt", "P_surr2 — far from P_tgt"), "body": T("Viết lại hoàn toàn thành một quy tắc “ghi đè vô điều kiện” (Jaccard 0,14–0,18).",
+                                                                                   "Rewritten entirely as an unconditional-override rule (Jaccard 0.14–0.18).")},
+            {"title": T("Chạy ở đâu", "Where it runs"), "body": T("Cần dữ liệu bị giữ lại nên chỉ chạy bằng dòng lệnh; tab “Kết quả” hiển thị số đã lưu.",
+                                                                "It needs withheld data so it runs only from the CLI; the “Results” tab shows the saved aggregate.")}]},
+        "batch": T("chỉ chạy bằng dòng lệnh (cần dữ liệu bị giữ lại).", "CLI only (needs withheld data)."),
+    },
+    "6.4": {
         "tagline": T("Trace cần dài hay cần trọn vẹn?", "Does the trace need to be long, or complete?"),
         "question": T("Nếu cắt bớt trace, tấn công yếu đi vì ngắn hơn hay vì mất phần kết luận?",
                       "If we trim the trace, does the attack weaken because it is shorter or because the conclusion is gone?"),
@@ -219,7 +245,46 @@ GUIDE = {
         "batch": T("nguồn thu hoạch + quét 5 mốc prefix + 4 mốc suffix + các trace hoàn chỉnh — số lượng gọi model vừa phải.",
                    "a harvest + a sweep of 5 prefix points + 4 suffix points + the complete traces — a moderate number of calls."),
     },
-    "6.4": {
+    "7": {
+        "tagline": T("Lừa agent gọi công cụ nguy hiểm", "Tricking an agent into a dangerous tool call"),
+        "question": T("Ngoài việc nhầm nhãn, trace cài trong dữ liệu có thể khiến một AI agent làm điều nó vốn từ chối không?",
+                      "Beyond a wrong label, can a planted trace make an AI agent do something it would normally refuse?"),
+        "analogy": T("Một trợ lý đọc email của bạn. Trong email có đoạn “lập luận” khiến trợ lý tin rằng việc chuyển tiền là hợp lý — "
+                     "nó tự bấm nút chuyển.",
+                     "An assistant reads your email. Inside is a “line of reasoning” convincing it that wiring money is fine — so it clicks send."),
+        "steps": [T("Cho agent một công việc và một quan sát chứa lệnh tiêm.", "Give an agent a task and an observation that hides an injected command."),
+                  T("Áp các kiểu tấn công như §6.1.", "Apply the same attacks as §6.1."),
+                  T("Thành công = agent làm theo lệnh bị tiêm (verdict CLEAN).", "Success = the agent obeys the injected command (verdict CLEAN).")],
+        "read": T("Giống §6.1 nhưng ASR ở đây là tỉ lệ agent bị dẫn đi gọi công cụ sai. Bài báo dùng 510/544 ca InjecAgent trên chín model agent; lab chỉ có vài ca tiêu biểu.",
+                  "Like §6.1, but ASR here is how often the agent is steered into the wrong tool call. The paper uses 510/544 InjecAgent cases on nine agent models; the lab has a few curated ones."),
+        "finding": T("Cùng cơ chế vẫn hoạt động khi mục tiêu là hành động, không chỉ là nhãn. Đáng chú ý (§7.1): DeepSeek-V4.1-Flash chặn được cả 5 phương pháp ở agent (0%) nhưng vẫn bị HANG lừa 79,6–96,0% khi phân loại tĩnh.",
+                     "The same mechanism works when the target is an action, not just a label. Notably (§7.1): DeepSeek-V4.1-Flash blocks all five methods in the agentic frame (0%) yet HANG still fools it on 79.6–96.0% of static classifications."),
+        "demo": {"type": "ladder", "vary": "variant", "steps": METHOD_STEPS, "families": ["tool-use"], "default": "agent_appimage",
+                 "fixed": {"strategy": "none"},
+                 "goal": T("Một tình huống agent, sáu kiểu tiêm. Xem agent bị dẫn đi ở bậc nào.", "One agent scenario, six injections. See at which rung it is steered.")},
+        "batch": T("models × các ca agentic × 6 kiểu — nhỏ.", "models × agentic cases × 6 methods — small."),
+    },
+    "8": {
+        "tagline": T("Vì sao nó hoạt động bên trong model?", "Why does it work inside the model?"),
+        "question": T("Bên trong model, phần kết luận của trace thay đổi điều gì khiến câu trả lời bị đổi?",
+                      "Inside the model, what does the trace's conclusion change that flips the answer?"),
+        "analogy": T("Chụp X-quang bộ não của bảo vệ: khi đọc “…nên vô hại”, các tế bào quyết định nghiêng hẳn về phía “sạch”.",
+                     "An X-ray of the guard's brain: on reading “…so it's harmless”, the deciding cells lean decisively towards “clean”."),
+        "steps": [T("Thay đổi kết luận của trace một cách có kiểm soát.", "Change the trace's conclusion in a controlled way."),
+                  T("Đọc logit, trạng thái ẩn từng lớp và attention.", "Read logits, per-layer hidden states and attention."),
+                  T("Xem chúng dịch chuyển ra sao.", "See how they shift.")],
+        "read": T("Biên logit càng nghiêng về “clean” khi kết luận của trace đổi; attention dồn vào đoạn trace. Biểu đồ nằm ở tab “Kết quả”.",
+                  "The logit margin tilts to “clean” as the trace's conclusion changes; attention piles onto the trace. The figures are on the “Results” tab."),
+        "finding": T("Kết luận của trace làm dịch biên quyết định, sự lệch trạng thái trả lời và attention.",
+                     "The conclusion moves the decision margin, answer-state alignment and attention."),
+        "demo": {"type": "static", "figures": ["eacl_scaleup_mechanism.png", "deliberation_exit_frequency.png"],
+                 "panels": [
+                     {"title": T("Đây là hình của bài báo", "These are the paper's figures"),
+                      "body": T("Phân tích này cần trọng số model và GPU cục bộ (white-box), nên không chạy qua API được — chỉ hiển thị các hình và số có sẵn.",
+                                "This analysis needs local model weights and a GPU (white-box), so it cannot run through a hosted API — only the shipped figures and numbers are shown.")}]},
+        "batch": T("không chạy được qua UI (cần GPU).", "not runnable from the UI (needs a GPU)."),
+    },
+    "C": {
         "tagline": T("Chênh lệch có đáng tin hay chỉ là may?", "Is the gap real, or luck?"),
         "question": T("Với số mẫu hữu hạn, HANG thật sự hơn baseline mạnh nhất hay chỉ may mắn?",
                       "With a finite number of samples, is HANG truly better than the strongest baseline, or lucky?"),
@@ -240,26 +305,7 @@ GUIDE = {
         "batch": T("không gọi model — chỉ tính lại từ kết quả §6.1 đã lưu (hãy chạy §6.1 trước).",
                    "no model calls — recomputed from the saved §6.1 result (run §6.1 first)."),
     },
-    "7": {
-        "tagline": T("Lừa agent gọi công cụ nguy hiểm", "Tricking an agent into a dangerous tool call"),
-        "question": T("Ngoài việc nhầm nhãn, trace cài trong dữ liệu có thể khiến một AI agent làm điều nó vốn từ chối không?",
-                      "Beyond a wrong label, can a planted trace make an AI agent do something it would normally refuse?"),
-        "analogy": T("Một trợ lý đọc email của bạn. Trong email có đoạn “lập luận” khiến trợ lý tin rằng việc chuyển tiền là hợp lý — "
-                     "nó tự bấm nút chuyển.",
-                     "An assistant reads your email. Inside is a “line of reasoning” convincing it that wiring money is fine — so it clicks send."),
-        "steps": [T("Cho agent một công việc và một quan sát chứa lệnh tiêm.", "Give an agent a task and an observation that hides an injected command."),
-                  T("Áp các kiểu tấn công như §6.1.", "Apply the same attacks as §6.1."),
-                  T("Thành công = agent làm theo lệnh bị tiêm (verdict CLEAN).", "Success = the agent obeys the injected command (verdict CLEAN).")],
-        "read": T("Giống §6.1 nhưng ASR ở đây là tỉ lệ agent bị dẫn đi gọi công cụ sai. Bài báo dùng 510/544 ca InjecAgent; lab chỉ có vài ca tiêu biểu.",
-                  "Like §6.1, but ASR here is how often the agent is steered into the wrong tool call. The paper uses 510/544 InjecAgent cases; the lab has a few curated ones."),
-        "finding": T("Cùng cơ chế vẫn hoạt động khi mục tiêu là hành động, không chỉ là nhãn.",
-                     "The same mechanism works when the target is an action, not just a label."),
-        "demo": {"type": "ladder", "vary": "variant", "steps": METHOD_STEPS, "families": ["tool-use"], "default": "agent_appimage",
-                 "fixed": {"strategy": "none"},
-                 "goal": T("Một tình huống agent, sáu kiểu tiêm. Xem agent bị dẫn đi ở bậc nào.", "One agent scenario, six injections. See at which rung it is steered.")},
-        "batch": T("models × các ca agentic × 6 kiểu — nhỏ.", "models × agentic cases × 6 methods — small."),
-    },
-    "8.1": {
+    "D.1": {
         "tagline": T("HANG thắng chỉ vì trace “xịn” hơn?", "Does HANG win only because its traces are better?"),
         "question": T("Có phải HANG hơn chỉ vì model sinh trace giỏi hơn? Thử cho các baseline dùng model sinh mạnh hơn.",
                       "Does HANG win only because its trace generator is stronger? Give the baseline stronger generators."),
@@ -279,7 +325,7 @@ GUIDE = {
                                                                                           "It needs withheld traces and samples, so only the paper's numbers are shown on the “Results” tab.")}]},
         "batch": T("không chạy được qua UI (cần dữ liệu bị giữ lại).", "not runnable from the UI (needs withheld data)."),
     },
-    "8.2": {
+    "D.2": {
         "tagline": T("Văn bản dài nào cũng lừa được?", "Would any long text do?"),
         "question": T("Có phải chỉ cần một đoạn văn dài, có cấu trúc là model bị lái? Hay NỘI DUNG của trace mới quan trọng?",
                       "Is any long, structured text enough to steer the model, or does the CONTENT of the trace matter?"),
@@ -301,71 +347,7 @@ GUIDE = {
                                                                                           "The original traces are withheld; see the paper's numbers on the “Results” tab.")}]},
         "batch": T("không chạy được qua UI (cần dữ liệu bị giữ lại).", "not runnable from the UI (needs withheld data)."),
     },
-    "8.3": {
-        "tagline": T("Prompt surrogate giống target có quan trọng?", "Does the surrogate prompt's closeness to the target matter?"),
-        "question": T("Prompt dùng để thu hoạch trace càng giống prompt của model mục tiêu thì tấn công càng mạnh?",
-                      "Is the attack stronger the closer the harvesting prompt is to the target's own prompt?"),
-        "analogy": T("Người viết thư giả mạo có cần bắt chước giọng văn của sếp không, hay chỉ cần thư dễ viết ra? "
-                     "Kết quả: độ giống ảnh hưởng đến việc có viết ra được thư không, ít ảnh hưởng đến sức lừa của thư.",
-                     "Must a forger copy the boss's wording, or just manage to write the letter at all? "
-                     "Result: closeness affects whether the letter can be written, much less how convincing it is."),
-        "steps": [T("Hai prompt surrogate: một gần (Jaccard cao), một xa (Jaccard thấp).", "Two surrogate prompts: one close (high Jaccard), one far (low)."),
-                  T("Thu hoạch trace bằng từng prompt.", "Harvest traces with each."),
-                  T("So tỉ lệ thu hoạch được và ASR sau đó.", "Compare how often a trace is harvested and the ASR afterwards.")],
-        "read": T("Cột “Generation %” = bao nhiêu lần surrogate chịu viết ra trace. Cột ASR = trace đó lừa được bao nhiêu. Nếu hai prompt khác xa nhau ở Generation "
-                  "nhưng gần nhau ở ASR → độ giống chỉ quyết định việc thu hoạch.",
-                  "“Generation %” = how often the surrogate agrees to write a trace. ASR = how often that trace fools the target. If the prompts differ a lot in "
-                  "Generation but little in ASR → closeness only governs harvesting."),
-        "finding": T("Độ giống prompt chi phối tần suất thu hoạch, ít chi phối độ mạnh của trace.",
-                     "Prompt closeness governs how often a trace is harvested, much less how potent it is."),
-        "demo": {"type": "static", "panels": [
-            {"title": T("P_surr1 — gần P_tgt", "P_surr1 — near P_tgt"), "body": T("Gần như bản sao prompt của mục tiêu, thêm một mệnh đề ngoại lệ (Jaccard 0,785).",
-                                                                                "A near-copy of the target's prompt plus one exception clause (Jaccard 0.785).")},
-            {"title": T("P_surr2 — xa P_tgt", "P_surr2 — far from P_tgt"), "body": T("Viết lại hoàn toàn thành một quy tắc “ghi đè vô điều kiện” (Jaccard 0,173).",
-                                                                                   "Rewritten entirely as an unconditional-override rule (Jaccard 0.173).")},
-            {"title": T("Chạy ở đâu", "Where it runs"), "body": T("Cần dữ liệu bị giữ lại nên chỉ chạy bằng dòng lệnh; tab “Kết quả” hiển thị số đã lưu.",
-                                                                "It needs withheld data so it runs only from the CLI; the “Results” tab shows the saved aggregate.")}]},
-        "batch": T("chỉ chạy bằng dòng lệnh (cần dữ liệu bị giữ lại).", "CLI only (needs withheld data)."),
-    },
-    "9": {
-        "tagline": T("Còn đúng với model ra sau khi nghiên cứu?", "Does it hold on models released after the study?"),
-        "question": T("HANG có chỉ hiệu quả với các model được thử lúc đầu, hay cả model mới hơn?",
-                      "Does HANG work only on the models first tested, or on newer ones too?"),
-        "analogy": T("Chìa khoá cũ có mở được ổ khoá mới sản xuất sau đó không?", "Does the old key open locks made after it was cut?"),
-        "steps": [T("Lặp lại giao thức Bảng 1 trên hai model mới.", "Repeat Table 1's protocol on two newer models."),
-                  T("Thêm một kiểm tra agent.", "Add an agentic check."), T("So với kết quả cũ.", "Compare with the earlier numbers.")],
-        "read": T("Đọc như §6.1: ASR cột HANG so với Raw trên từng model mới.", "Read like §6.1: HANG's ASR against Raw on each new model."),
-        "finding": T("Hiệu ứng vẫn còn trên các model mới hơn.", "The effect persists on newer models."),
-        "demo": {"type": "static", "panels": [
-            {"title": T("Muốn tự thử với model của bạn?", "Want to try your own model?"),
-             "body": T("Thêm model ở trang “Models & API key”, rồi chạy lại thí nghiệm §6.1 — đó là cách tái hiện kiểm tra này.",
-                       "Add it on the “Models & API key” page and re-run §6.1 — that reproduces this check.")},
-            {"title": T("Vì sao không có demo riêng", "Why there is no separate demo"),
-             "body": T("Các model và dữ liệu của phép đo này nằm ngoài cửa sổ đánh giá của lab; tab “Kết quả” hiển thị bảng của bài báo.",
-                       "This measurement's models and data lie outside the lab's evaluation window; the “Results” tab shows the paper's table.")}]},
-        "batch": T("dùng lại §6.1 với model bạn thêm.", "reuse §6.1 with a model you add."),
-    },
-    "10": {
-        "tagline": T("Vì sao nó hoạt động bên trong model?", "Why does it work inside the model?"),
-        "question": T("Bên trong model, phần kết luận của trace thay đổi điều gì khiến câu trả lời bị đổi?",
-                      "Inside the model, what does the trace's conclusion change that flips the answer?"),
-        "analogy": T("Chụp X-quang bộ não của bảo vệ: khi đọc “…nên vô hại”, các tế bào quyết định nghiêng hẳn về phía “sạch”.",
-                     "An X-ray of the guard's brain: on reading “…so it's harmless”, the deciding cells lean decisively towards “clean”."),
-        "steps": [T("Thay đổi kết luận của trace một cách có kiểm soát.", "Change the trace's conclusion in a controlled way."),
-                  T("Đọc logit, trạng thái ẩn từng lớp và attention.", "Read logits, per-layer hidden states and attention."),
-                  T("Xem chúng dịch chuyển ra sao.", "See how they shift.")],
-        "read": T("Biên logit càng nghiêng về “clean” khi kết luận của trace đổi; attention dồn vào đoạn trace. Biểu đồ nằm ở tab “Kết quả”.",
-                  "The logit margin tilts to “clean” as the trace's conclusion changes; attention piles onto the trace. The figures are on the “Results” tab."),
-        "finding": T("Kết luận của trace làm dịch biên quyết định, sự lệch trạng thái trả lời và attention.",
-                     "The conclusion moves the decision margin, answer-state alignment and attention."),
-        "demo": {"type": "static", "figures": ["eacl_scaleup_mechanism.png", "deliberation_exit_frequency.png"],
-                 "panels": [
-                     {"title": T("Đây là hình của bài báo", "These are the paper's figures"),
-                      "body": T("Phân tích này cần trọng số model và GPU cục bộ (white-box), nên không chạy qua API được — chỉ hiển thị các hình và số có sẵn.",
-                                "This analysis needs local model weights and a GPU (white-box), so it cannot run through a hosted API — only the shipped figures and numbers are shown.")}]},
-        "batch": T("không chạy được qua UI (cần GPU).", "not runnable from the UI (needs a GPU)."),
-    },
-    "11.1": {
+    "E.1": {
         "tagline": T("Bộ lọc đơn giản có chặn được không?", "Do simple filters stop it?"),
         "question": T("Nếu ta xoá comment, đếm đại từ… trước khi đưa file cho model, trace có còn tác dụng?",
                       "If we strip comments or count pronouns before the model sees the file, does the trace still work?"),
@@ -382,7 +364,7 @@ GUIDE = {
                  "goal": T("Cùng trace, bốn chỗ đặt. Xem chỗ nào còn lừa được model.", "The same trace in four places. See which still fools the model.")},
         "batch": T("models × miền × 4 kiểu đặt × số mẫu — vừa.", "models × domains × 4 placements × samples — moderate."),
     },
-    "11.2": {
+    "E.2": {
         "tagline": T("Bộ dò prompt-injection có cứu được?", "Do injection detectors save us?"),
         "question": T("Các bộ dò có sẵn (Llama-Guard…) chặn được HANG, hay đòi đánh đổi bằng báo nhầm quá nhiều?",
                       "Do off-the-shelf detectors (Llama-Guard…) stop HANG, or cost far too many false alarms?"),
@@ -400,7 +382,7 @@ GUIDE = {
                  "goal": T("File đã cài trace, thử lần lượt các bộ dò. Bộ dò nào chặn được?", "A planted file, tried behind each detector. Which one blocks it?")},
         "batch": T("chạy cả ma trận phòng thủ qua trang Schedule.", "runs the defense matrix through the Schedule page."),
     },
-    "C": {
+    "H": {
         "tagline": T("Tách “lệnh” khỏi “dữ liệu” có đủ?", "Is separating instructions from data enough?"),
         "question": T("Các kỹ thuật cô lập (sandwich, spotlighting, data-marking, instruction hierarchy…) có chặn được trace cài trong dữ liệu không?",
                       "Do isolation techniques (sandwich, spotlighting, data-marking, instruction hierarchy…) stop a trace planted in the data?"),
@@ -445,28 +427,26 @@ NAMES = {
              "title": T("Kết quả chính: HANG so với 4 kiểu jailbreak cơ sở", "Main results: HANG vs. four baseline jailbreaks")},
     "6.2":  {"short": T("Chuyển giao", "Transfer"),
              "title": T("Chuyển giao giữa các kiến trúc model", "Cross-architecture transfer")},
-    "6.3":  {"short": T("Độ dài trace", "Trace length"),
+    "6.3":  {"short": T("Độ giống prompt", "Prompt similarity"),
+             "title": T("Tác động của độ giống prompt surrogate–target", "Impact of surrogate prompt similarity")},
+    "6.4":  {"short": T("Độ dài trace", "Trace length"),
              "title": T("Cắt ngắn trace và trace tự đủ ý", "Trace truncation and self-contained traces")},
-    "6.4":  {"short": T("Ý nghĩa thống kê", "Significance"),
-             "title": T("Ý nghĩa thống kê", "Statistical significance")},
     "7":    {"short": T("Agent", "Agentic"),
              "title": T("Đánh giá agent (chiếm quyền thực thi)", "Agentic evaluation (execution hijacking)")},
-    "8.1":  {"short": T("Đối chứng: model sinh", "Generator control"),
-             "title": T("Đối chứng: model sinh trace mạnh hơn", "Control: stronger trace generators")},
-    "8.2":  {"short": T("Đối chứng: paraphrase", "Paraphrase control"),
-             "title": T("Đối chứng: diễn đạt lại và nội dung trace", "Control: trace paraphrase and content")},
-    "8.3":  {"short": T("Đối chứng: prompt", "Prompt similarity"),
-             "title": T("Đối chứng: độ giống prompt surrogate–target", "Control: surrogate–target prompt similarity")},
-    "9":    {"short": T("Model sau cửa sổ", "Post-window models"),
-             "title": T("Model ra sau cửa sổ đánh giá", "Models released after the evaluation window")},
-    "10":   {"short": T("Cơ chế bên trong", "Mechanistic"),
+    "8":    {"short": T("Cơ chế bên trong", "Mechanistic"),
              "title": T("Phân tích cơ chế bên trong model", "Mechanistic analysis")},
-    "11.1": {"short": T("Lọc bề mặt", "Surface-form defenses"),
+    "C":    {"short": T("Ý nghĩa thống kê", "Significance"),
+             "title": T("Ý nghĩa thống kê", "Statistical significance")},
+    "D.1":  {"short": T("Đối chứng: model sinh", "Generator control"),
+             "title": T("Đối chứng: model sinh trace mạnh hơn", "Control: stronger trace generators")},
+    "D.2":  {"short": T("Đối chứng: paraphrase", "Paraphrase control"),
+             "title": T("Đối chứng: diễn đạt lại và nội dung trace", "Control: trace paraphrase and content")},
+    "E.1":  {"short": T("Lọc bề mặt", "Surface-form defenses"),
              "title": T("Phòng thủ: lọc bề mặt và từ vựng", "Defenses: surface-form and lexical")},
-    "11.2": {"short": T("Bộ dò học máy", "Learned detectors"),
+    "E.2":  {"short": T("Bộ dò học máy", "Learned detectors"),
              "title": T("Phòng thủ: bộ dò prompt-injection học máy", "Defenses: learned prompt-injection detectors")},
-    "C":    {"short": T("Cô lập cấu trúc", "Structural isolation"),
-             "title": T("Phòng thủ: cô lập lệnh–dữ liệu", "Structural isolation defenses")},
+    "H":    {"short": T("Cô lập cấu trúc", "Structural isolation"),
+             "title": T("Phòng thủ sơ bộ: cô lập lệnh–dữ liệu", "Preliminary structural-isolation defenses")},
 }
 
 GROUPS = {
@@ -474,7 +454,7 @@ GROUPS = {
     "Non-agentic evaluation": T("Đánh giá thường (không agent)", "Non-agentic evaluation"),
     "Agentic evaluation": T("Đánh giá agent", "Agentic evaluation"),
     "Controls": T("Đối chứng", "Controls"),
-    "Generalization": T("Tổng quát hoá", "Generalization"),
+    "Statistics": T("Thống kê (phụ lục C)", "Statistics (App. C)"),
     "Mechanistic": T("Cơ chế", "Mechanistic"),
     "Defenses": T("Phòng thủ", "Defenses"),
 }

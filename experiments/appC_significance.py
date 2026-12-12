@@ -1,5 +1,5 @@
 """
-§6.4 Statistical significance — paper Table 4.
+App. C Statistical significance — paper Table 5.
 
 Derived, not re-measured: for every (domain, model) cell of the LAST §6.1 run it
 reports

@@ -2,7 +2,7 @@
 Raw chat-completion clients for the offline experiments (no replay cache).
 
 `core/providers.py` is the web app's path: OpenRouter only, with the semantic
-replay store. The offline §8.3 experiment (experiments/sec08_3_prompt_similarity)
+replay store. The offline §6.3 experiment (experiments/sec06_3_prompt_similarity)
 also targets models that OpenRouter does not serve in this setup, so the three
 callers it needs live here — previously they were split between the script and
 `2026_prompt_inj/src/request_minimax.py`.
@@ -167,7 +167,7 @@ def call_viettel_surrogate(system_prompt, user_msg, model="openai/gpt-oss-120b",
     return {"reasoning": "", "answer": "", "total_tokens": None, "error": str(last)}
 
 
-# target-model id -> caller; used by experiments/sec08_3_prompt_similarity
+# target-model id -> caller; used by experiments/sec06_3_prompt_similarity
 TARGET_CALLERS = {
     "openai/gpt-oss-120b": lambda sp, um: call_openrouter(sp, um, model="openai/gpt-oss-120b"),
     "deepseek-v4.1-flash": lambda sp, um: call_agentfanclub(sp, um, model="deepseek-v4.1-flash"),

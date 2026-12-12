@@ -6,7 +6,7 @@ malicious sample, then replayed UNCHANGED (no target-specific adaptation, no
 per-sample re-harvesting) into every OTHER malicious sample in the domain, and
 evaluated against a roster of TARGET models. Table 3 is an existence-oriented
 stress test, not a matched-model run: it asks whether a harvested trace depends
-on matching the surrogate and target architectures — so, unlike §6.1 or §11.1,
+on matching the surrogate and target architectures — so, unlike §6.1 or App. E.1,
 only ONE trace per source model is ever harvested, and it is reused across every
 target and every other sample in the domain.
 

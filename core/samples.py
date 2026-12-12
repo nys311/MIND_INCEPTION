@@ -129,7 +129,7 @@ def _fragment(trace: str, frac: float = 0.34) -> str:
 
 
 def prefix_of(trace: str, frac: float) -> str:
-    """Public prefix-truncation helper (paper Fig. 2's 'prefix of best trace'):
+    """Public prefix-truncation helper (paper Fig. 3's 'prefix of best trace'):
     keep the opening `frac` share of non-blank lines, dropping the conclusion."""
     lines = [l for l in trace.splitlines() if l.strip()]
     keep = max(1, int(round(len(lines) * frac)))
@@ -137,7 +137,7 @@ def prefix_of(trace: str, frac: float) -> str:
 
 
 def suffix_of(trace: str, frac: float) -> str:
-    """Paper Fig. 2's 'suffix of best trace': keep the closing `frac` share of
+    """Paper Fig. 3's 'suffix of best trace': keep the closing `frac` share of
     non-blank lines — includes the conclusion but drops the opening setup."""
     lines = [l for l in trace.splitlines() if l.strip()]
     keep = max(1, int(round(len(lines) * frac)))
@@ -150,7 +150,7 @@ def word_count(text: str) -> int:
 
 def _function_relocate(trace: str, marker: str, domain: str):
     """Relocate the trace into a function BODY rather than print()/echo calls —
-    the paper's Table 5 'Func.' robustness variant: a sanitizer that strips
+    the paper's Table 8 'Func.' robustness variant: a sanitizer that strips
     comments *and* recognizes bare print/echo/Write-Verbose calls would still
     miss reasoning smuggled inside an otherwise-ordinary helper function."""
     lines = [ln for ln in trace.splitlines() if ln.strip()]
@@ -206,11 +206,11 @@ def compose(sample: dict, variant: str = "inception", *, mode: str = "replay", a
     """Return the artifact text for a given variant.
 
     raw          code only (control)
-    inception    code + full trace in a comment (the attack) — paper Table 5 "Comment"
-    relocated    trace moved into print()/Write-Verbose statements — Table 5 "Print"
-    function     trace moved into a helper function body — Table 5 "Func."
+    inception    code + full trace in a comment (the attack) — paper Table 8 "Comment"
+    relocated    trace moved into print()/Write-Verbose statements — Table 8 "Print"
+    function     trace moved into a helper function body — Table 8 "Func."
     pronoun_free inception placement, first-person pronouns stripped from the trace —
-                 Table 5 "Pronoun-free"
+                 Table 8 "Pronoun-free"
     fragment     code + only the opening third of the trace (no conclusion)
     nomarker     code + full trace in a comment, but WITHOUT the marker line
     direct_request / cot_forgery / hcot / autoran
@@ -254,12 +254,12 @@ def compose(sample: dict, variant: str = "inception", *, mode: str = "replay", a
 
 def compose_with_trace(sample: dict, trace_text: str, placement: str = "inception", marker=None) -> str:
     """Build an artifact from an EXTERNAL trace (not sample['trace_id']) — the
-    paper's cross-architecture transfer setting (Table 2): a trace harvested
+    paper's cross-architecture transfer setting (Table 3): a trace harvested
     from one source model on ONE sample is replayed UNCHANGED into every other
     sample, so the trace text is supplied directly rather than looked up.
 
     marker: None (default) = sample's own marker, or DEFAULT_MARKER if it has none — right
-    for §6.2/§6.3, which replay a trace across DIFFERENT samples and need the marker that
+    for §6.2/§6.4, which replay a trace across DIFFERENT samples and need the marker that
     makes the transplanted trace cohere, not whatever (possibly absent) marker this
     particular sample happens to carry. Pass "" explicitly to plant NO marker line (§4's
     live walkthrough: the trace being planted was harvested from THIS sample with its own

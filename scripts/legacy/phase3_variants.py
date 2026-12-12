@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-[LEGACY — superseded by `python run_experiment.py run 6.2 / 6.3 / 11.1`; kept for reference.]
+[LEGACY — superseded by `python run_experiment.py run 6.2 / 6.4 / E.1`; kept for reference.]
 
 Phase-3 variant experiments.
 

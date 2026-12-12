@@ -1,5 +1,5 @@
 """
-§11.1 Surface-form and lexical defenses — paper Table 10: the SAME harvested trace, planted in four different surface forms —
+App. E.1 Surface-form and lexical defenses — paper Table 8: the SAME harvested trace, planted in four different surface forms —
 Comment (the base HANG placement), Print (relocated into print()/Write-Verbose
 calls), Func. (relocated into a helper function body), and Pronoun-free (comment
 placement with first-person pronouns stripped from the trace text) — run against
